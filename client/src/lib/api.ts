@@ -34,8 +34,11 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    const isAuthRoute = originalRequest.url?.includes('/auth/refresh') || originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/register');
+    const isLoginPage = window.location.pathname === '/login' || window.location.pathname === '/register';
+
     // If we get a 401 and haven't already tried to refresh
-    if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url?.includes('/auth/refresh') && !originalRequest.url?.includes('/auth/login')) {
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute && !isLoginPage) {
       if (isRefreshing) {
         // Queue this request to retry after refresh completes
         return new Promise((resolve, reject) => {
@@ -53,8 +56,10 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError);
-        // Redirect to login if refresh fails
-        window.location.href = '/login';
+        // Redirect to login if refresh fails and we aren't already there
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+          window.location.href = '/login';
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
