@@ -34,7 +34,7 @@ export default function SubjectLayoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation } = useSubjectData(subjectId);
   
   // URL can contain ?topic=xxx, or we default to the first topic
   const searchParams = new URLSearchParams(location.search);
@@ -75,9 +75,13 @@ export default function SubjectLayoutPage() {
   useEffect(() => {
     if (subject) {
       let targetTopic = subject.topics.find(t => t.id === topicId);
-      if (!targetTopic && subject.topics.length > 0) {
-        targetTopic = subject.topics[0];
-        navigate(`/subjects/${subjectId}?topic=${targetTopic.id}`, { replace: true });
+      if (!targetTopic) {
+        setActiveTopic(null);
+        setEditedTopic(null);
+        if (subject.topics.length > 0) {
+          targetTopic = subject.topics[0];
+          navigate(`/subjects/${subjectId}?topic=${targetTopic.id}`, { replace: true });
+        }
         return;
       }
 
@@ -147,6 +151,20 @@ export default function SubjectLayoutPage() {
         }
       } catch(err) {
         toast.error("Failed to update status");
+      }
+    }
+  };
+
+  const handleDeleteTopic = async () => {
+    if (activeTopic) {
+      if (confirm(`Are you sure you want to delete the topic "${activeTopic.title}"? This cannot be undone.`)) {
+        try {
+          await deleteTopicMutation.mutateAsync(activeTopic.id);
+          // Navigate to clean the URL query param
+          navigate(`/subjects/${subjectId}`, { replace: true });
+        } catch (err) {
+          // Handled by onError
+        }
       }
     }
   };
@@ -429,6 +447,15 @@ export default function SubjectLayoutPage() {
                 >
                   {editedTopic.completed ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                   {editedTopic.completed ? 'Done' : 'Mark Done'}
+                </button>
+                
+                <button 
+                  onClick={handleDeleteTopic}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 hover:border-red-500/30 font-medium text-xs transition-colors shadow-sm shrink-0"
+                  title="Delete Topic"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete Topic
                 </button>
                 
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground px-2 h-8">

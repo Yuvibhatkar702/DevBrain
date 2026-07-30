@@ -131,6 +131,20 @@ export function useSubjectData(subjectId: string | undefined) {
     }
   });
 
+  const deleteTopicMutation = useMutation({
+    mutationFn: async (topicId: string) => {
+      const res = await api.delete(`/topics/${topicId}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      toast.success('Topic deleted successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to delete topic');
+    }
+  });
+
   return {
     subject,
     isLoading,
@@ -139,6 +153,7 @@ export function useSubjectData(subjectId: string | undefined) {
     updateTopicMutation,
     createPhaseMutation,
     createTopicMutation,
-    deleteSubjectMutation
+    deleteSubjectMutation,
+    deleteTopicMutation
   };
 }
