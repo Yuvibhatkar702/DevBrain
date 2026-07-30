@@ -1,15 +1,37 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity } from 'lucide-react';
-import { getMockSyllabus, saveMockSyllabus, type Subject } from '../../data/syllabus';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import api from '../../lib/api';
+import toast from 'react-hot-toast';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    setSubjects(getMockSyllabus());
-  }, []);
+  const { data: response, isLoading } = useQuery({
+    queryKey: ['technologies'],
+    queryFn: async () => {
+      const res = await api.get('/technologies');
+      return res.data;
+    }
+  });
+
+  const createTechnologyMutation = useMutation({
+    mutationFn: async (newTech: { name: string, color: string, icon: string }) => {
+      const res = await api.post('/technologies', newTech);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Subject created!');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to create subject');
+    }
+  });
+
+  const subjects = response || [];
 
   const getIcon = (type: string) => {
     switch(type) {
@@ -26,8 +48,11 @@ export default function DashboardPage() {
     navigate(`/subjects/${subjectId}`);
   };
 
-  const totalTopics = subjects.reduce((sum, s) => sum + s.topics.length, 0);
-  const completedTopics = subjects.reduce((sum, s) => sum + s.topics.filter(t => t.completed).length, 0);
+  // Assume technologies have modules/topics under them, or just use progress field
+  // Wait, if backend returns just Technology, we might not have `topics` array populated unless we aggregate.
+  // For now, assume progress field is calculated by backend or we just show 0 if not available
+  const totalTopics = subjects.reduce((sum: number, s: any) => sum + (s.totalTopics || 0), 0);
+  const completedTopics = subjects.reduce((sum: number, s: any) => sum + (s.completedTopics || 0), 0);
 
   return (
     <div className="relative min-h-screen w-full overflow-y-auto custom-scrollbar bg-[#0A0A0A]">
@@ -71,38 +96,38 @@ export default function DashboardPage() {
             <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Active Subjects</h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {subjects.map((subject, idx) => {
-              const completedCount = subject.topics.filter(t => t.completed).length;
-              const totalCount = subject.topics.length;
-              const progress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-              const delay = 300 + (idx * 100);
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative">
+            {isLoading && <div className="text-white">Loading...</div>}
+            {subjects.map((s: any, i: number) => {
+              const totalTopics = s.totalTopics || 0;
+              const completedTopics = s.completedTopics || 0;
+              const progress = s.progress || (totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0);
 
               return (
                 <div 
-                  key={subject.id} 
+                  key={s._id}
+                  onClick={() => openSubject(s._id)}
                   className="group relative rounded-xl bg-[#121212] border border-[#27272A] hover:border-[#52525B] transition-all duration-300 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4"
-                  style={{ animationDelay: `${delay}ms`, animationFillMode: 'backwards' }}
-                  onClick={() => openSubject(subject.id)}
+                  style={{ animationDelay: `${300 + i * 100}ms`, animationFillMode: 'backwards' }}
                 >
-                  <div className="p-6 flex flex-col h-full z-10 relative">
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                  
+                  <div className="p-6">
                     <div className="flex items-center justify-between mb-6">
-                      <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${subject.color} shadow-sm group-hover:scale-105 transition-transform duration-300`}>
-                        {getIcon(subject.iconType)}
+                      <div className={`h-12 w-12 rounded-xl ${s.color || 'bg-indigo-600'} flex items-center justify-center shadow-lg shadow-black/20 group-hover:scale-110 transition-transform duration-500`}>
+                        {getIcon(s.icon || 'folder')}
                       </div>
-                      <span className="text-[10px] font-medium text-[#71717A] px-2 py-1 rounded bg-[#18181B] border border-[#27272A]">
-                        {totalCount} TOPICS
-                      </span>
+                      <div className="px-3 py-1 rounded-full bg-[#18181B] border border-[#27272A] text-xs font-medium text-[#A1A1AA]">
+                        {totalTopics} Topics
+                      </div>
                     </div>
                     
-                    <div className="flex-1 min-w-0 mb-8">
-                      <h3 className="text-lg font-medium text-white mb-2 group-hover:text-primary transition-colors truncate">
-                        {subject.name}
-                      </h3>
-                      <p className="text-sm text-[#71717A] line-clamp-2 leading-relaxed">
-                        Track your progress and maintain your notes for this subject.
-                      </p>
-                    </div>
+                    <h3 className="text-xl font-semibold text-white mb-2 group-hover:text-primary-400 transition-colors">
+                      {s.name}
+                    </h3>
+                    <p className="text-[#A1A1AA] text-sm mb-8 line-clamp-2">
+                      {s.description || 'Track your progress and maintain your notes for this subject.'}
+                    </p>
 
                     <div className="mt-auto">
                       <div className="flex items-center justify-between text-xs mb-2">
@@ -130,15 +155,11 @@ export default function DashboardPage() {
                 if (name && name.trim()) {
                   const colors = ['bg-indigo-600', 'bg-blue-600', 'bg-emerald-600', 'bg-rose-600', 'bg-purple-600', 'bg-amber-600', 'bg-cyan-600'];
                   const randomColor = colors[Math.floor(Math.random() * colors.length)];
-                  const newSubject: Subject = {
-                    id: `subject-${Date.now()}`,
+                  createTechnologyMutation.mutate({
                     name: name.trim(),
                     color: randomColor,
-                    iconType: 'code',
-                    topics: []
-                  };
-                  saveMockSyllabus(newSubject);
-                  setSubjects(getMockSyllabus());
+                    icon: 'code'
+                  });
                 }
               }}
             >

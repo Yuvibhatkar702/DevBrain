@@ -5,7 +5,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-import { MOCK_SYLLABUS, getMockSyllabus, saveMockSyllabus, type Subject, type SyllabusTopic } from '../../data/syllabus';
+import { useSubjectData, type TopicData } from './useSubjectData';
 import { Button } from '@/components/ui';
 
 const THEME_COLORS = [
@@ -34,14 +34,14 @@ export default function SubjectLayoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [subject, setSubject] = useState<Subject | null>(null);
+  const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation } = useSubjectData(subjectId);
   
   // URL can contain ?topic=xxx, or we default to the first topic
   const searchParams = new URLSearchParams(location.search);
   const topicId = searchParams.get('topic');
 
-  const [activeTopic, setActiveTopic] = useState<SyllabusTopic | null>(null);
-  const [editedTopic, setEditedTopic] = useState<SyllabusTopic | null>(null);
+  const [activeTopic, setActiveTopic] = useState<TopicData | null>(null);
+  const [editedTopic, setEditedTopic] = useState<TopicData | null>(null);
   const [activeTab, setActiveTab] = useState<'notes' | 'code' | 'resources'>('notes');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
@@ -58,34 +58,19 @@ export default function SubjectLayoutPage() {
     if (JSON.stringify(editedTopic) === JSON.stringify(activeTopic)) return;
     
     setIsSaving(true);
-    const timeoutId = setTimeout(() => {
+    const timeoutId = setTimeout(async () => {
       setActiveTopic(editedTopic); // Sync active topic so it doesn't re-trigger
-      setSubject(prev => {
-        if (!prev) return prev;
-        const newSubject = {
-          ...prev,
-          topics: prev.topics.map(t => t.id === editedTopic.id ? editedTopic : t)
-        };
-        saveMockSyllabus(newSubject);
-        return newSubject;
-      });
+      try {
+        await updateTopicMutation.mutateAsync(editedTopic);
+      } catch(err) {
+        toast.error("Auto-save failed");
+      }
       setIsSaving(false);
       setLastSaved(new Date());
     }, 1500);
 
     return () => clearTimeout(timeoutId);
   }, [editedTopic, activeTopic]);
-
-  useEffect(() => {
-    // Load the subject initially
-    if (!subject || subject.id !== subjectId) {
-      const allSyllabus = getMockSyllabus();
-      const foundSubject = allSyllabus.find(s => s.id === subjectId);
-      if (foundSubject) {
-        setSubject(foundSubject);
-      }
-    }
-  }, [subjectId]);
 
   useEffect(() => {
     if (subject) {
@@ -103,7 +88,7 @@ export default function SubjectLayoutPage() {
         const topicToEdit = { ...targetTopic };
         if (!topicToEdit.codeFiles || topicToEdit.codeFiles.length === 0) {
           topicToEdit.codeFiles = [
-            { name: 'main.js', content: topicToEdit.codeSnippet || '' }
+            { name: 'main.js', content: '' }
           ];
         }
         
@@ -124,17 +109,17 @@ export default function SubjectLayoutPage() {
   // Group topics by phase for the sidebar
   const groupedTopics = subject.topics.reduce((acc, topic) => {
     const phase = topic.phase || 'General Topics';
-    if (!acc[phase]) acc[phase] = [];
-    acc[phase].push(topic);
+    if (!acc[phase]) acc[phase] = { topics: [], moduleId: topic.moduleId };
+    acc[phase].topics.push(topic);
     return acc;
-  }, {} as Record<string, SyllabusTopic[]>);
+  }, {} as Record<string, { topics: TopicData[], moduleId: string }>);
 
-  const handleSelectTopic = (t: SyllabusTopic) => {
+  const handleSelectTopic = (t: TopicData) => {
     navigate(`/subjects/${subjectId}?topic=${t.id}`);
     setActiveTab('notes');
   };
 
-  const handleToggleComplete = () => {
+  const handleToggleComplete = async () => {
     if (editedTopic) {
       const newStatus = !editedTopic.completed;
       const updatedTopic = { ...editedTopic, completed: newStatus };
@@ -142,20 +127,15 @@ export default function SubjectLayoutPage() {
       setEditedTopic(updatedTopic);
       setActiveTopic(updatedTopic);
       
-      setSubject(prev => {
-        if (!prev) return prev;
-        const newSubject = {
-          ...prev,
-          topics: prev.topics.map(t => t.id === updatedTopic.id ? updatedTopic : t)
-        };
-        saveMockSyllabus(newSubject);
-        return newSubject;
-      });
-      
-      if (newStatus) {
-        toast.success('Topic marked as done!');
-      } else {
-        toast('Topic marked as incomplete.', { icon: '⏪' });
+      try {
+        await updateTopicMutation.mutateAsync(updatedTopic);
+        if (newStatus) {
+          toast.success('Topic marked as done!');
+        } else {
+          toast('Topic marked as incomplete.', { icon: '⏪' });
+        }
+      } catch(err) {
+        toast.error("Failed to update status");
       }
     }
   };
@@ -217,10 +197,10 @@ export default function SubjectLayoutPage() {
         
         {/* Topic List */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col">
-          {Object.entries(groupedTopics).map(([phase, topics]) => (
+          {Object.entries(groupedTopics).map(([phase, group]) => (
             <div key={phase} className="mb-4">
               <div 
-                className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group"
+                className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group-hover"
               >
                 <button 
                   onClick={() => setExpandedPhases(prev => ({ ...prev, [phase]: !prev[phase] }))}
@@ -236,23 +216,17 @@ export default function SubjectLayoutPage() {
                   </h3>
                 </button>
                 <button
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
                     const topicTitle = prompt("Enter new topic title:");
                     if (topicTitle && topicTitle.trim()) {
-                      const newTopic: SyllabusTopic = {
-                        id: `custom-${Date.now()}`,
-                        phase: phase,
-                        title: topicTitle.trim(),
-                        completed: false,
-                      };
-                      setSubject(prev => {
-                        if (!prev) return prev;
-                        const newSubject = { ...prev, topics: [...prev.topics, newTopic] };
-                        saveMockSyllabus(newSubject);
-                        return newSubject;
-                      });
-                      setExpandedPhases(prev => ({ ...prev, [phase]: true }));
+                      try {
+                        const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
+                        setExpandedPhases(prev => ({ ...prev, [phase]: true }));
+                        navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
+                      } catch(err) {
+                        toast.error("Failed to create topic");
+                      }
                     }
                   }}
                   className="p-1 opacity-0 group-hover:opacity-100 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-all shrink-0 ml-2"
@@ -264,7 +238,7 @@ export default function SubjectLayoutPage() {
               
               {expandedPhases[phase] && (
                 <div className="space-y-0.5 mt-1">
-                  {topics.map((topic) => {
+                  {group.topics.map((topic) => {
                     const isActive = activeTopic?.id === topic.id;
                     
                     // Safe color handling
@@ -302,27 +276,15 @@ export default function SubjectLayoutPage() {
           ))}
           
           <button
-            onClick={() => {
+            onClick={async () => {
               const phaseName = prompt("Enter new phase name:");
               if (phaseName && phaseName.trim()) {
-                const newTopic: SyllabusTopic = {
-                  id: `custom-${Date.now()}`,
-                  phase: phaseName.trim(),
-                  title: 'New Topic',
-                  completed: false,
-                };
-                
-                setSubject(prev => {
-                  if (!prev) return prev;
-                  const newSubject = {
-                    ...prev,
-                    topics: [...prev.topics, newTopic]
-                  };
-                  saveMockSyllabus(newSubject);
-                  return newSubject;
-                });
-                setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                navigate(`/subjects/${subjectId}?topic=${newTopic.id}`);
+                try {
+                  await createPhaseMutation.mutateAsync(phaseName.trim());
+                  setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                } catch(err) {
+                  toast.error("Failed to create phase");
+                }
               }
             }}
             className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"

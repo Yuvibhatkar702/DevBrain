@@ -6,26 +6,58 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button, Input, Textarea, Modal } from '@/components/ui';
 
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import api from '../../lib/api';
+
 const schema = z.object({
   title: z.string().min(1, 'Title is required'),
   platform: z.string().min(1, 'Platform is required'),
-  problemLink: z.string().url('Must be a valid URL'),
+  problemLink: z.string().url('Must be a valid URL').optional().or(z.literal('')),
   difficulty: z.enum(['Easy', 'Medium', 'Hard']),
   topics: z.string().min(1, 'Topics are required'), // simplified for now
-  problemStatement: z.string(),
+  problemStatement: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
 
 export default function DsaProblemFormModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const { register, handleSubmit, formState: { errors } } = useRHForm<FormData>({
+  const queryClient = useQueryClient();
+  
+  const { register, handleSubmit, formState: { errors }, reset } = useRHForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { difficulty: 'Easy' }
+    defaultValues: { difficulty: 'Easy', platform: 'LeetCode' }
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await api.post('/dsa', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dsa-problems'] });
+      toast.success('Problem added successfully!');
+      reset();
+      onClose();
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to add problem');
+    }
   });
 
   const onSubmit = (data: FormData) => {
-    console.log(data);
-    onClose();
+    // Transform topics string to array
+    const topicsArr = data.topics.split(',').map(t => t.trim()).filter(Boolean);
+    const payload = {
+      title: data.title,
+      platform: data.platform,
+      difficulty: data.difficulty.toLowerCase(), // map to backend enum
+      url: data.problemLink || undefined,
+      topic: topicsArr.length > 0 ? topicsArr[0] : 'General', // First topic is the main topic
+      tags: topicsArr.slice(1), // Rest are tags
+      solutions: [],
+    };
+    createMutation.mutate(payload);
   };
 
   return (

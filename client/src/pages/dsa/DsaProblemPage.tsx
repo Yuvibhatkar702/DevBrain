@@ -1,22 +1,28 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Star, ExternalLink, Play } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams } from 'react-router-dom';
 import { Button, Badge, Card, CardContent } from '@/components/ui';
+import { useQuery } from '@tanstack/react-query';
+import api from '../../lib/api';
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
 
 export default function DsaProblemPage() {
   const { id } = useParams();
   const [activeTab, setActiveTab] = useState<'statement' | 'solutions' | 'dryrun' | 'notes'>('statement');
   
-  // Mock data
-  const problem = {
-    title: 'Two Sum',
-    difficulty: 'Easy',
-    status: 'Solved',
-    platform: 'LeetCode',
-    link: 'https://leetcode.com/problems/two-sum',
-    isFavorite: true,
-  };
+  const { data: problem, isLoading } = useQuery({
+    queryKey: ['dsa-problem', id],
+    queryFn: async () => {
+      const res = await api.get(`/dsa/${id}`);
+      return res.data;
+    },
+    enabled: !!id
+  });
+
+  if (isLoading) return <div className="p-6 text-center">Loading...</div>;
+  if (!problem) return <div className="p-6 text-center text-red-500">Problem not found</div>;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex h-[calc(100vh-4rem)] flex-col space-y-4 p-6">
@@ -25,11 +31,13 @@ export default function DsaProblemPage() {
           <Link to="/dsa" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="h-5 w-5" /></Link>
           <h1 className="text-2xl font-bold">{problem.title}</h1>
           <Badge variant="secondary">{problem.platform}</Badge>
-          <Badge variant="success">{problem.difficulty}</Badge>
+          <Badge variant={problem.difficulty === 'easy' ? 'success' : problem.difficulty === 'medium' ? 'warning' : 'destructive'} className="capitalize">{problem.difficulty}</Badge>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm"><Star className={`h-5 w-5 ${problem.isFavorite ? 'fill-yellow-500 text-yellow-500' : ''}`} /></Button>
-          <a href={problem.link} target="_blank" rel="noreferrer"><Button variant="outline" size="sm"><ExternalLink className="mr-2 h-4 w-4" /> View on Platform</Button></a>
+          {problem.problemLink && (
+            <a href={problem.problemLink} target="_blank" rel="noreferrer"><Button variant="outline" size="sm"><ExternalLink className="mr-2 h-4 w-4" /> View on Platform</Button></a>
+          )}
         </div>
       </div>
 
@@ -48,10 +56,11 @@ export default function DsaProblemPage() {
       <div className="flex-1 overflow-auto rounded-md border bg-card p-4">
         {activeTab === 'statement' && (
           <div className="prose prose-invert max-w-none">
-            <p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return indices of the two numbers such that they add up to <code>target</code>.</p>
-            <p>You may assume that each input would have exactly one solution, and you may not use the same element twice.</p>
-            <h3>Example 1:</h3>
-            <pre>Input: nums = [2,7,11,15], target = 9{'\n'}Output: [0,1]</pre>
+            {problem.problemStatement ? (
+              <div dangerouslySetInnerHTML={{ __html: problem.problemStatement }} />
+            ) : (
+              <p className="text-muted-foreground">No problem statement provided.</p>
+            )}
           </div>
         )}
         

@@ -10,6 +10,8 @@ import { useForm } from 'react-hook-form';
 import { DIFFICULTY_OPTIONS, PRIORITY_OPTIONS, RESOURCE_TYPES } from '../../lib/constants';
 import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import api from '../../lib/api';
 
 const schema = z.object({
   url: z.string().url('Invalid URL').min(1, 'URL is required'),
@@ -76,13 +78,46 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
     }
   };
 
-  const onSubmit = async (data: FormValues) => {
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      toast.success(`Resource ${mode === 'create' ? 'created' : 'updated'} successfully`);
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: async (data: FormValues) => {
+      const payload = { ...data };
+      const res = await api.post('/resources', payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+      toast.success('Resource created successfully');
       onClose();
-    } catch (error) {
-      toast.error('Failed to save resource');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to save resource');
+    }
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: FormValues & { _id?: string }) => {
+      // Note: we assume initialData._id is passed if editing, though it's missing from FormValues
+      const payload = { ...data };
+      const res = await api.patch(`/resources/${(initialData as any)._id}`, payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['resources'] });
+      toast.success('Resource updated successfully');
+      onClose();
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to update resource');
+    }
+  });
+
+  const onSubmit = (data: FormValues) => {
+    if (mode === 'create') {
+      createMutation.mutate(data);
+    } else {
+      updateMutation.mutate(data);
     }
   };
 
