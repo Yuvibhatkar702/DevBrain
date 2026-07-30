@@ -17,7 +17,7 @@ export default function NoteEditorPage() {
   const [isPinned, setIsPinned] = useState(false);
   const [isLoading, setIsLoading] = useState(!isNew);
   
-  const saveTimeout = useRef<NodeJS.Timeout | null>(null);
+  const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isInitialLoad = useRef(true);
   const savedNoteId = useRef<string | null>(isNew ? null : (id || null));
 
