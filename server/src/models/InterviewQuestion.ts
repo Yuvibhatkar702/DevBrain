@@ -5,7 +5,7 @@ const interviewQuestionSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     technology: { type: mongoose.Schema.Types.ObjectId, ref: 'Technology' },
     question: { type: String, required: true },
-    answer: { type: String, required: true },
+    answer: { type: String, default: '' },
     category: { type: String },
     difficulty: { type: String, enum: ['easy', 'medium', 'hard'] },
     isMastered: { type: Boolean, default: false },

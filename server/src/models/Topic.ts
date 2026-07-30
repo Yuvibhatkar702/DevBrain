@@ -2,10 +2,8 @@ import mongoose from 'mongoose';
 import slugify from 'slugify';
 
 const codeExampleSchema = new mongoose.Schema({
-  title: { type: String, required: true },
-  code: { type: String, required: true },
-  language: { type: String, required: true },
-  description: { type: String },
+  name: { type: String, required: true },
+  content: { type: String, default: '' },
 });
 
 const topicSchema = new mongoose.Schema(
@@ -14,10 +12,11 @@ const topicSchema = new mongoose.Schema(
     module: { type: mongoose.Schema.Types.ObjectId, ref: 'Module', required: true },
     title: { type: String, required: true },
     slug: { type: String },
-    content: { type: String, required: true },
+    content: { type: String, default: '' },
     order: { type: Number, default: 0 },
     isCompleted: { type: Boolean, default: false },
     codeExamples: [codeExampleSchema],
+    resources: [{ type: String }],
     practiceTasks: [{ type: String }],
     interviewQuestions: [{ type: String }],
   },
