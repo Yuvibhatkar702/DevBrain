@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import { format, subDays, isSameDay, parseISO } from 'date-fns';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -13,6 +14,14 @@ export default function DashboardPage() {
     queryKey: ['technologies'],
     queryFn: async () => {
       const res = await api.get('/technologies');
+      return res.data;
+    }
+  });
+
+  const { data: studySessions = [] } = useQuery({
+    queryKey: ['study-sessions', 'all'],
+    queryFn: async () => {
+      const res = await api.get('/study-sessions');
       return res.data;
     }
   });
@@ -170,8 +179,48 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Activity Heatmap */}
+        <div className="mt-16 animate-in fade-in duration-1000 delay-500">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Activity & Consistency</h2>
+          </div>
+          
+          <div className="bg-[#121212] border border-[#27272A] rounded-xl p-8 overflow-x-auto custom-scrollbar">
+            <div className="min-w-[700px]">
+              <div className="flex gap-2 mb-2">
+                {/* Generate 20 weeks of grid columns */}
+                {Array.from({ length: 20 }).map((_, weekIndex) => (
+                  <div key={weekIndex} className="flex flex-col gap-2">
+                    {Array.from({ length: 7 }).map((_, dayIndex) => {
+                      const daysAgo = (19 - weekIndex) * 7 + (6 - dayIndex);
+                      const date = subDays(new Date(), daysAgo);
+                      const hasActivity = studySessions.some((s: any) => isSameDay(parseISO(s.date), date));
+                      
+                      return (
+                        <div 
+                          key={dayIndex} 
+                          title={`${format(date, 'MMM d, yyyy')}${hasActivity ? ' - Activity Recorded' : ''}`}
+                          className={`w-3.5 h-3.5 rounded-sm ${hasActivity ? 'bg-[#10B981]' : 'bg-[#27272A]'} transition-colors hover:ring-2 hover:ring-white/20 cursor-pointer`}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-end gap-2 mt-4 text-xs text-[#71717A]">
+                <span>Less</span>
+                <div className="w-3.5 h-3.5 rounded-sm bg-[#27272A]"></div>
+                <div className="w-3.5 h-3.5 rounded-sm bg-[#10B981]/40"></div>
+                <div className="w-3.5 h-3.5 rounded-sm bg-[#10B981]/70"></div>
+                <div className="w-3.5 h-3.5 rounded-sm bg-[#10B981]"></div>
+                <span>More</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   );
 }
-

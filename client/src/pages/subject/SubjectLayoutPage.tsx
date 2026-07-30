@@ -102,17 +102,28 @@ export default function SubjectLayoutPage() {
     }
   }, [topicId, subject, subjectId, navigate]);
 
+  if (isLoading) {
+    return <div className="p-8 text-center text-muted-foreground">Loading subject...</div>;
+  }
+
   if (!subject) {
     return <div className="p-8 text-center text-muted-foreground">Subject not found.</div>;
   }
 
   // Group topics by phase for the sidebar
-  const groupedTopics = subject.topics.reduce((acc, topic) => {
-    const phase = topic.phase || 'General Topics';
-    if (!acc[phase]) acc[phase] = { topics: [], moduleId: topic.moduleId };
-    acc[phase].topics.push(topic);
+  const groupedTopics = subject.phases.reduce((acc, phase) => {
+    acc[phase.name] = { topics: [], moduleId: phase.id };
     return acc;
   }, {} as Record<string, { topics: TopicData[], moduleId: string }>);
+
+  // Distribute topics into phases
+  subject.topics.forEach(topic => {
+    const phaseName = topic.phase || 'General Topics';
+    if (!groupedTopics[phaseName]) {
+      groupedTopics[phaseName] = { topics: [], moduleId: topic.moduleId };
+    }
+    groupedTopics[phaseName].topics.push(topic);
+  });
 
   const handleSelectTopic = (t: TopicData) => {
     navigate(`/subjects/${subjectId}?topic=${t.id}`);

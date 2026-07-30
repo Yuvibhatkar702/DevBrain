@@ -17,11 +17,17 @@ export interface TopicData {
   references?: string[];
 }
 
+export interface PhaseData {
+  id: string;
+  name: string;
+}
+
 export interface SubjectData {
   id: string;
   name: string;
   color: string;
   iconType: string;
+  phases: PhaseData[];
   topics: TopicData[];
 }
 
@@ -60,6 +66,7 @@ export function useSubjectData(subjectId: string | undefined) {
         name: tech.name,
         color: tech.color || 'bg-indigo-600',
         iconType: tech.icon || 'folder',
+        phases: modules.map((m: any) => ({ id: m._id, name: m.name })),
         topics: mappedTopics
       };
     },

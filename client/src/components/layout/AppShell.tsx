@@ -45,7 +45,10 @@ export default function AppShell() {
             {/* NEW: Left Portal for Sidebar Toggle */}
             <div id="navbar-left-portal" className="flex items-center"></div>
             
-            <div className="flex items-center gap-3 mr-4">
+            <div 
+              className="flex items-center gap-3 mr-4 cursor-pointer hover:opacity-80 transition-opacity"
+              onClick={() => navigate('/')}
+            >
               <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
                 <BrainCircuit className="h-5 w-5 text-primary-foreground" />
               </div>
