@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/auth.service.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
-import { setTokenCookies, clearTokenCookies } from '../utils/tokens.js';
+import { setTokenCookies, clearTokenCookies, verifyRefreshToken, generateAccessToken, generateRefreshToken } from '../utils/tokens.js';
+import User from '../models/User.js';
 
 const authService = new AuthService();
 
@@ -31,6 +32,30 @@ export class AuthController {
       res.json(ApiResponse.success(req.user, 'User profile fetched'));
     } catch (err) {
       next(err);
+    }
+  }
+
+  async refreshToken(req: Request, res: Response, next: NextFunction) {
+    try {
+      const token = req.cookies?.refreshToken;
+      if (!token) {
+        return res.status(401).json({ success: false, message: 'No refresh token' });
+      }
+
+      const decoded = verifyRefreshToken(token);
+      const user = await User.findById(decoded.userId);
+      if (!user) {
+        return res.status(401).json({ success: false, message: 'User not found' });
+      }
+
+      const newAccessToken = generateAccessToken(user.id);
+      const newRefreshToken = generateRefreshToken(user.id);
+      setTokenCookies(res, newAccessToken, newRefreshToken);
+
+      res.json(ApiResponse.success({ accessToken: newAccessToken }, 'Token refreshed'));
+    } catch (err) {
+      clearTokenCookies(res);
+      res.status(401).json({ success: false, message: 'Invalid refresh token' });
     }
   }
 
