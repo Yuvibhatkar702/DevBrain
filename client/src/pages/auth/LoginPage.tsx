@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
+import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Button, Input } from '@/components/ui';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
@@ -21,6 +21,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const [showPassword, setShowPassword] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -64,7 +66,7 @@ export default function LoginPage() {
               {...register('email')} 
               type="email" 
               placeholder="you@example.com" 
-              className="pl-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground"
+              className="pl-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground transition-all duration-200"
             />
           </div>
           {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
@@ -83,10 +85,17 @@ export default function LoginPage() {
             </div>
             <Input 
               {...register('password')} 
-              type="password" 
+              type={showPassword ? "text" : "password"} 
               placeholder="••••••••" 
-              className="pl-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground"
+              className="pl-10 pr-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground transition-all duration-200"
             />
+            <button 
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
           {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
         </div>

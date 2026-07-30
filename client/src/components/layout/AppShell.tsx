@@ -1,16 +1,39 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { 
   BrainCircuit,
   Sun,
-  Moon
+  Moon,
+  LogOut
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 
 export default function AppShell() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [dropdownRef]);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/login');
+    } catch (err) {
+      console.error('Failed to log out', err);
+    }
+  };
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
@@ -46,11 +69,32 @@ export default function AppShell() {
               <div className="hidden sm:flex flex-col items-end">
                 <span className="text-sm font-medium text-foreground">{user?.name || 'Developer'}</span>
               </div>
-              <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center overflow-hidden border-2 border-background">
-                {user?.avatar ? (
-                  <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-sm font-bold text-primary-foreground">{user?.name?.charAt(0) || 'D'}</span>
+              <div className="relative" ref={dropdownRef}>
+                <div 
+                  className="h-9 w-9 rounded-full bg-primary flex items-center justify-center overflow-hidden border-2 border-background cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+                  onClick={() => setShowDropdown(!showDropdown)}
+                >
+                  {user?.avatar ? (
+                    <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-sm font-bold text-primary-foreground">{user?.name?.charAt(0) || 'D'}</span>
+                  )}
+                </div>
+                
+                {showDropdown && (
+                  <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-card border border-border py-1 z-50">
+                    <div className="px-4 py-2 border-b border-border">
+                      <p className="text-sm font-medium text-foreground truncate">{user?.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+                    </div>
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-muted flex items-center gap-2 transition-colors"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Sign out
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
