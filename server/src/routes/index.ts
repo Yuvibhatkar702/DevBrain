@@ -15,6 +15,9 @@ import studySessionRoutes from './study-session.routes';
 import progressRoutes from './progress.routes';
 import searchRoutes from './search.routes';
 
+import mongoose from 'mongoose';
+import { authenticate } from '../middleware/auth.js';
+
 const router = Router();
 
 router.use('/auth', authRoutes);
@@ -32,5 +35,45 @@ router.use('/revisions', revisionRoutes);
 router.use('/study-sessions', studySessionRoutes);
 router.use('/progress', progressRoutes);
 router.use('/search', searchRoutes);
+
+router.get('/diagnostics', authenticate, async (req, res) => {
+  try {
+    const techId = req.query.techId as string;
+    const dbName = mongoose.connection.name;
+    const dbHost = mongoose.connection.host;
+    
+    let targetTech = null;
+    if (techId && mongoose.Types.ObjectId.isValid(techId)) {
+      targetTech = await mongoose.model('Technology').findById(techId).exec();
+    }
+    
+    const allTechsCount = await mongoose.model('Technology').countDocuments({}).exec();
+    const userTechsCount = await mongoose.model('Technology').countDocuments({ user: req.user!._id }).exec();
+    
+    res.json({
+      success: true,
+      currentUser: {
+        id: req.user!._id,
+        email: req.user!.email
+      },
+      database: {
+        name: dbName,
+        host: dbHost
+      },
+      counts: {
+        totalTechnologies: allTechsCount,
+        userTechnologies: userTechsCount
+      },
+      targetTechnology: targetTech ? {
+        id: targetTech._id,
+        name: targetTech.name,
+        user: targetTech.user,
+        userMatches: targetTech.user.toString() === req.user!._id.toString()
+      } : null
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
 
 export default router;
