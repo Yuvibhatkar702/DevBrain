@@ -1,0 +1,42 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import morgan from 'morgan';
+import { env } from './config/env.js';
+import { connectDB } from './config/db.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { apiLimiter } from './middleware/rateLimiter.js';
+import routes from './routes/index.js';
+import { logger } from './utils/logger.js';
+
+const app = express();
+
+app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.use(helmet());
+app.use(cookieParser());
+app.use(express.json());
+app.use(morgan('dev'));
+app.use('/api', apiLimiter);
+
+app.use('/api', routes);
+app.use(errorHandler);
+
+const start = async () => {
+  await connectDB();
+  app.listen(env.PORT, () => {
+    logger.info(`Server running on port ${env.PORT} in ${env.NODE_ENV} mode`);
+  });
+};
+
+process.on('unhandledRejection', (err: any) => {
+  logger.error(`Unhandled Rejection: ${err.message}`);
+  process.exit(1);
+});
+
+process.on('uncaughtException', (err: any) => {
+  logger.error(`Uncaught Exception: ${err.message}`);
+  process.exit(1);
+});
+
+start();

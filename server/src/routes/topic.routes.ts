@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as controller from '../controllers/topic.controller';
+import { authenticate } from '../middleware/auth';
+const router = Router();
+router.use(authenticate);
+router.get('/recent', controller.findRecent);
+router.get('/module/:moduleId', controller.findAll);
+router.get('/:id', controller.findById);
+router.post('/module/:moduleId', controller.create);
+router.patch('/:id', controller.update);
+router.delete('/:id', controller.remove);
+router.post('/:id/code-examples', controller.addCodeExample);
+router.delete('/:id/code-examples/:exampleId', controller.removeCodeExample);
+export default router;

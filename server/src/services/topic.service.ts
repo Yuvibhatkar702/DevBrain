@@ -1,0 +1,19 @@
+import { TopicRepository } from '../repositories/topic.repository';
+import { ApiError } from '../utils/ApiError';
+
+export class TopicService {
+  private repo = new TopicRepository();
+
+  async findAll(moduleId: string, userId: string, pagination: any) { return this.repo.findAll(moduleId, userId, pagination); }
+  async findById(userId: string, id: string) {
+    const topic = await this.repo.findById(id);
+    if (!topic || topic.user.toString() !== userId) throw new ApiError(404, 'Topic not found');
+    return topic;
+  }
+  async create(userId: string, moduleId: string, data: any) { return this.repo.create({ ...data, user: userId, module: moduleId }); }
+  async update(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.update(id, data); }
+  async delete(userId: string, id: string) { await this.findById(userId, id); return this.repo.delete(id); }
+  async addCodeExample(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.addCodeExample(id, data); }
+  async removeCodeExample(userId: string, id: string, exampleId: string) { await this.findById(userId, id); return this.repo.removeCodeExample(id, exampleId); }
+  async findRecentlyOpened(userId: string, limit: number) { return this.repo.findRecentlyOpened(userId, limit); }
+}

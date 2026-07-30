@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as controller from '../controllers/revision.controller';
+import { authenticate } from '../middleware/auth';
+const router = Router();
+router.use(authenticate);
+router.get('/due', controller.findDue);
+router.get('/', controller.findAll);
+router.post('/', controller.create);
+router.patch('/:id/complete', controller.complete);
+router.delete('/:id', controller.remove);
+export default router;

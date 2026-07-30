@@ -1,0 +1,115 @@
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
+import { Button, Input } from '@/components/ui';
+import { useAuth } from '../../contexts/AuthContext';
+import AuthLayout from './AuthLayout';
+import toast from 'react-hot-toast';
+
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const onSubmit = async (data: LoginFormValues) => {
+    setIsSubmitting(true);
+    setError('');
+    try {
+      await login(data);
+      toast.success('Welcome back!');
+      navigate('/');
+    } catch (err: any) {
+      setError(err.message || 'Failed to login');
+      toast.error('Login failed');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthLayout 
+      title="Welcome back" 
+      subtitle="Enter your credentials to access your account"
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {error && (
+          <div className="bg-red-50 border border-red-200 dark:bg-red-900/10 dark:border-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-md flex items-center gap-2 text-sm">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <p>{error}</p>
+          </div>
+        )}
+        
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">Email Address</label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Mail className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <Input 
+              {...register('email')} 
+              type="email" 
+              placeholder="you@example.com" 
+              className="pl-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground"
+            />
+          </div>
+          {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-medium text-foreground">Password</label>
+            <Link to="/forgot-password" className="text-xs text-primary hover:text-primary/80 transition-colors">
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Lock className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <Input 
+              {...register('password')} 
+              type="password" 
+              placeholder="••••••••" 
+              className="pl-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground"
+            />
+          </div>
+          {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
+        </div>
+
+        <Button 
+          type="submit" 
+          className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex justify-between items-center px-6 mt-6"
+          disabled={isSubmitting}
+        >
+          <span className="font-semibold text-base">{isSubmitting ? 'Signing in...' : 'Sign in'}</span>
+          {!isSubmitting && <ArrowRight className="h-5 w-5" />}
+        </Button>
+      </form>
+
+      <div className="mt-8 text-center text-sm text-muted-foreground">
+        Don't have an account?{' '}
+        <Link 
+          to="/register" 
+          className="font-medium text-primary hover:text-primary/80 transition-colors hover:underline"
+        >
+          Create an account
+        </Link>
+      </div>
+    </AuthLayout>
+  );
+}

@@ -1,0 +1,26 @@
+import { ModuleRepository } from '../repositories/module.repository';
+import { ApiError } from '../utils/ApiError';
+
+export class ModuleService {
+  private repo = new ModuleRepository();
+
+  async findAll(techId: string, userId: string, pagination: any) {
+    return this.repo.findAll(techId, userId, pagination);
+  }
+  async findById(userId: string, id: string) {
+    const mod = await this.repo.findById(id);
+    if (!mod || mod.user.toString() !== userId) throw new ApiError(404, 'Module not found');
+    return mod;
+  }
+  async create(userId: string, techId: string, data: any) {
+    return this.repo.create({ ...data, user: userId, technology: techId });
+  }
+  async update(userId: string, id: string, data: any) {
+    await this.findById(userId, id);
+    return this.repo.update(id, data);
+  }
+  async delete(userId: string, id: string) {
+    await this.findById(userId, id);
+    return this.repo.delete(id);
+  }
+}

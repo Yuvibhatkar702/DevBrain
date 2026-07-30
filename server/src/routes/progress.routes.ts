@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import * as controller from '../controllers/progress.controller';
+import { authenticate } from '../middleware/auth';
+const router = Router();
+router.use(authenticate);
+router.get('/overview', controller.overview);
+router.get('/weekly', controller.weekly);
+router.get('/monthly', controller.monthly);
+router.get('/streak', controller.streak);
+router.get('/technology/:id', controller.byTechnology);
+export default router;
