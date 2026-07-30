@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -40,7 +40,9 @@ export default function SubjectLayoutPage() {
     createPhaseMutation, 
     deletePhaseMutation,
     updatePhaseMutation,
+    updatePhaseOrderMutation,
     createTopicMutation, 
+    updateTopicOrderMutation,
     deleteSubjectMutation, 
     deleteTopicMutation 
   } = useSubjectData(subjectId);
@@ -56,13 +58,52 @@ export default function SubjectLayoutPage() {
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   
-  const [draggedPhaseIdx, setDraggedPhaseIdx] = useState<number | null>(null);
-  const [draggedTopicId, setDraggedTopicId] = useState<string | null>(null);
-  
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
-  // Auto-save effect
+  // Refs for safe auto-save — prevent data loss on topic switch
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editedTopicRef = useRef<TopicData | null>(null);
+  const activeTopicRef = useRef<TopicData | null>(null);
+
+  // Keep refs in sync with state
+  useEffect(() => { editedTopicRef.current = editedTopic; }, [editedTopic]);
+  useEffect(() => { activeTopicRef.current = activeTopic; }, [activeTopic]);
+
+  // Immediately save the current topic data (used before switching topics)
+  const saveImmediately = useCallback(async () => {
+    // Clear any pending auto-save timer
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const currentEdited = editedTopicRef.current;
+    const currentActive = activeTopicRef.current;
+    if (!currentEdited || !currentActive) return;
+    if (JSON.stringify(currentEdited) === JSON.stringify(currentActive)) return;
+    
+    try {
+      await updateTopicMutation.mutateAsync(currentEdited);
+      setLastSaved(new Date());
+    } catch (err) {
+      toast.error("Failed to save changes");
+    }
+  }, [updateTopicMutation]);
+
+  // Warn user before closing tab/browser with unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const current = editedTopicRef.current;
+      const active = activeTopicRef.current;
+      if (current && active && JSON.stringify(current) !== JSON.stringify(active)) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  // Auto-save effect with debounce
   useEffect(() => {
     if (!editedTopic || !activeTopic) return;
     
@@ -70,10 +111,21 @@ export default function SubjectLayoutPage() {
     if (JSON.stringify(editedTopic) === JSON.stringify(activeTopic)) return;
     
     setIsSaving(true);
-    const timeoutId = setTimeout(async () => {
-      setActiveTopic(editedTopic); // Sync active topic so it doesn't re-trigger
+
+    // Clear any existing timer
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+
+    saveTimerRef.current = setTimeout(async () => {
+      saveTimerRef.current = null;
+      // Re-read from ref to get the latest edits at save time
+      const latestEdited = editedTopicRef.current;
+      if (!latestEdited) return;
+      
+      setActiveTopic(latestEdited); // Sync active topic so it doesn't re-trigger
       try {
-        await updateTopicMutation.mutateAsync(editedTopic);
+        await updateTopicMutation.mutateAsync(latestEdited);
       } catch(err) {
         toast.error("Auto-save failed");
       }
@@ -81,7 +133,12 @@ export default function SubjectLayoutPage() {
       setLastSaved(new Date());
     }, 1500);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
   }, [editedTopic, activeTopic]);
 
   useEffect(() => {
@@ -122,8 +179,8 @@ export default function SubjectLayoutPage() {
     return <div className="p-8 text-center text-muted-foreground">Loading subject...</div>;
   }
 
-  if (!subject) {
-    return <div className="p-8 text-center text-muted-foreground">Subject not found.</div>;
+  if (isError || !subject) {
+    return <div className="p-8 text-center text-red-500">Failed to load subject: {(error as any)?.message}</div>;
   }
 
   // Group topics by phase for the sidebar
@@ -141,13 +198,9 @@ export default function SubjectLayoutPage() {
     groupedTopics[phaseName].topics.push(topic);
   });
 
-  const handleSelectTopic = (t: TopicData) => {
-    // Flush unsaved changes immediately before navigating away
-    if (editedTopic && activeTopic && editedTopic.id === activeTopic.id) {
-      if (JSON.stringify(editedTopic) !== JSON.stringify(activeTopic)) {
-        updateTopicMutation.mutate(editedTopic);
-      }
-    }
+  const handleSelectTopic = async (t: TopicData) => {
+    // Save current topic IMMEDIATELY before switching — prevents data loss
+    await saveImmediately();
     navigate(`/subjects/${subjectId}?topic=${t.id}`);
     setActiveTab('notes');
   };
@@ -198,42 +251,45 @@ export default function SubjectLayoutPage() {
     }
   };
 
-  const handleDropPhase = async (targetIdx: number) => {
-    if (!subject || draggedPhaseIdx === null || draggedPhaseIdx === targetIdx) return;
-    const curr = subject.phases[draggedPhaseIdx];
-    const target = subject.phases[targetIdx];
+  const handleMovePhase = async (phaseId: string, direction: 'up' | 'down', e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!subject) return;
+    const index = subject.phases.findIndex(p => p.id === phaseId);
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= subject.phases.length) return;
+    
+    const curr = subject.phases[index];
+    const target = subject.phases[targetIndex];
+    
     try {
       await Promise.all([
-        updatePhaseMutation.mutateAsync({ moduleId: curr.id, data: { order: targetIdx } }),
-        updatePhaseMutation.mutateAsync({ moduleId: target.id, data: { order: draggedPhaseIdx } })
+        updatePhaseOrderMutation.mutateAsync({ id: curr.id, order: targetIndex }),
+        updatePhaseOrderMutation.mutateAsync({ id: target.id, order: index })
       ]);
       toast.success('Phases reordered');
     } catch(err) {
       toast.error('Failed to reorder phase');
-    } finally {
-      setDraggedPhaseIdx(null);
     }
   };
 
-  const handleDropTopic = async (targetTopic: TopicData) => {
-    if (!subject || !draggedTopicId || draggedTopicId === targetTopic.id) return;
-    const draggedTopic = subject.topics.find(t => t.id === draggedTopicId);
-    if (!draggedTopic || draggedTopic.moduleId !== targetTopic.moduleId) return;
-
-    const phaseTopics = subject.topics.filter(t => t.moduleId === targetTopic.moduleId);
-    const fromIdx = phaseTopics.findIndex(t => t.id === draggedTopicId);
-    const toIdx = phaseTopics.findIndex(t => t.id === targetTopic.id);
-
+  const handleMoveTopic = async (topic: TopicData, direction: 'up' | 'down', e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!subject) return;
+    const phaseTopics = subject.topics.filter(t => t.moduleId === topic.moduleId);
+    const index = phaseTopics.findIndex(t => t.id === topic.id);
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= phaseTopics.length) return;
+    
+    const targetTopic = phaseTopics[targetIndex];
+    
     try {
       await Promise.all([
-        updateTopicMutation.mutateAsync({ id: draggedTopic.id, order: toIdx }),
-        updateTopicMutation.mutateAsync({ id: targetTopic.id, order: fromIdx })
+        updateTopicOrderMutation.mutateAsync({ id: topic.id, order: targetIndex }),
+        updateTopicOrderMutation.mutateAsync({ id: targetTopic.id, order: index })
       ]);
       toast.success('Topics reordered');
     } catch(err) {
-      toast.error('Failed to reorder topics');
-    } finally {
-      setDraggedTopicId(null);
+      toast.error('Failed to reorder topic');
     }
   };
 
@@ -322,10 +378,6 @@ export default function SubjectLayoutPage() {
           {Object.entries(groupedTopics).map(([phase, group], phaseIdx) => (
             <div 
               key={phase} 
-              draggable
-              onDragStart={() => setDraggedPhaseIdx(phaseIdx)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => handleDropPhase(phaseIdx)}
               className="mb-4"
             >
               <div 
@@ -370,6 +422,20 @@ export default function SubjectLayoutPage() {
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
+                  <button
+                    onClick={(e) => handleMovePhase(group.moduleId, 'up', e)}
+                    className="hidden sm:inline-flex p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
+                    title="Move Phase Up"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={(e) => handleMovePhase(group.moduleId, 'down', e)}
+                    className="hidden sm:inline-flex p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
+                    title="Move Phase Down"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
                   {/* Phase Delete Button - HIDDEN ON MOBILE */}
                   <button
                     onClick={(e) => handleDeletePhase(group.moduleId, phase, e)}
@@ -413,10 +479,6 @@ export default function SubjectLayoutPage() {
                     return (
                       <div
                         key={topic.id}
-                        draggable
-                        onDragStart={() => setDraggedTopicId(topic.id)}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={() => handleDropTopic(topic)}
                         onClick={() => handleSelectTopic(topic)}
                         className={`group w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
                           isActive 
@@ -439,6 +501,20 @@ export default function SubjectLayoutPage() {
 
                         {/* Topic Action Controls - Delete HIDDEN ON MOBILE */}
                         <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0 ml-2">
+                          <button
+                            onClick={(e) => handleMoveTopic(topic, 'up', e)}
+                            className="hidden sm:inline-flex p-1 hover:bg-muted text-muted-foreground hover:text-foreground rounded transition-colors"
+                            title="Move Topic Up"
+                          >
+                            <ChevronUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            onClick={(e) => handleMoveTopic(topic, 'down', e)}
+                            className="hidden sm:inline-flex p-1 hover:bg-muted text-muted-foreground hover:text-foreground rounded transition-colors"
+                            title="Move Topic Down"
+                          >
+                            <ChevronDown className="h-3 w-3" />
+                          </button>
                           <button
                             onClick={async (e) => {
                               e.stopPropagation();

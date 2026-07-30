@@ -11,7 +11,6 @@ export default function DashboardPage() {
   const queryClient = useQueryClient();
 
   const [activityMonth, setActivityMonth] = useState<Date>(new Date());
-  const [draggedSubjectIdx, setDraggedSubjectIdx] = useState<number | null>(null);
 
   const { data: response, isLoading } = useQuery({
     queryKey: ['technologies'],
@@ -31,26 +30,6 @@ export default function DashboardPage() {
 
   const subjects = response || [];
 
-  const handleDropSubject = async (targetIdx: number) => {
-    if (draggedSubjectIdx === null || draggedSubjectIdx === targetIdx) return;
-    const newSubjects = [...subjects];
-    const [moved] = newSubjects.splice(draggedSubjectIdx, 1);
-    newSubjects.splice(targetIdx, 0, moved);
-
-    try {
-      await Promise.all(
-        newSubjects.map((s: any, idx: number) => 
-          api.patch(`/technologies/${s._id}`, { order: idx })
-        )
-      );
-      queryClient.invalidateQueries({ queryKey: ['technologies'] });
-      toast.success('Subjects reordered');
-    } catch(err) {
-      toast.error('Failed to reorder subjects');
-    } finally {
-      setDraggedSubjectIdx(null);
-    }
-  };
 
   const createTechnologyMutation = useMutation({
     mutationFn: async (newTech: { name: string, color: string, icon: string }) => {
@@ -150,7 +129,6 @@ export default function DashboardPage() {
         <div>
           <div className="flex items-center justify-between mb-8 animate-in fade-in duration-1000 delay-200">
             <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Active Subjects</h2>
-            <span className="text-xs text-[#71717A] hidden sm:inline">Drag & drop subjects to reorder</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative">
@@ -163,14 +141,8 @@ export default function DashboardPage() {
               return (
                 <div 
                   key={s._id}
-                  draggable
-                  onDragStart={() => setDraggedSubjectIdx(i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => handleDropSubject(i)}
                   onClick={() => openSubject(s._id)}
-                  className={`group relative rounded-xl bg-[#121212] border transition-all duration-300 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4 ${
-                    draggedSubjectIdx === i ? 'border-primary opacity-50 scale-95' : 'border-[#27272A] hover:border-[#52525B]'
-                  }`}
+                  className={`group relative rounded-xl bg-[#121212] border transition-all duration-300 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4 border-[#27272A] hover:border-[#52525B]`}
                   style={{ animationDelay: `${300 + i * 100}ms`, animationFillMode: 'backwards' }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />

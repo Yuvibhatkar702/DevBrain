@@ -85,16 +85,15 @@ export function useSubjectData(subjectId: string | undefined) {
   });
 
   const updateTopicMutation = useMutation({
-    mutationFn: async (topic: Partial<TopicData> & { id: string }) => {
-      const payload: any = {};
-      if (topic.title !== undefined) payload.title = topic.title;
-      if (topic.completed !== undefined) payload.isCompleted = topic.completed;
-      if (topic.notes !== undefined) payload.content = topic.notes;
-      if (topic.codeFiles !== undefined) payload.codeExamples = topic.codeFiles;
-      if (topic.references !== undefined) payload.resources = topic.references;
-      if (topic.order !== undefined) payload.order = topic.order;
-      if (topic.moduleId !== undefined) payload.module = topic.moduleId;
-
+    mutationFn: async (topic: TopicData) => {
+      const payload = {
+        title: topic.title,
+        isCompleted: topic.completed,
+        content: topic.notes,
+        codeExamples: topic.codeFiles,
+        resources: topic.references,
+        order: topic.order
+      };
       const res = await api.patch(`/topics/${topic.id}`, payload);
       return res.data;
     },
@@ -129,6 +128,19 @@ export function useSubjectData(subjectId: string | undefined) {
     }
   });
 
+  const updatePhaseOrderMutation = useMutation({
+    mutationFn: async ({ id, order }: { id: string, order: number }) => {
+      const res = await api.patch(`/modules/${id}`, { order });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to reorder phase');
+    }
+  });
+
   const updatePhaseMutation = useMutation({
     mutationFn: async ({ moduleId, data }: { moduleId: string, data: any }) => {
       const res = await api.patch(`/modules/${moduleId}`, data);
@@ -136,6 +148,19 @@ export function useSubjectData(subjectId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+    }
+  });
+
+  const updateTopicOrderMutation = useMutation({
+    mutationFn: async ({ id, order }: { id: string, order: number }) => {
+      const res = await api.patch(`/topics/${id}`, { order });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to reorder topic');
     }
   });
 
@@ -192,6 +217,8 @@ export function useSubjectData(subjectId: string | undefined) {
     createPhaseMutation,
     deletePhaseMutation,
     updatePhaseMutation,
+    updatePhaseOrderMutation,
+    updateTopicOrderMutation,
     createTopicMutation,
     deleteSubjectMutation,
     deleteTopicMutation
