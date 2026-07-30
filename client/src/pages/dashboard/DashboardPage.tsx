@@ -186,35 +186,64 @@ export default function DashboardPage() {
             <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Activity & Consistency</h2>
           </div>
           
-          <div className="bg-[#121212] border border-[#27272A] rounded-xl p-8 overflow-x-auto custom-scrollbar">
-            <div className="min-w-[700px]">
-              <div className="flex gap-2 mb-2">
-                {/* Generate 20 weeks of grid columns */}
-                {Array.from({ length: 20 }).map((_, weekIndex) => (
-                  <div key={weekIndex} className="flex flex-col gap-2">
-                    {Array.from({ length: 7 }).map((_, dayIndex) => {
-                      const daysAgo = (19 - weekIndex) * 7 + (6 - dayIndex);
-                      const date = subDays(new Date(), daysAgo);
-                      const hasActivity = studySessions.some((s: any) => isSameDay(parseISO(s.date), date));
-                      
-                      return (
-                        <div 
-                          key={dayIndex} 
-                          title={`${format(date, 'MMM d, yyyy')}${hasActivity ? ' - Activity Recorded' : ''}`}
-                          className={`w-3.5 h-3.5 rounded-sm ${hasActivity ? 'bg-[#10B981]' : 'bg-[#27272A]'} transition-colors hover:ring-2 hover:ring-white/20 cursor-pointer`}
-                        />
-                      );
-                    })}
+          <div className="bg-[#121212] border border-[#27272A] rounded-xl p-8 overflow-hidden">
+            <div className="w-full overflow-x-auto custom-scrollbar pb-4">
+              <div className="min-w-max flex flex-col">
+                <div className="flex gap-[3px] mb-2">
+                  {/* Generate 52 weeks (1 year) of grid columns for a more complete look */}
+                  {Array.from({ length: 52 }).map((_, weekIndex) => (
+                    <div key={weekIndex} className="flex flex-col gap-[3px]">
+                      {Array.from({ length: 7 }).map((_, dayIndex) => {
+                        const daysAgo = (51 - weekIndex) * 7 + (6 - dayIndex);
+                        const date = subDays(new Date(), daysAgo);
+                        
+                        // Count sessions on this day
+                        const sessionsToday = studySessions.filter((s: any) => isSameDay(parseISO(s.date), date)).length;
+                        
+                        // Determine color intensity based on activity count
+                        let bgClass = 'bg-[#161B22]'; // Default dark empty
+                        if (sessionsToday === 1) bgClass = 'bg-[#0E4429]';
+                        else if (sessionsToday === 2) bgClass = 'bg-[#006D32]';
+                        else if (sessionsToday === 3) bgClass = 'bg-[#26A641]';
+                        else if (sessionsToday >= 4) bgClass = 'bg-[#39D353]';
+                        
+                        return (
+                          <div 
+                            key={dayIndex} 
+                            title={`${format(date, 'MMM d, yyyy')}${sessionsToday > 0 ? ` - ${sessionsToday} session(s)` : ' - No activity'}`}
+                            className={`w-3 h-3 rounded-[2px] ${bgClass} transition-all hover:ring-1 hover:ring-white/50 cursor-pointer`}
+                          />
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+                
+                <div className="flex items-center justify-between text-xs text-[#71717A] mt-2">
+                  <div className="flex gap-10">
+                    <span>Jan</span>
+                    <span>Feb</span>
+                    <span>Mar</span>
+                    <span>Apr</span>
+                    <span>May</span>
+                    <span>Jun</span>
+                    <span>Jul</span>
+                    <span>Aug</span>
+                    <span>Sep</span>
+                    <span>Oct</span>
+                    <span>Nov</span>
+                    <span>Dec</span>
                   </div>
-                ))}
-              </div>
-              <div className="flex items-center justify-end gap-2 mt-4 text-xs text-[#71717A]">
-                <span>Less</span>
-                <div className="w-3.5 h-3.5 rounded-sm bg-[#27272A]"></div>
-                <div className="w-3.5 h-3.5 rounded-sm bg-[#10B981]/40"></div>
-                <div className="w-3.5 h-3.5 rounded-sm bg-[#10B981]/70"></div>
-                <div className="w-3.5 h-3.5 rounded-sm bg-[#10B981]"></div>
-                <span>More</span>
+                  <div className="flex items-center gap-1">
+                    <span className="mr-1">Less</span>
+                    <div className="w-3 h-3 rounded-[2px] bg-[#161B22]"></div>
+                    <div className="w-3 h-3 rounded-[2px] bg-[#0E4429]"></div>
+                    <div className="w-3 h-3 rounded-[2px] bg-[#006D32]"></div>
+                    <div className="w-3 h-3 rounded-[2px] bg-[#26A641]"></div>
+                    <div className="w-3 h-3 rounded-[2px] bg-[#39D353]"></div>
+                    <span className="ml-1">More</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

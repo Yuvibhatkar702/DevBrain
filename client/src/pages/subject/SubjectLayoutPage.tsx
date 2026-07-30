@@ -34,7 +34,7 @@ export default function SubjectLayoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation } = useSubjectData(subjectId);
   
   // URL can contain ?topic=xxx, or we default to the first topic
   const searchParams = new URLSearchParams(location.search);

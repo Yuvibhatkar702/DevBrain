@@ -34,7 +34,7 @@ export interface SubjectData {
 export function useSubjectData(subjectId: string | undefined) {
   const queryClient = useQueryClient();
 
-  const { data: subject, isLoading } = useQuery<SubjectData>({
+  const { data: subject, isLoading, isError, error } = useQuery<SubjectData>({
     queryKey: ['subject-full', subjectId],
     queryFn: async () => {
       if (!subjectId) throw new Error('No subject ID');
@@ -115,6 +115,8 @@ export function useSubjectData(subjectId: string | undefined) {
   return {
     subject,
     isLoading,
+    isError,
+    error,
     updateTopicMutation,
     createPhaseMutation,
     createTopicMutation
