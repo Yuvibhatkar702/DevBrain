@@ -1,13 +1,17 @@
-import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
+import React, { useState } from 'react';
+import { Folder, Database, Code2, Cpu, Server, Plus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
-import { format, subDays, isSameDay, parseISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isSameDay, getDay, parseISO } from 'date-fns';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const [activityMonth, setActivityMonth] = useState<Date>(new Date());
+  const [draggedSubjectIdx, setDraggedSubjectIdx] = useState<number | null>(null);
 
   const { data: response, isLoading } = useQuery({
     queryKey: ['technologies'],
@@ -25,23 +29,26 @@ export default function DashboardPage() {
     }
   });
 
-  const moveSubject = async (index: number, direction: 'up' | 'down', e: React.MouseEvent) => {
-    e.stopPropagation();
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= subjects.length) return;
-    
-    const curr = subjects[index];
-    const target = subjects[targetIndex];
-    
+  const subjects = response || [];
+
+  const handleDropSubject = async (targetIdx: number) => {
+    if (draggedSubjectIdx === null || draggedSubjectIdx === targetIdx) return;
+    const newSubjects = [...subjects];
+    const [moved] = newSubjects.splice(draggedSubjectIdx, 1);
+    newSubjects.splice(targetIdx, 0, moved);
+
     try {
-      await Promise.all([
-        api.patch(`/technologies/${curr._id}`, { order: targetIndex }),
-        api.patch(`/technologies/${target._id}`, { order: index })
-      ]);
+      await Promise.all(
+        newSubjects.map((s: any, idx: number) => 
+          api.patch(`/technologies/${s._id}`, { order: idx })
+        )
+      );
       queryClient.invalidateQueries({ queryKey: ['technologies'] });
       toast.success('Subjects reordered');
     } catch(err) {
       toast.error('Failed to reorder subjects');
+    } finally {
+      setDraggedSubjectIdx(null);
     }
   };
 
@@ -74,8 +81,6 @@ export default function DashboardPage() {
     }
   });
 
-  const subjects = response || [];
-
   const getIcon = (type: string) => {
     switch(type) {
       case 'react': return <Code2 className="h-6 w-6 text-white" />;
@@ -91,20 +96,30 @@ export default function DashboardPage() {
     navigate(`/subjects/${subjectId}`);
   };
 
-  // Assume technologies have modules/topics under them, or just use progress field
-  // Wait, if backend returns just Technology, we might not have `topics` array populated unless we aggregate.
-  // For now, assume progress field is calculated by backend or we just show 0 if not available
   const totalTopics = subjects.reduce((sum: number, s: any) => sum + (s.totalTopics || 0), 0);
   const completedTopics = subjects.reduce((sum: number, s: any) => sum + (s.completedTopics || 0), 0);
 
+  const monthStart = startOfMonth(activityMonth);
+  const monthEnd = endOfMonth(activityMonth);
+  const daysInActivityMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const startDayOfWeek = getDay(monthStart);
+  const paddingDays = Array.from({ length: startDayOfWeek }, () => null);
+  const monthCells = [...paddingDays, ...daysInActivityMonth];
+
+  const totalSessionsThisMonth = daysInActivityMonth.reduce((acc, date) => {
+    return acc + studySessions.filter((s: any) => isSameDay(parseISO(s.date), date)).length;
+  }, 0);
+
+  const activeDaysThisMonth = daysInActivityMonth.filter((date) => {
+    return studySessions.some((s: any) => isSameDay(parseISO(s.date), date));
+  }).length;
+
   return (
     <div className="relative min-h-screen w-full overflow-y-auto custom-scrollbar bg-[#0A0A0A]">
-      {/* Very subtle top gradient line for elegance */}
       <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-50" />
       
-      <div className="relative z-10 space-y-16 max-w-6xl mx-auto pb-24 p-8 sm:p-12 lg:p-16">
+      <div className="relative z-10 space-y-16 max-w-6xl mx-auto pb-24 p-6 sm:p-12 lg:p-16">
         
-        {/* Elegant Minimal Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-10 border-b border-white/5 pb-10">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-1000 ease-out">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white mb-4">
@@ -115,7 +130,6 @@ export default function DashboardPage() {
             </p>
           </div>
           
-          {/* Refined Stats */}
           <div className="flex items-center gap-10 animate-in fade-in duration-1000 delay-300">
             <div className="flex flex-col">
               <span className="text-[10px] font-medium text-[#71717A] uppercase tracking-[0.2em] mb-2">Completion</span>
@@ -133,10 +147,10 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Subjects Grid */}
         <div>
           <div className="flex items-center justify-between mb-8 animate-in fade-in duration-1000 delay-200">
             <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Active Subjects</h2>
+            <span className="text-xs text-[#71717A] hidden sm:inline">Drag & drop subjects to reorder</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative">
@@ -149,41 +163,26 @@ export default function DashboardPage() {
               return (
                 <div 
                   key={s._id}
+                  draggable
+                  onDragStart={() => setDraggedSubjectIdx(i)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => handleDropSubject(i)}
                   onClick={() => openSubject(s._id)}
-                  className="group relative rounded-xl bg-[#121212] border border-[#27272A] hover:border-[#52525B] transition-all duration-300 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4"
+                  className={`group relative rounded-xl bg-[#121212] border transition-all duration-300 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4 ${
+                    draggedSubjectIdx === i ? 'border-primary opacity-50 scale-95' : 'border-[#27272A] hover:border-[#52525B]'
+                  }`}
                   style={{ animationDelay: `${300 + i * 100}ms`, animationFillMode: 'backwards' }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   
-                  {/* Reorder and Delete Actions */}
-                  <div className="absolute top-3 right-3 flex items-center gap-1 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200">
-                    {i > 0 && (
-                      <button
-                        onClick={(e) => moveSubject(i, 'up', e)}
-                        className="p-1 rounded-md bg-[#18181B] hover:bg-[#27272A] text-gray-400 hover:text-white border border-[#27272A]"
-                        title="Move Up"
-                      >
-                        <ChevronUp className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {i < subjects.length - 1 && (
-                      <button
-                        onClick={(e) => moveSubject(i, 'down', e)}
-                        className="p-1 rounded-md bg-[#18181B] hover:bg-[#27272A] text-gray-400 hover:text-white border border-[#27272A]"
-                        title="Move Down"
-                      >
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                  <div className="absolute top-3 right-3 hidden sm:flex items-center gap-1 z-10 opacity-0 group-hover:opacity-100 transition-all duration-200">
                     <button
                       onClick={async (e) => {
                         e.stopPropagation();
                         if (confirm(`Are you sure you want to delete "${s.name}" and all its contents? This cannot be undone.`)) {
                           try {
                             await deleteTechnologyMutation.mutateAsync(s._id);
-                          } catch (err) {
-                            // Handled by mutation onError
-                          }
+                          } catch (err) {}
                         }
                       }}
                       className="p-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
@@ -227,7 +226,6 @@ export default function DashboardPage() {
               );
             })}
 
-            {/* Add Subject Card */}
             <div 
               className="group relative rounded-xl bg-transparent border border-dashed border-[#27272A] hover:border-[#52525B] hover:bg-[#121212] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center min-h-[220px] animate-in fade-in slide-in-from-bottom-4"
               style={{ animationDelay: `${300 + subjects.length * 100}ms`, animationFillMode: 'backwards' }}
@@ -252,75 +250,106 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Activity Heatmap */}
         <div className="mt-16 animate-in fade-in duration-1000 delay-500">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Activity & Consistency</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <div>
+              <h2 className="text-sm font-medium text-[#A1A1AA] uppercase tracking-widest">Activity & Consistency</h2>
+              <p className="text-xs text-[#71717A] mt-1">Single month view — navigate to review past months</p>
+            </div>
+
+            <div className="flex items-center gap-3 bg-[#121212] border border-[#27272A] rounded-xl px-4 py-2">
+              <button 
+                onClick={() => setActivityMonth(prev => subMonths(prev, 1))}
+                className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-[#18181B] transition-colors"
+                title="Previous Month"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              
+              <span className="text-sm font-semibold text-white min-w-[120px] text-center">
+                {format(activityMonth, 'MMMM yyyy')}
+              </span>
+
+              <button 
+                onClick={() => setActivityMonth(prev => addMonths(prev, 1))}
+                className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-[#18181B] transition-colors"
+                title="Next Month"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           
-          <div className="bg-[#121212] border border-[#27272A] rounded-xl p-8 overflow-hidden">
-            <div className="w-full overflow-x-auto custom-scrollbar pb-4">
-              <div className="min-w-max flex flex-col">
-                <div className="flex gap-[3px] mb-2">
-                  {/* Generate 52 weeks (1 year) of grid columns for a more complete look */}
-                  {Array.from({ length: 52 }).map((_, weekIndex) => (
-                    <div key={weekIndex} className="flex flex-col gap-[3px]">
-                      {Array.from({ length: 7 }).map((_, dayIndex) => {
-                        const daysAgo = (51 - weekIndex) * 7 + (6 - dayIndex);
-                        const date = subDays(new Date(), daysAgo);
-                        
-                        // Count sessions on this day
-                        const sessionsToday = studySessions.filter((s: any) => isSameDay(parseISO(s.date), date)).length;
-                        
-                        // Determine color intensity based on activity count
-                        let bgClass = 'bg-[#161B22]'; // Default dark empty
-                        if (sessionsToday === 1) bgClass = 'bg-[#0E4429]';
-                        else if (sessionsToday === 2) bgClass = 'bg-[#006D32]';
-                        else if (sessionsToday === 3) bgClass = 'bg-[#26A641]';
-                        else if (sessionsToday >= 4) bgClass = 'bg-[#39D353]';
-                        
-                        return (
-                          <div 
-                            key={dayIndex} 
-                            title={`${format(date, 'MMM d, yyyy')}${sessionsToday > 0 ? ` - ${sessionsToday} session(s)` : ' - No activity'}`}
-                            className={`w-3 h-3 rounded-[2px] ${bgClass} transition-all hover:ring-1 hover:ring-white/50 cursor-pointer`}
-                          />
-                        );
-                      })}
+          <div className="bg-[#121212] border border-[#27272A] rounded-xl p-6 sm:p-8 space-y-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border-b border-[#27272A] pb-6">
+              <div className="flex flex-col">
+                <span className="text-xs text-[#71717A]">Active Days</span>
+                <span className="text-xl font-bold text-white mt-1">{activeDaysThisMonth} / {daysInActivityMonth.length}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xs text-[#71717A]">Total Sessions</span>
+                <span className="text-xl font-bold text-emerald-400 mt-1">{totalSessionsThisMonth}</span>
+              </div>
+              <div className="flex flex-col col-span-2 sm:col-span-1">
+                <span className="text-xs text-[#71717A]">Consistency Rate</span>
+                <span className="text-xl font-bold text-indigo-400 mt-1">
+                  {Math.round((activeDaysThisMonth / daysInActivityMonth.length) * 100)}%
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div className="grid grid-cols-7 gap-2 mb-3 text-center">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(dayName => (
+                  <span key={dayName} className="text-xs font-semibold text-[#71717A] uppercase tracking-wider">{dayName}</span>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-2">
+                {monthCells.map((day, idx) => {
+                  if (!day) {
+                    return <div key={`empty-${idx}`} className="h-10 sm:h-12 rounded-lg bg-transparent" />;
+                  }
+
+                  const isToday = isSameDay(day, new Date());
+                  const sessionsCount = studySessions.filter((s: any) => isSameDay(parseISO(s.date), day)).length;
+
+                  let intensityClass = 'bg-[#161B22] text-[#71717A] border-[#27272A]';
+                  if (sessionsCount === 1) intensityClass = 'bg-[#0E4429] text-emerald-200 border-emerald-800';
+                  else if (sessionsCount === 2) intensityClass = 'bg-[#006D32] text-emerald-100 border-emerald-600';
+                  else if (sessionsCount >= 3) intensityClass = 'bg-[#26A641] text-white border-emerald-400 shadow-sm shadow-emerald-500/20';
+
+                  return (
+                    <div 
+                      key={day.toISOString()}
+                      title={`${format(day, 'MMM d, yyyy')}: ${sessionsCount} study session(s)`}
+                      className={`h-10 sm:h-12 rounded-xl border flex flex-col items-center justify-center transition-all ${intensityClass} ${
+                        isToday ? 'ring-2 ring-primary ring-offset-2 ring-offset-[#121212]' : ''
+                      }`}
+                    >
+                      <span className="text-xs sm:text-sm font-semibold">{format(day, 'd')}</span>
+                      {sessionsCount > 0 && (
+                        <span className="text-[10px] opacity-80 mt-0.5">{sessionsCount}s</span>
+                      )}
                     </div>
-                  ))}
-                </div>
-                
-                <div className="flex items-center justify-between text-xs text-[#71717A] mt-2">
-                  <div className="flex gap-10">
-                    <span>Jan</span>
-                    <span>Feb</span>
-                    <span>Mar</span>
-                    <span>Apr</span>
-                    <span>May</span>
-                    <span>Jun</span>
-                    <span>Jul</span>
-                    <span>Aug</span>
-                    <span>Sep</span>
-                    <span>Oct</span>
-                    <span>Nov</span>
-                    <span>Dec</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <span className="mr-1">Less</span>
-                    <div className="w-3 h-3 rounded-[2px] bg-[#161B22]"></div>
-                    <div className="w-3 h-3 rounded-[2px] bg-[#0E4429]"></div>
-                    <div className="w-3 h-3 rounded-[2px] bg-[#006D32]"></div>
-                    <div className="w-3 h-3 rounded-[2px] bg-[#26A641]"></div>
-                    <div className="w-3 h-3 rounded-[2px] bg-[#39D353]"></div>
-                    <span className="ml-1">More</span>
-                  </div>
-                </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs text-[#71717A] pt-4 border-t border-[#27272A]">
+              <span>Viewing progress for {format(activityMonth, 'MMMM yyyy')}</span>
+              <div className="flex items-center gap-1.5">
+                <span>Less</span>
+                <div className="w-3 h-3 rounded-[3px] bg-[#161B22] border border-[#27272A]"></div>
+                <div className="w-3 h-3 rounded-[3px] bg-[#0E4429]"></div>
+                <div className="w-3 h-3 rounded-[3px] bg-[#006D32]"></div>
+                <div className="w-3 h-3 rounded-[3px] bg-[#26A641]"></div>
+                <span>More</span>
               </div>
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

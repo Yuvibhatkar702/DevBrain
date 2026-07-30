@@ -56,6 +56,9 @@ export default function SubjectLayoutPage() {
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   
+  const [draggedPhaseIdx, setDraggedPhaseIdx] = useState<number | null>(null);
+  const [draggedTopicId, setDraggedTopicId] = useState<string | null>(null);
+  
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
@@ -189,45 +192,42 @@ export default function SubjectLayoutPage() {
     }
   };
 
-  const handleMovePhase = async (phaseId: string, direction: 'up' | 'down', e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!subject) return;
-    const index = subject.phases.findIndex(p => p.id === phaseId);
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= subject.phases.length) return;
-    
-    const curr = subject.phases[index];
-    const target = subject.phases[targetIndex];
-    
+  const handleDropPhase = async (targetIdx: number) => {
+    if (!subject || draggedPhaseIdx === null || draggedPhaseIdx === targetIdx) return;
+    const curr = subject.phases[draggedPhaseIdx];
+    const target = subject.phases[targetIdx];
     try {
       await Promise.all([
-        updatePhaseMutation.mutateAsync({ moduleId: curr.id, data: { order: targetIndex } }),
-        updatePhaseMutation.mutateAsync({ moduleId: target.id, data: { order: index } })
+        updatePhaseMutation.mutateAsync({ moduleId: curr.id, data: { order: targetIdx } }),
+        updatePhaseMutation.mutateAsync({ moduleId: target.id, data: { order: draggedPhaseIdx } })
       ]);
       toast.success('Phases reordered');
     } catch(err) {
       toast.error('Failed to reorder phase');
+    } finally {
+      setDraggedPhaseIdx(null);
     }
   };
 
-  const handleMoveTopic = async (topic: TopicData, direction: 'up' | 'down', e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!subject) return;
-    const phaseTopics = subject.topics.filter(t => t.moduleId === topic.moduleId);
-    const index = phaseTopics.findIndex(t => t.id === topic.id);
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= phaseTopics.length) return;
-    
-    const targetTopic = phaseTopics[targetIndex];
-    
+  const handleDropTopic = async (targetTopic: TopicData) => {
+    if (!subject || !draggedTopicId || draggedTopicId === targetTopic.id) return;
+    const draggedTopic = subject.topics.find(t => t.id === draggedTopicId);
+    if (!draggedTopic || draggedTopic.moduleId !== targetTopic.moduleId) return;
+
+    const phaseTopics = subject.topics.filter(t => t.moduleId === targetTopic.moduleId);
+    const fromIdx = phaseTopics.findIndex(t => t.id === draggedTopicId);
+    const toIdx = phaseTopics.findIndex(t => t.id === targetTopic.id);
+
     try {
       await Promise.all([
-        updateTopicMutation.mutateAsync({ ...topic, order: targetIndex }),
-        updateTopicMutation.mutateAsync({ ...targetTopic, order: index })
+        updateTopicMutation.mutateAsync({ ...draggedTopic, order: toIdx }),
+        updateTopicMutation.mutateAsync({ ...targetTopic, order: fromIdx })
       ]);
       toast.success('Topics reordered');
     } catch(err) {
-      toast.error('Failed to reorder topic');
+      toast.error('Failed to reorder topics');
+    } finally {
+      setDraggedTopicId(null);
     }
   };
 
@@ -255,48 +255,26 @@ export default function SubjectLayoutPage() {
   };
 
   return (
-    <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
+    <div className="flex h-screen w-full bg-background overflow-hidden">
       
-      {/* Left Sidebar (Master) */}
-      {isSidebarOpen && (
-        <div className="w-1/3 min-w-[280px] max-w-[360px] border-r border-border flex flex-col bg-background shrink-0">
+      {/* SIDEBAR */}
+      <div 
+        className={`${
+          isSidebarOpen ? 'translate-x-0 w-80' : '-translate-x-full w-0'
+        } transition-all duration-300 ease-in-out bg-card border-r border-border flex flex-col z-20 shrink-0 relative overflow-hidden`}
+      >
         {/* Header */}
-        <div className="p-4 border-b border-border flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button 
-              onClick={() => navigate('/')} 
-              className="p-2 -ml-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground shrink-0"
-              title="Back to Dashboard"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="font-bold text-foreground truncate" title={subject.name}>{subject.name}</h2>
-                <button
-                  onClick={async () => {
-                    if (confirm(`Are you sure you want to delete "${subject.name}" and all its contents? This cannot be undone.`)) {
-                      try {
-                        await deleteSubjectMutation.mutateAsync();
-                      } catch (err) {
-                        // Handled by onError
-                      }
-                    }
-                  }}
-                  className="p-1 rounded text-red-500 hover:bg-red-500/10 transition-colors shrink-0"
-                  title="Delete Subject"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {subject.topics.filter(t => t.completed).length} / {subject.topics.length} Completed
-              </p>
-            </div>
-          </div>
-          <button
+        <div className="p-4 border-b border-border flex items-center justify-between">
+          <button 
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors group truncate min-w-0"
+          >
+            <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform shrink-0" />
+            <span className="truncate">{subject.name}</span>
+          </button>
+          <button 
             onClick={() => setIsSidebarOpen(false)}
-            className="p-2 -mr-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors shrink-0"
+            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             title="Hide Sidebar"
           >
             <PanelLeftClose className="h-4 w-4" />
@@ -336,9 +314,16 @@ export default function SubjectLayoutPage() {
           )}
 
           {Object.entries(groupedTopics).map(([phase, group], phaseIdx) => (
-            <div key={phase} className="mb-4">
+            <div 
+              key={phase} 
+              draggable
+              onDragStart={() => setDraggedPhaseIdx(phaseIdx)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => handleDropPhase(phaseIdx)}
+              className="mb-4"
+            >
               <div 
-                className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group"
+                className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group rounded-lg"
               >
                 <button 
                   onClick={() => setExpandedPhases(prev => ({ ...prev, [phase]: !prev[phase] }))}
@@ -356,33 +341,19 @@ export default function SubjectLayoutPage() {
 
                 {/* Phase Actions */}
                 <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0 ml-2">
-                  {phaseIdx > 0 && (
-                    <button
-                      onClick={(e) => handleMovePhase(group.moduleId, 'up', e)}
-                      className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
-                      title="Move Phase Up"
-                    >
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                  {phaseIdx < Object.keys(groupedTopics).length - 1 && (
-                    <button
-                      onClick={(e) => handleMovePhase(group.moduleId, 'down', e)}
-                      className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
-                      title="Move Phase Down"
-                    >
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    </button>
-                  )}
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
                       const topicTitle = prompt("Enter new topic title:");
                       if (topicTitle && topicTitle.trim()) {
                         try {
-                          const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
+                          const res = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
+                          const createdId = res?._id || res?.data?._id || res?.data?.data?._id;
                           setExpandedPhases(prev => ({ ...prev, [phase]: true }));
-                          navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
+                          toast.success(`Topic "${topicTitle.trim()}" created!`);
+                          if (createdId) {
+                            navigate(`/subjects/${subjectId}?topic=${createdId}`);
+                          }
                         } catch(err) {
                           toast.error("Failed to create topic");
                         }
@@ -393,9 +364,10 @@ export default function SubjectLayoutPage() {
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
+                  {/* Phase Delete Button - HIDDEN ON MOBILE */}
                   <button
                     onClick={(e) => handleDeletePhase(group.moduleId, phase, e)}
-                    className="p-1 hover:bg-red-500/20 text-red-400 rounded transition-colors"
+                    className="hidden sm:inline-flex p-1 hover:bg-red-500/20 text-red-400 rounded transition-colors"
                     title="Delete Phase"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -411,8 +383,12 @@ export default function SubjectLayoutPage() {
                         const topicTitle = prompt("Enter new topic title:");
                         if (topicTitle && topicTitle.trim()) {
                           try {
-                            const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
-                            navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
+                            const res = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
+                            const createdId = res?._id || res?.data?._id || res?.data?.data?._id;
+                            toast.success(`Topic "${topicTitle.trim()}" created!`);
+                            if (createdId) {
+                              navigate(`/subjects/${subjectId}?topic=${createdId}`);
+                            }
                           } catch(err) {
                             toast.error("Failed to create topic");
                           }
@@ -423,16 +399,18 @@ export default function SubjectLayoutPage() {
                       <Plus className="h-3.5 w-3.5" /> Add first topic...
                     </button>
                   )}
-                  {group.topics.map((topic, topicIdx) => {
+                  {group.topics.map((topic) => {
                     const isActive = activeTopic?.id === topic.id;
-                    
-                    // Safe color handling
                     const colorClass = subject.color || 'bg-primary';
                     const textClass = colorClass.replace('bg-', 'text-');
                     
                     return (
                       <div
                         key={topic.id}
+                        draggable
+                        onDragStart={() => setDraggedTopicId(topic.id)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => handleDropTopic(topic)}
                         onClick={() => handleSelectTopic(topic)}
                         className={`group w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
                           isActive 
@@ -453,26 +431,8 @@ export default function SubjectLayoutPage() {
                           </p>
                         </div>
 
-                        {/* Topic Action Controls */}
+                        {/* Topic Action Controls - Delete HIDDEN ON MOBILE */}
                         <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0 ml-2">
-                          {topicIdx > 0 && (
-                            <button
-                              onClick={(e) => handleMoveTopic(topic, 'up', e)}
-                              className="p-1 hover:bg-background/80 rounded text-muted-foreground hover:text-foreground transition-colors"
-                              title="Move Topic Up"
-                            >
-                              <ChevronUp className="h-3 w-3" />
-                            </button>
-                          )}
-                          {topicIdx < group.topics.length - 1 && (
-                            <button
-                              onClick={(e) => handleMoveTopic(topic, 'down', e)}
-                              className="p-1 hover:bg-background/80 rounded text-muted-foreground hover:text-foreground transition-colors"
-                              title="Move Topic Down"
-                            >
-                              <ChevronDown className="h-3 w-3" />
-                            </button>
-                          )}
                           <button
                             onClick={async (e) => {
                               e.stopPropagation();
@@ -487,7 +447,7 @@ export default function SubjectLayoutPage() {
                                 }
                               }
                             }}
-                            className="p-1 hover:bg-red-500/20 text-red-400 rounded transition-colors"
+                            className="hidden sm:inline-flex p-1 hover:bg-red-500/20 text-red-400 rounded transition-colors"
                             title="Delete Topic"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -514,43 +474,41 @@ export default function SubjectLayoutPage() {
                   }
                 }
               }}
-              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+              className="w-full py-3 flex items-center justify-center gap-2 rounded-xl border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-all mt-4"
             >
-              <Plus className="h-3.5 w-3.5" /> Add New Phase
+              <Plus className="h-4 w-4" /> Add New Phase
             </button>
           )}
         </div>
       </div>
-      )}
 
-      {/* Right Content Area (Detail) */}
-      <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
+      {/* RIGHT WORKSPACE AREA */}
+      <div className="flex-1 flex flex-col h-full overflow-hidden relative">
+        {/* Subtle grid background pattern */}
+        <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)', backgroundSize: '24px 24px' }} />
+
+        {/* Top-Left: Menu Toggle (Portaled to Navbar) */}
+        {!isSidebarOpen && document.getElementById('navbar-left-portal') && createPortal(
+          <button
+            onClick={() => setIsSidebarOpen(true)}
+            className="p-1.5 mr-2 bg-background rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors border border-border shadow-sm"
+            title="Show Sidebar"
+          >
+            <PanelLeft className="h-4 w-4" />
+          </button>,
+          document.getElementById('navbar-left-portal')!
+        )}
+
         {!editedTopic ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-            <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
-              <BookOpen className="h-6 w-6" />
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-8 z-10">
+            <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4 shadow-sm border border-border/50">
+              <BookOpen className="h-8 w-8 text-muted-foreground/60" />
             </div>
-            <p className="text-sm">{subject.topics.length === 0 ? 'Create a phase and add topics to get started' : 'Select a topic from the sidebar'}</p>
+            <h2 className="text-xl font-semibold mb-2">No Topic Selected</h2>
+            <p className="text-sm text-muted-foreground max-w-sm">Select a topic from the sidebar or create a new one to start writing notes, code, and resources.</p>
           </div>
         ) : (
           <>
-            {/* Excalidraw-style Canvas UI */}
-            
-            {/* Subtle dot pattern background */}
-            <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)', backgroundSize: '24px 24px' }} />
-
-            {/* Top-Left: Menu Toggle (Portaled to Navbar) */}
-            {!isSidebarOpen && document.getElementById('navbar-left-portal') && createPortal(
-              <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="p-1.5 mr-2 bg-background rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors border border-border shadow-sm"
-                title="Show Sidebar"
-              >
-                <PanelLeft className="h-4 w-4" />
-              </button>,
-              document.getElementById('navbar-left-portal')!
-            )}
-
             {/* Top-Center: Topic Title (Portaled to Navbar) */}
             {document.getElementById('navbar-center-portal') && createPortal(
               <div className="flex flex-col items-center justify-center animate-in fade-in slide-in-from-top-4 duration-300 w-full max-w-md mx-auto">
@@ -581,9 +539,10 @@ export default function SubjectLayoutPage() {
                   {editedTopic.completed ? 'Done' : 'Mark Done'}
                 </button>
                 
+                {/* Delete Topic Button - HIDDEN ON MOBILE */}
                 <button 
                   onClick={handleDeleteTopic}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 hover:border-red-500/30 font-medium text-xs transition-colors shadow-sm shrink-0"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 hover:border-red-500/30 font-medium text-xs transition-colors shadow-sm shrink-0"
                   title="Delete Topic"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -628,7 +587,8 @@ export default function SubjectLayoutPage() {
               <div className="w-full max-w-5xl min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
                   <div className="flex-1 flex flex-col pt-2 sm:pt-4 max-w-5xl mx-auto w-full px-1 sm:px-4">
-                    <div className="flex-1 bg-card border border-border rounded-xl shadow-sm overflow-hidden min-h-[60vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-30 [&_.ql-toolbar]:bg-card [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-x-0 [&_.ql-toolbar]:border-t-0 [&_.ql-toolbar]:border-border [&_.ql-toolbar]:px-2 sm:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2.5 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1.5 [&_.ql-toolbar]:items-center [&_.ql-toolbar]:shadow-xs [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] sm:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-12 md:[&_.ql-editor]:!px-16 lg:[&_.ql-editor]:!px-20 xl:[&_.ql-editor]:!px-24 [&_.ql-editor]:!py-6 sm:[&_.ql-editor]:!py-12 [&_.ql-editor]:min-h-[500px]">
+                    {/* Notes Editor Card: overflow-visible allows position:sticky on toolbar to stick cleanly! */}
+                    <div className="flex-1 bg-card border border-border rounded-xl shadow-sm min-h-[60vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-30 [&_.ql-toolbar]:bg-card [&_.ql-toolbar]:border-none [&_.ql-toolbar]:border-b-0 [&_.ql-toolbar]:px-2 sm:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-start [&_.ql-toolbar]:gap-1.5 [&_.ql-toolbar]:items-center [&_.ql-toolbar]:rounded-t-xl [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-[1.8] [&_.ql-editor]:!px-6 sm:[&_.ql-editor]:!px-12 md:[&_.ql-editor]:!px-16 lg:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-8 sm:[&_.ql-editor]:!py-12 [&_.ql-editor]:min-h-[500px]">
                       <ReactQuill 
                         theme="snow"
                         value={editedTopic.notes || ''} 
@@ -679,10 +639,10 @@ export default function SubjectLayoutPage() {
                                       setActiveFileIndex(Math.max(0, newFiles.length - 1));
                                     }
                                   }}
-                                  className={`p-0.5 rounded-md transition-all ml-1 ${
+                                  className={`hidden sm:inline-flex p-0.5 rounded-md transition-all ml-1 ${
                                     activeFileIndex === idx 
                                       ? 'hover:bg-primary/20 text-foreground/50 hover:text-foreground' 
-                                      : 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-muted text-muted-foreground'
+                                      : 'opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground'
                                   }`}
                                   title="Close file"
                                 >
@@ -758,7 +718,7 @@ export default function SubjectLayoutPage() {
                               onChange={e => updateResource(idx, e.target.value)}
                             />
                             
-                            <div className="flex items-center gap-1 pr-1 opacity-100 transition-opacity shrink-0">
+                            <div className="flex items-center gap-1 pr-1 transition-opacity shrink-0">
                               {ref.trim() && (
                                 <button 
                                   onClick={() => window.open(ref, '_blank', 'noopener,noreferrer')}
@@ -768,9 +728,10 @@ export default function SubjectLayoutPage() {
                                   <ExternalLink className="h-4 w-4" />
                                 </button>
                               )}
+                              {/* Remove Resource Button - HIDDEN ON MOBILE */}
                               <button 
                                 onClick={() => removeResource(idx)}
-                                className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-destructive/10 hover:text-destructive transition-colors text-red-400"
+                                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg hover:bg-destructive/10 hover:text-destructive transition-colors text-red-400"
                                 title="Remove Link"
                               >
                                 <Trash2 className="h-4 w-4" />
