@@ -7,7 +7,7 @@ export class TopicService {
   async findAll(moduleId: string, userId: string, pagination: any) { return this.repo.findAll(moduleId, userId, pagination); }
   async findById(userId: string, id: string) {
     const topic = await this.repo.findById(id);
-    if (!topic || topic.user.toString() !== userId) throw new ApiError(404, 'Topic not found');
+    if (!topic || topic.user.toString() !== userId.toString()) throw new ApiError(404, 'Topic not found');
     return topic;
   }
   async create(userId: string, moduleId: string, data: any) { return this.repo.create({ ...data, user: userId, module: moduleId }); }

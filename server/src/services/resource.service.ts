@@ -6,7 +6,7 @@ export class ResourceService {
   async findAll(userId: string, filters: any, pagination: any) { return this.repo.findAll(userId, filters, pagination); }
   async findById(userId: string, id: string) {
     const res = await this.repo.findById(id);
-    if (!res || res.user.toString() !== userId) throw new ApiError(404, 'Not found');
+    if (!res || res.user.toString() !== userId.toString()) throw new ApiError(404, 'Not found');
     return res;
   }
   async create(userId: string, data: any) { return this.repo.create({ ...data, user: userId }); }

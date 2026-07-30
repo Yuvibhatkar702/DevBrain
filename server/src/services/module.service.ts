@@ -9,7 +9,7 @@ export class ModuleService {
   }
   async findById(userId: string, id: string) {
     const mod = await this.repo.findById(id);
-    if (!mod || mod.user.toString() !== userId) throw new ApiError(404, 'Module not found');
+    if (!mod || mod.user.toString() !== userId.toString()) throw new ApiError(404, 'Module not found');
     return mod;
   }
   async create(userId: string, techId: string, data: any) {

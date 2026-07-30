@@ -9,7 +9,7 @@ export class TechnologyService {
   }
   async findById(userId: string, id: string) {
     const tech = await this.repo.findById(id);
-    if (!tech || tech.user.toString() !== userId) throw new ApiError(404, 'Technology not found');
+    if (!tech || tech.user.toString() !== userId.toString()) throw new ApiError(404, 'Technology not found');
     return tech;
   }
   async create(userId: string, data: any) {
