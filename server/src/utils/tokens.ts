@@ -23,22 +23,21 @@ export const verifyRefreshToken = (token: string): TokenPayload => {
 };
 
 export const setTokenCookies = (res: Response, accessToken: string, refreshToken: string) => {
-  const isProd = env.NODE_ENV === 'production';
   res.cookie('accessToken', accessToken, {
     httpOnly: true,
-    secure: isProd,
-    sameSite: 'lax',
+    secure: true, // MUST be true for SameSite=None
+    sameSite: 'none', // MUST be 'none' for cross-origin cookies between pages.dev and onrender.com
     maxAge: 15 * 60 * 1000, 
   });
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
-    secure: isProd,
-    sameSite: 'lax',
+    secure: true, // MUST be true for SameSite=None
+    sameSite: 'none', // MUST be 'none' for cross-origin cookies
     maxAge: 7 * 24 * 60 * 60 * 1000, 
   });
 };
 
 export const clearTokenCookies = (res: Response) => {
-  res.clearCookie('accessToken');
-  res.clearCookie('refreshToken');
+  res.cookie('accessToken', '', { maxAge: 0, httpOnly: true, secure: true, sameSite: 'none' });
+  res.cookie('refreshToken', '', { maxAge: 0, httpOnly: true, secure: true, sameSite: 'none' });
 };

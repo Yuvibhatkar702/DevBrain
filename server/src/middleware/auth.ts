@@ -13,14 +13,18 @@ declare global {
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    let user = await User.findOne();
-    if (!user) {
-      user = await User.create({
-        name: 'Auto User',
-        email: 'auto@example.com',
-        password: 'password123', // Will be hashed by pre-save hook
-      });
+    const token = req.cookies?.accessToken;
+    if (!token) {
+      return next(ApiError.unauthorized('Not authorized, no token'));
     }
+
+    const decoded = verifyAccessToken(token);
+    const user = await User.findById(decoded.userId).select('-password');
+    
+    if (!user) {
+      return next(ApiError.unauthorized('User not found'));
+    }
+
     req.user = user;
     return next();
   } catch (error) {
@@ -30,15 +34,14 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
 export const optionalAuth = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    let user = await User.findOne();
-    if (!user) {
-      user = await User.create({
-        name: 'Auto User',
-        email: 'auto@example.com',
-        password: 'password123', // Will be hashed by pre-save hook
-      });
+    const token = req.cookies?.accessToken;
+    if (token) {
+      const decoded = verifyAccessToken(token);
+      const user = await User.findById(decoded.userId).select('-password');
+      if (user) {
+        req.user = user;
+      }
     }
-    req.user = user;
     next();
   } catch (error) {
     next(); // Ignore errors for optional auth
