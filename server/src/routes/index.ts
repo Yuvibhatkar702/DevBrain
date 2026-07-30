@@ -29,7 +29,7 @@ router.use('/projects', projectRoutes);
 router.use('/bookmarks', bookmarkRoutes);
 router.use('/todos', todoRoutes);
 router.use('/revisions', revisionRoutes);
-router.use('/sessions', studySessionRoutes);
+router.use('/study-sessions', studySessionRoutes);
 router.use('/progress', progressRoutes);
 router.use('/search', searchRoutes);
 

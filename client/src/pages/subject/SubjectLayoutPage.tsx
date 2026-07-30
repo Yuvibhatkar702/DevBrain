@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { useSubjectData, type TopicData } from './useSubjectData';
@@ -208,6 +208,36 @@ export default function SubjectLayoutPage() {
         
         {/* Topic List */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col">
+          {/* Empty state when no phases/modules exist */}
+          {Object.keys(groupedTopics).length === 0 && (
+            <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-12">
+              <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mb-4">
+                <FolderOpen className="h-8 w-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-sm font-semibold text-foreground mb-1">No phases yet</h3>
+              <p className="text-xs text-muted-foreground mb-6 max-w-[200px]">
+                Create your first phase to start organizing topics for this subject.
+              </p>
+              <button
+                onClick={async () => {
+                  const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                  if (phaseName && phaseName.trim()) {
+                    try {
+                      await createPhaseMutation.mutateAsync(phaseName.trim());
+                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                      toast.success(`Phase "${phaseName.trim()}" created!`);
+                    } catch(err) {
+                      toast.error("Failed to create phase");
+                    }
+                  }
+                }}
+                className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm"
+              >
+                <Plus className="h-4 w-4" /> Create First Phase
+              </button>
+            </div>
+          )}
+
           {Object.entries(groupedTopics).map(([phase, group]) => (
             <div key={phase} className="mb-4">
               <div 
@@ -249,6 +279,24 @@ export default function SubjectLayoutPage() {
               
               {expandedPhases[phase] && (
                 <div className="space-y-0.5 mt-1">
+                  {group.topics.length === 0 && (
+                    <button
+                      onClick={async () => {
+                        const topicTitle = prompt("Enter new topic title:");
+                        if (topicTitle && topicTitle.trim()) {
+                          try {
+                            const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
+                            navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
+                          } catch(err) {
+                            toast.error("Failed to create topic");
+                          }
+                        }
+                      }}
+                      className="w-full mx-3 py-3 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add first topic...
+                    </button>
+                  )}
                   {group.topics.map((topic) => {
                     const isActive = activeTopic?.id === topic.id;
                     
@@ -286,22 +334,24 @@ export default function SubjectLayoutPage() {
             </div>
           ))}
           
-          <button
-            onClick={async () => {
-              const phaseName = prompt("Enter new phase name:");
-              if (phaseName && phaseName.trim()) {
-                try {
-                  await createPhaseMutation.mutateAsync(phaseName.trim());
-                  setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                } catch(err) {
-                  toast.error("Failed to create phase");
+          {Object.keys(groupedTopics).length > 0 && (
+            <button
+              onClick={async () => {
+                const phaseName = prompt("Enter new phase name:");
+                if (phaseName && phaseName.trim()) {
+                  try {
+                    await createPhaseMutation.mutateAsync(phaseName.trim());
+                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                  } catch(err) {
+                    toast.error("Failed to create phase");
+                  }
                 }
-              }
-            }}
-            className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add New Phase
-          </button>
+              }}
+              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add New Phase
+            </button>
+          )}
         </div>
       </div>
       )}
@@ -309,8 +359,11 @@ export default function SubjectLayoutPage() {
       {/* Right Content Area (Detail) */}
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
         {!editedTopic ? (
-          <div className="flex-1 flex items-center justify-center text-muted-foreground">
-            Select a topic from the sidebar
+          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
+            <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
+              <BookOpen className="h-6 w-6" />
+            </div>
+            <p className="text-sm">{subject.topics.length === 0 ? 'Create a phase and add topics to get started' : 'Select a topic from the sidebar'}</p>
           </div>
         ) : (
           <>
