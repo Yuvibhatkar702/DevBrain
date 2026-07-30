@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft,  ExternalLink, Edit, Plus } from 'lucide-react';
+import { ArrowLeft,  ExternalLink, Edit, Plus, FolderGit2 } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { Button, Badge, Card, CardContent } from '@/components/ui';
 

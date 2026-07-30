@@ -28,27 +28,53 @@ export const Button = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttrib
 );
 Button.displayName = 'Button';
 
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className = '', ...props }, ref) => (
-    <input
-      ref={ref}
-      className={`flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-      {...props}
-    />
+export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }>(
+  ({ className = '', label, error, ...props }, ref) => (
+    <div className="w-full">
+      {label && <label className="block text-sm font-medium mb-1">{label}</label>}
+      <input
+        ref={ref}
+        className={`flex h-10 w-full rounded-md border ${error ? 'border-red-500' : 'border-input'} bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        {...props}
+      />
+      {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+    </div>
   )
 );
 Input.displayName = 'Input';
 
-export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className = '', ...props }, ref) => (
-    <textarea
-      ref={ref}
-      className={`flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-      {...props}
-    />
+export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }>(
+  ({ className = '', label, error, ...props }, ref) => (
+    <div className="w-full">
+      {label && <label className="block text-sm font-medium mb-1">{label}</label>}
+      <textarea
+        ref={ref}
+        className={`flex min-h-[80px] w-full rounded-md border ${error ? 'border-red-500' : 'border-input'} bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        {...props}
+      />
+      {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+    </div>
   )
 );
 Textarea.displayName = 'Textarea';
+
+export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string; options?: {label: string, value: string}[] }>(
+  ({ className = '', label, error, options, ...props }, ref) => (
+    <div className="w-full">
+      {label && <label className="block text-sm font-medium mb-1">{label}</label>}
+      <select
+        ref={ref}
+        className={`flex h-10 w-full rounded-md border ${error ? 'border-red-500' : 'border-input'} bg-transparent px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        {...props}
+      >
+        {options?.map(opt => <option key={opt.value} value={opt.value} className="bg-background">{opt.label}</option>)}
+        {props.children}
+      </select>
+      {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+    </div>
+  )
+);
+Select.displayName = 'Select';
 
 export const Card = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div className={`rounded-xl border bg-card text-card-foreground shadow-sm ${className}`} {...props}>{children}</div>

@@ -87,7 +87,7 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={mode === 'create' ? 'Add Resource' : 'Edit Resource'} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={mode === 'create' ? 'Add Resource' : 'Edit Resource'}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         
         <div className="flex gap-2 items-end">
@@ -97,12 +97,11 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
           <Button 
             type="button" 
             variant="secondary" 
-            icon={<Search className="w-4 h-4" />} 
             onClick={handleDetect}
             isLoading={isDetecting}
             disabled={!url || isDetecting}
           >
-            Detect
+            <Search className="w-4 h-4 mr-2" /> Detect
           </Button>
         </div>
 
@@ -112,7 +111,7 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
             
             <Select 
               label="Type" 
-              options={RESOURCE_TYPES.map(t => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))}
+              options={RESOURCE_TYPES}
               {...register('type')} 
               error={errors.type?.message} 
             />
