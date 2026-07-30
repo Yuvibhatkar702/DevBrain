@@ -12,7 +12,10 @@ import { logger } from './utils/logger.js';
 
 const app = express();
 
-app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.use(cors({ 
+  origin: [env.CLIENT_URL, 'https://devbrain.pages.dev'], 
+  credentials: true 
+}));
 app.use(helmet());
 app.use(cookieParser());
 app.use(express.json());
