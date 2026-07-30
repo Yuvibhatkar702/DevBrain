@@ -211,7 +211,7 @@ export default function SubjectLayoutPage() {
           {Object.entries(groupedTopics).map(([phase, group]) => (
             <div key={phase} className="mb-4">
               <div 
-                className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group-hover"
+                className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group"
               >
                 <button 
                   onClick={() => setExpandedPhases(prev => ({ ...prev, [phase]: !prev[phase] }))}
