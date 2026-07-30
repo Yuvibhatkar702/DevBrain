@@ -1,5 +1,7 @@
 import { TechnologyRepository } from '../repositories/technology.repository';
 import { ApiError } from '../utils/ApiError';
+import Module from '../models/Module.js';
+import Topic from '../models/Topic.js';
 
 export class TechnologyService {
   private repo = new TechnologyRepository();
@@ -26,7 +28,17 @@ export class TechnologyService {
   }
   async delete(userId: string, id: string) {
     await this.findById(userId, id);
-    // cascade delete topics/modules would be here
+    
+    // Find all modules for this technology
+    const modules = await Module.find({ technology: id });
+    const moduleIds = modules.map(m => m._id);
+    
+    // Delete all topics belonging to those modules
+    await Topic.deleteMany({ module: { $in: moduleIds } });
+    
+    // Delete modules
+    await Module.deleteMany({ technology: id });
+    
     return this.repo.delete(id);
   }
   async toggleFavorite(userId: string, id: string) {

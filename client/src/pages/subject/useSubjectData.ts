@@ -1,4 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import api from '../../lib/api';
 
 export interface TopicCodeFile {
@@ -52,7 +54,7 @@ export function useSubjectData(subjectId: string | undefined) {
       
       const mappedTopics: TopicData[] = topics.map((t: any) => ({
         id: t._id,
-        phase: modules.find((m: any) => m._id === t.module)?.name || 'General Topics',
+        phase: modules.find((m: any) => m._id === t.module)?.title || 'General Topics',
         moduleId: t.module,
         title: t.title,
         completed: t.isCompleted,
@@ -66,7 +68,7 @@ export function useSubjectData(subjectId: string | undefined) {
         name: tech.name,
         color: tech.color || 'bg-indigo-600',
         iconType: tech.icon || 'folder',
-        phases: modules.map((m: any) => ({ id: m._id, name: m.name })),
+        phases: modules.map((m: any) => ({ id: m._id, name: m.title })),
         topics: mappedTopics
       };
     },
@@ -92,7 +94,7 @@ export function useSubjectData(subjectId: string | undefined) {
 
   const createPhaseMutation = useMutation({
     mutationFn: async (phaseName: string) => {
-      const payload = { name: phaseName, order: 0 };
+      const payload = { title: phaseName, order: 0 };
       const res = await api.post(`/modules/technology/${subjectId}`, payload);
       return res.data;
     },
@@ -112,6 +114,23 @@ export function useSubjectData(subjectId: string | undefined) {
     }
   });
 
+  const navigate = useNavigate();
+
+  const deleteSubjectMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.delete(`/technologies/${subjectId}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Subject deleted successfully');
+      navigate('/');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to delete subject');
+    }
+  });
+
   return {
     subject,
     isLoading,
@@ -119,6 +138,7 @@ export function useSubjectData(subjectId: string | undefined) {
     error,
     updateTopicMutation,
     createPhaseMutation,
-    createTopicMutation
+    createTopicMutation,
+    deleteSubjectMutation
   };
 }

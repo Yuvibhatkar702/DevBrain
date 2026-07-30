@@ -34,7 +34,7 @@ export default function SubjectLayoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation } = useSubjectData(subjectId);
   
   // URL can contain ?topic=xxx, or we default to the first topic
   const searchParams = new URLSearchParams(location.search);
@@ -191,7 +191,24 @@ export default function SubjectLayoutPage() {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <h2 className="font-bold text-foreground truncate" title={subject.name}>{subject.name}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold text-foreground truncate" title={subject.name}>{subject.name}</h2>
+                <button
+                  onClick={async () => {
+                    if (confirm(`Are you sure you want to delete "${subject.name}" and all its contents? This cannot be undone.`)) {
+                      try {
+                        await deleteSubjectMutation.mutateAsync();
+                      } catch (err) {
+                        // Handled by onError
+                      }
+                    }
+                  }}
+                  className="p-1 rounded text-red-500 hover:bg-red-500/10 transition-colors shrink-0"
+                  title="Delete Subject"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
               <p className="text-xs text-muted-foreground">
                 {subject.topics.filter(t => t.completed).length} / {subject.topics.length} Completed
               </p>

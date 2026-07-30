@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity } from 'lucide-react';
+import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
@@ -37,6 +37,20 @@ export default function DashboardPage() {
     },
     onError: (err: any) => {
       toast.error(err.message || 'Failed to create subject');
+    }
+  });
+
+  const deleteTechnologyMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await api.delete(`/technologies/${id}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Subject deleted successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to delete subject');
     }
   });
 
@@ -121,6 +135,24 @@ export default function DashboardPage() {
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   
+                  {/* Delete Subject Button */}
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      if (confirm(`Are you sure you want to delete "${s.name}" and all its contents? This cannot be undone.`)) {
+                        try {
+                          await deleteTechnologyMutation.mutateAsync(s._id);
+                        } catch (err) {
+                          // Handled by mutation onError
+                        }
+                      }
+                    }}
+                    className="absolute top-3 right-3 p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 hover:scale-105"
+                    title="Delete Subject"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+
                   <div className="p-6">
                     <div className="flex items-center justify-between mb-6">
                       <div className={`h-12 w-12 rounded-xl ${s.color || 'bg-indigo-600'} flex items-center justify-center shadow-lg shadow-black/20 group-hover:scale-110 transition-transform duration-500`}>
