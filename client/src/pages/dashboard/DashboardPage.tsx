@@ -1,5 +1,4 @@
-import React from 'react';
-import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2 } from 'lucide-react';
+import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
@@ -26,9 +25,30 @@ export default function DashboardPage() {
     }
   });
 
+  const moveSubject = async (index: number, direction: 'up' | 'down', e: React.MouseEvent) => {
+    e.stopPropagation();
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= subjects.length) return;
+    
+    const curr = subjects[index];
+    const target = subjects[targetIndex];
+    
+    try {
+      await Promise.all([
+        api.patch(`/technologies/${curr._id}`, { order: targetIndex }),
+        api.patch(`/technologies/${target._id}`, { order: index })
+      ]);
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Subjects reordered');
+    } catch(err) {
+      toast.error('Failed to reorder subjects');
+    }
+  };
+
   const createTechnologyMutation = useMutation({
     mutationFn: async (newTech: { name: string, color: string, icon: string }) => {
-      const res = await api.post('/technologies', newTech);
+      const nextOrder = subjects.length;
+      const res = await api.post('/technologies', { ...newTech, order: nextOrder });
       return res.data;
     },
     onSuccess: () => {
@@ -135,23 +155,43 @@ export default function DashboardPage() {
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                   
-                  {/* Delete Subject Button */}
-                  <button
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      if (confirm(`Are you sure you want to delete "${s.name}" and all its contents? This cannot be undone.`)) {
-                        try {
-                          await deleteTechnologyMutation.mutateAsync(s._id);
-                        } catch (err) {
-                          // Handled by mutation onError
+                  {/* Reorder and Delete Actions */}
+                  <div className="absolute top-3 right-3 flex items-center gap-1 z-10 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200">
+                    {i > 0 && (
+                      <button
+                        onClick={(e) => moveSubject(i, 'up', e)}
+                        className="p-1 rounded-md bg-[#18181B] hover:bg-[#27272A] text-gray-400 hover:text-white border border-[#27272A]"
+                        title="Move Up"
+                      >
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {i < subjects.length - 1 && (
+                      <button
+                        onClick={(e) => moveSubject(i, 'down', e)}
+                        className="p-1 rounded-md bg-[#18181B] hover:bg-[#27272A] text-gray-400 hover:text-white border border-[#27272A]"
+                        title="Move Down"
+                      >
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <button
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (confirm(`Are you sure you want to delete "${s.name}" and all its contents? This cannot be undone.`)) {
+                          try {
+                            await deleteTechnologyMutation.mutateAsync(s._id);
+                          } catch (err) {
+                            // Handled by mutation onError
+                          }
                         }
-                      }
-                    }}
-                    className="absolute top-3 right-3 p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 hover:scale-105"
-                    title="Delete Subject"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                      }}
+                      className="p-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
+                      title="Delete Subject"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
 
                   <div className="p-6">
                     <div className="flex items-center justify-between mb-6">

@@ -1,5 +1,6 @@
 import { ModuleRepository } from '../repositories/module.repository';
 import { ApiError } from '../utils/ApiError';
+import Topic from '../models/Topic';
 
 export class ModuleService {
   private repo = new ModuleRepository();
@@ -21,6 +22,7 @@ export class ModuleService {
   }
   async delete(userId: string, id: string) {
     await this.findById(userId, id);
+    await Topic.deleteMany({ module: id });
     return this.repo.delete(id);
   }
 }

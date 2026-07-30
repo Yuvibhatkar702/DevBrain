@@ -17,11 +17,13 @@ export interface TopicData {
   notes?: string;
   codeFiles?: TopicCodeFile[];
   references?: string[];
+  order?: number;
 }
 
 export interface PhaseData {
   id: string;
   name: string;
+  order?: number;
 }
 
 export interface SubjectData {
@@ -60,15 +62,22 @@ export function useSubjectData(subjectId: string | undefined) {
         completed: t.isCompleted,
         notes: t.content,
         codeFiles: t.codeExamples,
-        references: t.resources
+        references: t.resources,
+        order: t.order || 0
       }));
+
+      // Sort topics by order
+      mappedTopics.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      const mappedPhases: PhaseData[] = modules.map((m: any) => ({ id: m._id, name: m.title, order: m.order || 0 }));
+      mappedPhases.sort((a, b) => (a.order || 0) - (b.order || 0));
       
       return {
         id: tech._id,
         name: tech.name,
         color: tech.color || 'bg-indigo-600',
         iconType: tech.icon || 'folder',
-        phases: modules.map((m: any) => ({ id: m._id, name: m.title })),
+        phases: mappedPhases,
         topics: mappedTopics
       };
     },
@@ -82,7 +91,8 @@ export function useSubjectData(subjectId: string | undefined) {
         isCompleted: topic.completed,
         content: topic.notes,
         codeExamples: topic.codeFiles,
-        resources: topic.references
+        resources: topic.references,
+        order: topic.order
       };
       const res = await api.patch(`/topics/${topic.id}`, payload);
       return res.data;
@@ -94,8 +104,33 @@ export function useSubjectData(subjectId: string | undefined) {
 
   const createPhaseMutation = useMutation({
     mutationFn: async (phaseName: string) => {
-      const payload = { title: phaseName, order: 0 };
+      const nextOrder = (subject?.phases.length || 0) + 1;
+      const payload = { title: phaseName, order: nextOrder };
       const res = await api.post(`/modules/technology/${subjectId}`, payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+    }
+  });
+
+  const deletePhaseMutation = useMutation({
+    mutationFn: async (moduleId: string) => {
+      const res = await api.delete(`/modules/${moduleId}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      toast.success('Phase deleted successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to delete phase');
+    }
+  });
+
+  const updatePhaseMutation = useMutation({
+    mutationFn: async ({ moduleId, data }: { moduleId: string, data: any }) => {
+      const res = await api.patch(`/modules/${moduleId}`, data);
       return res.data;
     },
     onSuccess: () => {
@@ -105,7 +140,9 @@ export function useSubjectData(subjectId: string | undefined) {
 
   const createTopicMutation = useMutation({
     mutationFn: async ({ moduleId, title }: { moduleId: string, title: string }) => {
-      const payload = { title, isCompleted: false, order: 0 };
+      const topicsInPhase = subject?.topics.filter(t => t.moduleId === moduleId) || [];
+      const nextOrder = topicsInPhase.length + 1;
+      const payload = { title, isCompleted: false, order: nextOrder };
       const res = await api.post(`/topics/module/${moduleId}`, payload);
       return res.data;
     },
@@ -152,6 +189,8 @@ export function useSubjectData(subjectId: string | undefined) {
     error,
     updateTopicMutation,
     createPhaseMutation,
+    deletePhaseMutation,
+    updatePhaseMutation,
     createTopicMutation,
     deleteSubjectMutation,
     deleteTopicMutation
