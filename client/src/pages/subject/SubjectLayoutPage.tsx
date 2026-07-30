@@ -142,6 +142,12 @@ export default function SubjectLayoutPage() {
   });
 
   const handleSelectTopic = (t: TopicData) => {
+    // Flush unsaved changes immediately before navigating away
+    if (editedTopic && activeTopic && editedTopic.id === activeTopic.id) {
+      if (JSON.stringify(editedTopic) !== JSON.stringify(activeTopic)) {
+        updateTopicMutation.mutate(editedTopic);
+      }
+    }
     navigate(`/subjects/${subjectId}?topic=${t.id}`);
     setActiveTab('notes');
   };
@@ -220,8 +226,8 @@ export default function SubjectLayoutPage() {
 
     try {
       await Promise.all([
-        updateTopicMutation.mutateAsync({ ...draggedTopic, order: toIdx }),
-        updateTopicMutation.mutateAsync({ ...targetTopic, order: fromIdx })
+        updateTopicMutation.mutateAsync({ id: draggedTopic.id, order: toIdx }),
+        updateTopicMutation.mutateAsync({ id: targetTopic.id, order: fromIdx })
       ]);
       toast.success('Topics reordered');
     } catch(err) {

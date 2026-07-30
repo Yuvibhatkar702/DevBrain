@@ -85,15 +85,16 @@ export function useSubjectData(subjectId: string | undefined) {
   });
 
   const updateTopicMutation = useMutation({
-    mutationFn: async (topic: TopicData) => {
-      const payload = {
-        title: topic.title,
-        isCompleted: topic.completed,
-        content: topic.notes,
-        codeExamples: topic.codeFiles,
-        resources: topic.references,
-        order: topic.order
-      };
+    mutationFn: async (topic: Partial<TopicData> & { id: string }) => {
+      const payload: any = {};
+      if (topic.title !== undefined) payload.title = topic.title;
+      if (topic.completed !== undefined) payload.isCompleted = topic.completed;
+      if (topic.notes !== undefined) payload.content = topic.notes;
+      if (topic.codeFiles !== undefined) payload.codeExamples = topic.codeFiles;
+      if (topic.references !== undefined) payload.resources = topic.references;
+      if (topic.order !== undefined) payload.order = topic.order;
+      if (topic.moduleId !== undefined) payload.module = topic.moduleId;
+
       const res = await api.patch(`/topics/${topic.id}`, payload);
       return res.data;
     },
