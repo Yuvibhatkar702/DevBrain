@@ -3,8 +3,11 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen } from 'lucide-react';
-import ReactQuill from 'react-quill-new';
+import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+import ResizeModule from '@botom/quill-resize-module';
+
+Quill.register('modules/resize', ResizeModule);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { Button } from '@/components/ui';
@@ -44,6 +47,7 @@ const THEME_COLORS = [
 
 // Quill Editor Toolbar Configuration
 const quillModules = {
+  resize: {},
   toolbar: [
     [{ 'header': [1, 2, 3, false] }],
     ['bold', 'italic', 'underline', 'strike'],
@@ -130,6 +134,7 @@ export default function SubjectLayoutPage() {
 
     return () => clearTimeout(timeoutId);
   }, [editedTopic, activeTopic]);
+
 
   useEffect(() => {
     if (subject) {
