@@ -131,3 +131,20 @@
   fill: var(--primary) !important;
 }
 
+/* Custom Delete Image button */
+.ql-toolbar .ql-deleteImage {
+  width: 28px !important;
+  color: var(--muted-foreground);
+}
+.ql-toolbar .ql-deleteImage::after {
+  content: "🗑️";
+  font-size: 16px;
+  line-height: 24px;
+}
+.dark .ql-toolbar .ql-deleteImage::after {
+  content: "🗑️";
+}
+.ql-toolbar .ql-deleteImage:hover {
+  color: var(--primary);
+}
+

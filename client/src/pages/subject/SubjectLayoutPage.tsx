@@ -7,6 +7,8 @@ import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
 
+import api from '@/lib/api';
+
 // Some plugins or build tools require Quill globally
 if (typeof window !== 'undefined') {
   (window as any).Quill = Quill;
@@ -15,6 +17,22 @@ Quill.register('modules/resize', ResizeModule);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { Button } from '@/components/ui';
+
+// Helper for uploading image to backend
+const uploadImageToCloudinary = async (file: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append('image', file);
+  try {
+    const response: any = await api.post('/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return response.url;
+  } catch (error) {
+    console.error('Image upload failed', error);
+    toast.error('Failed to upload image');
+    return '';
+  }
+};
 
 // Configure Monaco Editor loader to load VS Code assets safely
 loader.config({
@@ -49,6 +67,31 @@ const THEME_COLORS = [
   '#000000', '#7f1d1d', '#7c2d12', '#78350f', '#3f6212', '#14532d', '#064e3b', '#134e4a', '#0c4a6e', '#312e81', '#581c87', '#881337'
 ];
 
+let activeImageNode: HTMLElement | null = null;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Backspace' || e.key === 'Delete') && activeImageNode && (window as any).QuillInstance) {
+      const resizer = document.getElementById('editor-resizer');
+      if (resizer && resizer.contains(document.activeElement)) {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        
+        const blot = Quill.find(activeImageNode);
+        if (blot) {
+          const quill = (window as any).QuillInstance;
+          const index = quill.getIndex(blot);
+          if (index !== -1) {
+            quill.deleteText(index, 1);
+            activeImageNode = null;
+            document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+            e.preventDefault();
+          }
+        }
+      }
+    }
+  });
+}
+
 // Quill Editor Toolbar Configuration
 const quillModules = {
   resize: {
@@ -58,16 +101,69 @@ const quillModules = {
       alignTools: true,
       sizeTools: true,
     },
+    onSelect: (element: HTMLElement) => {
+      activeImageNode = element;
+    },
+    onImageUpload: async (file: File) => {
+      const toastId = toast.loading('Uploading pasted image...');
+      const url = await uploadImageToCloudinary(file);
+      toast.dismiss(toastId);
+      return url || false;
+    }
   },
-  toolbar: [
-    [{ 'header': [1, 2, 3, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ 'color': THEME_COLORS }, { 'background': THEME_COLORS }],
-    [{ 'align': [] }],
-    [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-    ['image'],
-    ['clean']
-  ],
+  toolbar: {
+    container: [
+      [{ 'header': [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ 'color': THEME_COLORS }, { 'background': THEME_COLORS }],
+      [{ 'align': [] }],
+      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+      ['image', 'deleteImage']
+    ],
+    handlers: {
+      image: function(this: any) {
+        const input = document.createElement('input');
+        input.setAttribute('type', 'file');
+        input.setAttribute('accept', 'image/*');
+        input.click();
+        
+        input.onchange = async () => {
+          if (input.files && input.files[0]) {
+            const file = input.files[0];
+            const toastId = toast.loading('Uploading image...');
+            const url = await uploadImageToCloudinary(file);
+            toast.dismiss(toastId);
+            
+            if (url) {
+              const range = this.quill.getSelection(true);
+              this.quill.insertEmbed(range.index, 'image', url);
+              this.quill.setSelection(range.index + 1);
+            }
+          }
+        };
+      },
+      deleteImage: function(this: any) {
+        if (activeImageNode && document.body.contains(activeImageNode)) {
+          const blot = Quill.find(activeImageNode);
+          if (blot) {
+            const index = this.quill.getIndex(blot);
+            if (index !== -1) {
+              this.quill.deleteText(index, 1);
+              activeImageNode = null;
+              document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+              return;
+            }
+          }
+        }
+        const range = this.quill.getSelection(true);
+        if (range && range.length > 0) {
+          this.quill.deleteText(range.index, range.length);
+        } else if (range) {
+          this.quill.deleteText(range.index, 1);
+        }
+      }
+    }
+  }
 };
 
 export default function SubjectLayoutPage() {
@@ -93,10 +189,17 @@ export default function SubjectLayoutPage() {
 
   const editedTopicRef = useRef<TopicData | null>(null);
   const activeTopicRef = useRef<TopicData | null>(null);
+  const reactQuillRef = useRef<ReactQuill>(null);
 
   useEffect(() => {
     editedTopicRef.current = editedTopic;
   }, [editedTopic]);
+
+  useEffect(() => {
+    if (reactQuillRef.current) {
+      (window as any).QuillInstance = reactQuillRef.current.getEditor();
+    }
+  }, [editedTopic, activeTab]);
 
   useEffect(() => {
     activeTopicRef.current = activeTopic;
@@ -600,6 +703,7 @@ export default function SubjectLayoutPage() {
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
                     <div className="flex-1 bg-card border border-border rounded-xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-14 lg:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
                       <ReactQuill 
+                        ref={reactQuillRef}
                         key={editedTopic.id}
                         theme="snow"
                         value={editedTopic.notes || ''} 

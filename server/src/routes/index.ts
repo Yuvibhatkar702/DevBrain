@@ -14,6 +14,7 @@ import revisionRoutes from './revision.routes';
 import studySessionRoutes from './study-session.routes';
 import progressRoutes from './progress.routes';
 import searchRoutes from './search.routes';
+import uploadRoutes from './upload.routes';
 
 import mongoose from 'mongoose';
 import { authenticate } from '../middleware/auth.js';
@@ -35,6 +36,7 @@ router.use('/revisions', revisionRoutes);
 router.use('/study-sessions', studySessionRoutes);
 router.use('/progress', progressRoutes);
 router.use('/search', searchRoutes);
+router.use('/upload', uploadRoutes);
 
 router.get('/diagnostics', authenticate, async (req, res) => {
   try {
