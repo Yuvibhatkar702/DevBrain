@@ -3,7 +3,7 @@ import api from '../lib/api';
 
 export function useTimeTracker() {
   useEffect(() => {
-    let intervalId: NodeJS.Timeout;
+    let intervalId: ReturnType<typeof setInterval>;
 
     const pingTime = async () => {
       if (document.visibilityState === 'visible') {
