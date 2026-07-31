@@ -5,8 +5,36 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { Button } from '@/components/ui';
+
+// Configure Monaco Editor loader to load VS Code assets safely
+loader.config({
+  paths: {
+    vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs',
+  },
+});
+
+const getLanguageFromFileName = (fileName: string = '') => {
+  const ext = fileName.split('.').pop()?.toLowerCase();
+  switch (ext) {
+    case 'js':
+    case 'jsx': return 'javascript';
+    case 'ts':
+    case 'tsx': return 'typescript';
+    case 'java': return 'java';
+    case 'py': return 'python';
+    case 'cpp':
+    case 'c':
+    case 'h': return 'cpp';
+    case 'html': return 'html';
+    case 'css': return 'css';
+    case 'json': return 'json';
+    case 'sql': return 'sql';
+    default: return 'javascript';
+  }
+};
 
 const THEME_COLORS = [
   '#ffffff', '#f87171', '#fb923c', '#fbbf24', '#a3e635', '#4ade80', '#34d399', '#2dd4bf', '#38bdf8', '#818cf8', '#c084fc', '#f472b6',
@@ -637,27 +665,46 @@ export default function SubjectLayoutPage() {
                         </div>
                       </div>
 
-                      {/* Editor Area */}
-                      <div className="flex-1 relative flex flex-col group bg-[#0d1117]">
-                        {/* Fake Line Numbers Background - visible on sm+ screens */}
-                        <div className="hidden sm:flex absolute left-0 top-0 bottom-0 w-12 bg-[#161b22] border-r border-border/10 z-0 pointer-events-none flex-col items-center py-6">
-                          {Array.from({length: 40}).map((_, i) => (
-                            <div key={i} className="text-[#484f58] text-xs font-mono h-[26px] leading-[26px]">{i + 1}</div>
-                          ))}
-                        </div>
-                        
-                        <textarea 
-                          className="flex-1 w-full h-full min-h-[500px] md:min-h-[650px] lg:min-h-[750px] p-3 sm:py-6 sm:pr-6 sm:pl-16 bg-transparent text-[#f0f6fc] font-mono text-[14px] sm:text-[15px] leading-[22px] sm:leading-[26px] resize-none focus:outline-none z-10 relative custom-scrollbar selection:bg-[#264f78]"
-                          placeholder="// Paste or write your code here..."
+                      {/* Monaco Code Editor (VS Code in Browser) */}
+                      <div className="flex-1 relative flex flex-col bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
+                        <Editor
+                          height="650px"
+                          language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
+                          theme="vs-dark"
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
-                          onChange={e => {
+                          onChange={(val) => {
                             const newFiles = [...(editedTopic.codeFiles || [])];
                             if (newFiles[activeFileIndex]) {
-                              newFiles[activeFileIndex].content = e.target.value;
+                              newFiles[activeFileIndex].content = val || '';
                               setEditedTopic({ ...editedTopic, codeFiles: newFiles });
                             }
                           }}
-                          spellCheck={false}
+                          loading={<div className="p-8 text-center text-muted-foreground">Loading Code Editor...</div>}
+                          beforeMount={(monaco) => {
+                            monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
+                              noSemanticValidation: true,
+                              noSyntaxValidation: true,
+                            });
+                            monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+                              noSemanticValidation: true,
+                              noSyntaxValidation: true,
+                            });
+                          }}
+                          options={{
+                            fontSize: 14,
+                            fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
+                            minimap: { enabled: false },
+                            scrollBeyondLastLine: false,
+                            smoothScrolling: true,
+                            cursorBlinking: 'smooth',
+                            automaticLayout: true,
+                            padding: { top: 16, bottom: 16 },
+                            lineNumbersMinChars: 3,
+                            folding: true,
+                            formatOnPaste: true,
+                            tabSize: 2,
+                            renderValidationDecorations: 'off',
+                          }}
                         />
                       </div>
                     </div>
