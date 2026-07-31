@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -48,7 +48,40 @@ export default function SubjectLayoutPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
-  // Auto-save effect
+  const editedTopicRef = useRef<TopicData | null>(null);
+  const activeTopicRef = useRef<TopicData | null>(null);
+
+  useEffect(() => {
+    editedTopicRef.current = editedTopic;
+  }, [editedTopic]);
+
+  useEffect(() => {
+    activeTopicRef.current = activeTopic;
+  }, [activeTopic]);
+
+  // Immediately flush & save unsaved changes for the current topic
+  const flushPendingSave = async () => {
+    const currentEdited = editedTopicRef.current;
+    const currentActive = activeTopicRef.current;
+
+    if (currentEdited && currentActive && currentEdited.id === currentActive.id) {
+      if (JSON.stringify(currentEdited) !== JSON.stringify(currentActive)) {
+        try {
+          setIsSaving(true);
+          await updateTopicMutation.mutateAsync(currentEdited);
+          setActiveTopic(currentEdited);
+          activeTopicRef.current = currentEdited;
+          setLastSaved(new Date());
+        } catch (err) {
+          console.error("Flush save error:", err);
+        } finally {
+          setIsSaving(false);
+        }
+      }
+    }
+  };
+
+  // Auto-save timer effect
   useEffect(() => {
     if (!editedTopic || !activeTopic) return;
     
@@ -84,9 +117,6 @@ export default function SubjectLayoutPage() {
       }
 
       if (targetTopic && (!activeTopic || activeTopic.id !== targetTopic.id)) {
-        setActiveTopic(targetTopic);
-        
-        // Initialize codeFiles if empty
         const topicToEdit = { ...targetTopic };
         if (!topicToEdit.codeFiles || topicToEdit.codeFiles.length === 0) {
           topicToEdit.codeFiles = [
@@ -94,7 +124,10 @@ export default function SubjectLayoutPage() {
           ];
         }
         
+        setActiveTopic(targetTopic);
         setEditedTopic(topicToEdit);
+        editedTopicRef.current = topicToEdit;
+        activeTopicRef.current = targetTopic;
         setActiveFileIndex(0);
         
         // Auto-expand the phase that contains this topic
@@ -103,6 +136,16 @@ export default function SubjectLayoutPage() {
       }
     }
   }, [topicId, subject, subjectId, navigate]);
+
+  const handleSelectTopic = async (t: TopicData) => {
+    if (activeTopic && t.id === activeTopic.id) return;
+    
+    // Auto-save current topic before leaving
+    await flushPendingSave();
+    
+    navigate(`/subjects/${subjectId}?topic=${t.id}`);
+    setActiveTab('notes');
+  };
 
   if (isLoading) {
     return <div className="p-8 text-center text-muted-foreground">Loading subject...</div>;
@@ -126,11 +169,6 @@ export default function SubjectLayoutPage() {
     }
     groupedTopics[phaseName].topics.push(topic);
   });
-
-  const handleSelectTopic = (t: TopicData) => {
-    navigate(`/subjects/${subjectId}?topic=${t.id}`);
-    setActiveTab('notes');
-  };
 
   const handleToggleComplete = async () => {
     if (editedTopic) {
@@ -518,6 +556,7 @@ export default function SubjectLayoutPage() {
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
                     <div className="flex-1 bg-card border border-border rounded-xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-14 lg:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
                       <ReactQuill 
+                        key={editedTopic.id}
                         theme="snow"
                         value={editedTopic.notes || ''} 
                         onChange={(content) => setEditedTopic({...editedTopic, notes: content})}

@@ -3,7 +3,7 @@ import Topic from '../models/Topic.js';
 export class TopicRepository {
   async findAll(moduleId: string, userId: string, pagination: any) {
     return Topic.find({ module: moduleId, user: userId })
-      .sort({ order: 1 })
+      .sort({ order: 1, createdAt: 1 })
       .skip(pagination?.skip || 0)
       .limit(pagination?.limit || 0)
       .exec();

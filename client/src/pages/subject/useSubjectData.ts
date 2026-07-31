@@ -85,16 +85,22 @@ export function useSubjectData(subjectId: string | undefined) {
         resources: topic.references
       };
       const res = await api.patch(`/topics/${topic.id}`, payload);
-      return res.data;
+      return { data: res.data, updatedTopic: topic };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+    onSuccess: ({ updatedTopic }) => {
+      queryClient.setQueryData(['subject-full', subjectId], (old: SubjectData | undefined) => {
+        if (!old) return old;
+        return {
+          ...old,
+          topics: old.topics.map(t => t.id === updatedTopic.id ? { ...t, ...updatedTopic } : t)
+        };
+      });
     }
   });
 
   const createPhaseMutation = useMutation({
     mutationFn: async (phaseName: string) => {
-      const payload = { title: phaseName, order: 0 };
+      const payload = { title: phaseName };
       const res = await api.post(`/modules/technology/${subjectId}`, payload);
       return res.data;
     },
@@ -105,7 +111,7 @@ export function useSubjectData(subjectId: string | undefined) {
 
   const createTopicMutation = useMutation({
     mutationFn: async ({ moduleId, title }: { moduleId: string, title: string }) => {
-      const payload = { title, isCompleted: false, order: 0 };
+      const payload = { title, isCompleted: false };
       const res = await api.post(`/topics/module/${moduleId}`, payload);
       return res.data;
     },

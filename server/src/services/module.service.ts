@@ -14,6 +14,10 @@ export class ModuleService {
     return mod;
   }
   async create(userId: string, techId: string, data: any) {
+    if (data.order === undefined || data.order === 0) {
+      const count = await this.repo.count(techId, userId);
+      data.order = count + 1;
+    }
     return this.repo.create({ ...data, user: userId, technology: techId });
   }
   async update(userId: string, id: string, data: any) {

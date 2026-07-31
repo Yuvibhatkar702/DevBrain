@@ -3,7 +3,7 @@ import Module from '../models/Module.js';
 export class ModuleRepository {
   async findAll(techId: string, userId: string, pagination: any) {
     return Module.find({ technology: techId, user: userId })
-      .sort({ order: 1 })
+      .sort({ order: 1, createdAt: 1 })
       .skip(pagination?.skip || 0)
       .limit(pagination?.limit || 0)
       .exec();

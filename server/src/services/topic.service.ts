@@ -10,7 +10,13 @@ export class TopicService {
     if (!topic || topic.user.toString() !== userId.toString()) throw new ApiError(404, 'Topic not found');
     return topic;
   }
-  async create(userId: string, moduleId: string, data: any) { return this.repo.create({ ...data, user: userId, module: moduleId }); }
+  async create(userId: string, moduleId: string, data: any) {
+    if (data.order === undefined || data.order === 0) {
+      const count = await this.repo.count(moduleId, userId);
+      data.order = count + 1;
+    }
+    return this.repo.create({ ...data, user: userId, module: moduleId });
+  }
   async update(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.update(id, data); }
   async delete(userId: string, id: string) { await this.findById(userId, id); return this.repo.delete(id); }
   async addCodeExample(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.addCodeExample(id, data); }
