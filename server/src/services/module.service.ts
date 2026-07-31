@@ -22,6 +22,7 @@ export class ModuleService {
   }
   async delete(userId: string, id: string) {
     await this.findById(userId, id);
+    // Cascade: delete all topics belonging to this module
     await Topic.deleteMany({ module: id });
     return this.repo.delete(id);
   }
