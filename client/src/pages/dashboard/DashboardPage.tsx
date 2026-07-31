@@ -74,6 +74,11 @@ export default function DashboardPage() {
   const totalPlatformMinutes = studySessions.reduce((acc: number, s: any) => acc + (s.durationMinutes || 30), 0);
   const totalPlatformHours = (totalPlatformMinutes / 60).toFixed(1);
 
+  // Calculate unique active days
+  const activeDatesSet = new Set(studySessions.map((s: any) => format(parseISO(s.date), 'yyyy-MM-dd')));
+  const totalActiveDays = activeDatesSet.size;
+  const overallAvgMinutesPerDay = totalActiveDays > 0 ? Math.round(totalPlatformMinutes / totalActiveDays) : 0;
+
   // Calculate Active Streak
   let streak = 0;
   let checkDate = new Date();
@@ -354,7 +359,7 @@ export default function DashboardPage() {
               <div>
                 <p className="text-xs text-muted-foreground uppercase font-semibold">Speed / Daily Avg</p>
                 <p className="text-lg font-bold text-foreground">
-                  {selectedMonthStats ? `${selectedMonthStats.avgMinutesPerActiveDay} min/day` : '42 min/day'}
+                  {selectedMonthStats ? `${selectedMonthStats.avgMinutesPerActiveDay} min/day` : `${overallAvgMinutesPerDay} min/day`}
                 </p>
               </div>
             </div>

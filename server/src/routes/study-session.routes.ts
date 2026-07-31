@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth';
 const router = Router();
 router.use(authenticate);
 router.get('/', controller.findAll);
+router.post('/ping', controller.ping);
 router.post('/', controller.create);
 router.patch('/:id', controller.update);
 router.delete('/:id', controller.remove);

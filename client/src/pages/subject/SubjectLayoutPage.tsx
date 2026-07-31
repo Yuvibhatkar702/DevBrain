@@ -179,10 +179,19 @@ export default function SubjectLayoutPage() {
 
   const [activeTopic, setActiveTopic] = useState<TopicData | null>(null);
   const [editedTopic, setEditedTopic] = useState<TopicData | null>(null);
-  const [activeTab, setActiveTab] = useState<'notes' | 'code' | 'resources'>('notes');
+  const [activeTab, setActiveTab] = useState<'notes'|'code'|'resources'>('notes');
+  const [activeFileIndex, setActiveFileIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
-  const [activeFileIndex, setActiveFileIndex] = useState(0);
   
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -816,6 +825,7 @@ export default function SubjectLayoutPage() {
                             setTimeout(() => editor.layout(), 50);
                           }}
                           options={{
+                            readOnly: isMobile,
                             fontSize: 14,
                             fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
                             minimap: { enabled: false },
