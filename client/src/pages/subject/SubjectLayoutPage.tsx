@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, FolderOpen } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { useSubjectData, type TopicData } from './useSubjectData';
@@ -40,7 +40,7 @@ export default function SubjectLayoutPage() {
 
   const [activeTopic, setActiveTopic] = useState<TopicData | null>(null);
   const [editedTopic, setEditedTopic] = useState<TopicData | null>(null);
-  const [activeTab, setActiveTab] = useState<'notes' | 'code'>('notes');
+  const [activeTab, setActiveTab] = useState<'notes' | 'code' | 'resources'>('notes');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
   const [activeFileIndex, setActiveFileIndex] = useState(0);
@@ -194,8 +194,13 @@ export default function SubjectLayoutPage() {
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
       
       {/* Left Sidebar (Master) */}
-      {isSidebarOpen && (
-        <div className="w-full md:w-1/3 md:min-w-[280px] md:max-w-[360px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-0 z-30 md:z-auto">
+      <div 
+        className={`w-full md:w-1/3 md:min-w-[280px] md:max-w-[360px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${
+          isSidebarOpen 
+            ? 'translate-x-0 opacity-100 pointer-events-auto' 
+            : '-translate-x-full opacity-0 pointer-events-none md:-ml-[360px] md:w-0 border-none'
+        }`}
+      >
         {/* Header */}
         <div className="p-4 border-b border-border flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -358,7 +363,7 @@ export default function SubjectLayoutPage() {
                     return (
                       <button
                         key={topic.id}
-                        onClick={() => { handleSelectTopic(topic); setIsSidebarOpen(false); }}
+                        onClick={() => handleSelectTopic(topic)}
                         className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                           isActive 
                             ? `bg-muted ${textClass} font-semibold`
@@ -405,7 +410,6 @@ export default function SubjectLayoutPage() {
           )}
         </div>
       </div>
-      )}
 
       {/* Right Content Area (Detail) */}
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
@@ -499,14 +503,20 @@ export default function SubjectLayoutPage() {
               >
                 <Code2 className="h-3.5 w-3.5" /> Code
               </button>
+              <button 
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${activeTab === 'resources' ? 'bg-muted text-foreground shadow-sm border border-border/50' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'}`}
+                onClick={() => setActiveTab('resources')}
+              >
+                <LinkIcon className="h-3.5 w-3.5" /> Links
+              </button>
             </div>
 
             {/* MAIN CONTENT AREA */}
-            <div className="absolute inset-0 z-10 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-2 md:px-4 flex justify-center">
-              <div className="w-full max-w-5xl min-h-full flex flex-col pt-2">
+            <div className="absolute inset-0 z-10 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
+              <div className="w-full max-w-6xl min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
-                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-5xl mx-auto w-full px-0 md:px-4">
-                    <div className="flex-1 bg-card border border-border rounded-xl shadow-sm overflow-hidden min-h-[60vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-10 [&_.ql-toolbar]:bg-muted [&_.ql-toolbar]:border-b [&_.ql-toolbar]:border-x-0 [&_.ql-toolbar]:border-t-0 [&_.ql-toolbar]:border-border [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[14px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-3 sm:[&_.ql-editor]:!px-6 md:[&_.ql-editor]:!px-12 lg:[&_.ql-editor]:!px-16 xl:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-4 sm:[&_.ql-editor]:!py-8 md:[&_.ql-editor]:!py-12 [&_.ql-editor]:min-h-[400px] md:[&_.ql-editor]:min-h-[500px]">
+                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
+                    <div className="flex-1 bg-card border border-border rounded-xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-14 lg:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
                       <ReactQuill 
                         theme="snow"
                         value={editedTopic.notes || ''} 
@@ -519,32 +529,32 @@ export default function SubjectLayoutPage() {
                 )}
 
                 {activeTab === 'code' && (
-                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-5xl mx-auto w-full px-0 md:px-4">
-                    <div className="flex flex-col bg-card border border-border rounded-xl shadow-sm overflow-hidden min-h-[60vh]">
+                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
+                    <div className="flex flex-col bg-card border border-border rounded-xl shadow-sm overflow-hidden min-h-[70vh] md:min-h-[80vh]">
                       
                       {/* Window Header / File Tabs */}
-                      <div className="flex items-center bg-muted border-b border-border px-4">
+                      <div className="flex items-center bg-muted border-b border-border px-3 md:px-4">
                         {/* Window Controls */}
-                        <div className="flex gap-2 mr-6 shrink-0">
+                        <div className="hidden sm:flex gap-2 mr-4 shrink-0">
                           <div className="w-3 h-3 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
                           <div className="w-3 h-3 rounded-full bg-[#ffbd2e] shadow-sm border border-black/10"></div>
                           <div className="w-3 h-3 rounded-full bg-[#27c93f] shadow-sm border border-black/10"></div>
                         </div>
                         
                         {/* Tabs */}
-                        <div className="flex items-center overflow-x-auto custom-scrollbar pt-2">
+                        <div className="flex items-center overflow-x-auto custom-scrollbar pt-2 flex-1">
                           {(editedTopic.codeFiles || []).map((file, idx) => (
                             <div 
                               key={idx} 
-                              className={`group relative flex items-center gap-2 px-5 py-2.5 cursor-pointer transition-all border-b-2 ${
+                              className={`group relative flex items-center gap-2 px-3 md:px-5 py-2 cursor-pointer transition-all border-b-2 shrink-0 ${
                                 activeFileIndex === idx 
-                                  ? 'border-primary text-foreground bg-primary/5' 
+                                  ? 'border-primary text-foreground bg-primary/5 font-semibold' 
                                   : 'border-transparent text-muted-foreground hover:bg-muted/30 hover:text-foreground'
                               }`} 
                               onClick={() => setActiveFileIndex(idx)}
                             >
                               <FileCode className={`h-4 w-4 ${activeFileIndex === idx ? 'text-primary' : 'text-muted-foreground/70'}`} />
-                              <span className="text-sm font-medium tracking-wide">{file.name}</span>
+                              <span className="text-xs md:text-sm tracking-wide">{file.name}</span>
                               
                               {(editedTopic.codeFiles || []).length > 1 && (
                                 <button
@@ -571,7 +581,7 @@ export default function SubjectLayoutPage() {
                           ))}
                           
                           <button 
-                            className="px-3 py-2 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 ml-2 rounded-lg hover:bg-muted/50 transition-colors"
+                            className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 ml-2 rounded-lg hover:bg-muted/50 transition-colors shrink-0"
                             onClick={() => {
                               const name = prompt("Enter file name (e.g., utils.js)", `File${(editedTopic.codeFiles?.length || 0) + 1}.js`);
                               if (name) {
@@ -583,23 +593,22 @@ export default function SubjectLayoutPage() {
                             }}
                           >
                             <Plus className="h-4 w-4" /> 
-                            <span className="font-medium hidden sm:inline">Add File</span>
+                            <span className="font-medium text-xs">Add File</span>
                           </button>
                         </div>
                       </div>
 
                       {/* Editor Area */}
                       <div className="flex-1 relative flex flex-col group bg-[#0d1117]">
-                        {/* Fake Line Numbers Background */}
-                        <div className="absolute left-0 top-0 bottom-0 w-12 bg-[#161b22] border-r border-border/10 z-0 pointer-events-none flex flex-col items-center py-6">
-                          {/* Just to give the illusion of an IDE, rendering a few static numbers */}
-                          {Array.from({length: 25}).map((_, i) => (
+                        {/* Fake Line Numbers Background - visible on sm+ screens */}
+                        <div className="hidden sm:flex absolute left-0 top-0 bottom-0 w-12 bg-[#161b22] border-r border-border/10 z-0 pointer-events-none flex-col items-center py-6">
+                          {Array.from({length: 40}).map((_, i) => (
                             <div key={i} className="text-[#484f58] text-xs font-mono h-[26px] leading-[26px]">{i + 1}</div>
                           ))}
                         </div>
                         
                         <textarea 
-                          className="flex-1 w-full h-full min-h-[400px] md:min-h-[500px] py-4 md:py-6 pr-3 md:pr-6 pl-14 md:pl-16 bg-transparent text-[#e6edf3] font-mono text-[13px] md:text-[15px] leading-[22px] md:leading-[26px] resize-none focus:outline-none z-10 relative custom-scrollbar selection:bg-[#264f78]"
+                          className="flex-1 w-full h-full min-h-[500px] md:min-h-[650px] lg:min-h-[750px] p-3 sm:py-6 sm:pr-6 sm:pl-16 bg-transparent text-[#f0f6fc] font-mono text-[14px] sm:text-[15px] leading-[22px] sm:leading-[26px] resize-none focus:outline-none z-10 relative custom-scrollbar selection:bg-[#264f78]"
                           placeholder="// Paste or write your code here..."
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
                           onChange={e => {
@@ -612,6 +621,59 @@ export default function SubjectLayoutPage() {
                           spellCheck={false}
                         />
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'resources' && (
+                  <div className="flex-1 flex flex-col gap-4 pt-2 md:pt-4 px-0 md:px-4">
+                    <div className="space-y-3 bg-card border border-border rounded-xl p-4 md:p-6 shadow-sm">
+                      <h3 className="text-sm font-semibold mb-4">Learning Resources</h3>
+                      <div className="space-y-3">
+                        {(editedTopic.references || []).map((ref, idx) => (
+                          <div 
+                            key={idx} 
+                            className="group relative flex items-center gap-2 bg-background border border-border rounded-xl p-1.5 shadow-sm transition-all focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary/50 hover:border-primary/30"
+                          >
+                            <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-muted text-muted-foreground shrink-0 ml-1">
+                              <LinkIcon className="h-4 w-4" />
+                            </div>
+                            <input 
+                              type="url"
+                              className="flex-1 bg-transparent text-sm text-foreground focus:outline-none px-2 placeholder:text-muted-foreground/50"
+                              placeholder="Paste a helpful URL here..."
+                              value={ref}
+                              onChange={e => updateResource(idx, e.target.value)}
+                            />
+                            
+                            <div className="flex items-center gap-1 pr-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                              {ref.trim() && (
+                                <button 
+                                  onClick={() => window.open(ref, '_blank', 'noopener,noreferrer')}
+                                  className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-primary/10 hover:text-primary transition-colors text-muted-foreground"
+                                  title="Open Link"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                </button>
+                              )}
+                              <button 
+                                onClick={() => removeResource(idx)}
+                                className="h-8 w-8 flex items-center justify-center rounded-lg hover:bg-destructive/10 hover:text-destructive transition-colors text-muted-foreground"
+                                title="Remove Link"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <button 
+                        onClick={addResource}
+                        className="w-full mt-4 py-3 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-sm font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+                      >
+                        <Plus className="h-4 w-4" /> Add Another Resource
+                      </button>
                     </div>
                   </div>
                 )}

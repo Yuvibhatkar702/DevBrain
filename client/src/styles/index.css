@@ -93,3 +93,41 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted-foreground);
 }
+
+/* Quill Editor Dark Mode Clean Styling & Border Removal */
+.ql-toolbar.ql-snow {
+  border: none !important;
+}
+.ql-container.ql-snow {
+  border: none !important;
+}
+.dark .ql-snow .ql-stroke {
+  stroke: var(--muted-foreground);
+}
+.dark .ql-snow .ql-fill {
+  fill: var(--muted-foreground);
+}
+.dark .ql-snow .ql-picker {
+  color: var(--muted-foreground);
+}
+.dark .ql-snow .ql-picker-options {
+  background-color: var(--card);
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+  border-radius: 0.5rem;
+}
+.dark .ql-snow .ql-picker.ql-expanded .ql-picker-label {
+  border: none !important;
+  color: var(--foreground);
+}
+.dark .ql-snow button:hover .ql-stroke,
+.dark .ql-snow .ql-picker-label:hover .ql-stroke,
+.dark .ql-snow button.ql-active .ql-stroke {
+  stroke: var(--primary) !important;
+}
+.dark .ql-snow button:hover .ql-fill,
+.dark .ql-snow .ql-picker-label:hover .ql-fill,
+.dark .ql-snow button.ql-active .ql-fill {
+  fill: var(--primary) !important;
+}
+
