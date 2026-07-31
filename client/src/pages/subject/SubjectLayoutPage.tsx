@@ -7,6 +7,10 @@ import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
 
+// Some plugins or build tools require Quill globally
+if (typeof window !== 'undefined') {
+  (window as any).Quill = Quill;
+}
 Quill.register('modules/resize', ResizeModule);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
@@ -47,7 +51,14 @@ const THEME_COLORS = [
 
 // Quill Editor Toolbar Configuration
 const quillModules = {
-  resize: {},
+  resize: {
+    locale: {},
+    showSize: true,
+    toolbar: {
+      alignTools: true,
+      sizeTools: true,
+    },
+  },
   toolbar: [
     [{ 'header': [1, 2, 3, false] }],
     ['bold', 'italic', 'underline', 'strike'],
