@@ -668,7 +668,8 @@ export default function SubjectLayoutPage() {
                       {/* Monaco Code Editor (VS Code in Browser) */}
                       <div className="flex-1 relative flex flex-col bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
                         <Editor
-                          height="650px"
+                          key={`${editedTopic?.id || 'topic'}-${activeFileIndex}`}
+                          height="600px"
                           language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
                           theme="vs-dark"
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
@@ -690,6 +691,10 @@ export default function SubjectLayoutPage() {
                               noSyntaxValidation: true,
                             });
                           }}
+                          onMount={(editor) => {
+                            editor.setScrollPosition({ scrollTop: 0 });
+                            setTimeout(() => editor.layout(), 50);
+                          }}
                           options={{
                             fontSize: 14,
                             fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
@@ -698,12 +703,13 @@ export default function SubjectLayoutPage() {
                             smoothScrolling: true,
                             cursorBlinking: 'smooth',
                             automaticLayout: true,
-                            padding: { top: 16, bottom: 16 },
+                            padding: { top: 12, bottom: 12 },
                             lineNumbersMinChars: 3,
                             folding: true,
                             formatOnPaste: true,
                             tabSize: 2,
                             renderValidationDecorations: 'off',
+                            fixedOverflowWidgets: true,
                           }}
                         />
                       </div>
