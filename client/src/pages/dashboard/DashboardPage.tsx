@@ -57,11 +57,11 @@ export default function DashboardPage() {
 
   const subjects = response || [];
 
-  if (isLoading) return <DashboardSkeleton />;
-
-  // Activity Heatmap & Consistency State
+  // Activity Heatmap & Consistency State (hooks must be before any early return)
   const [selectedMonth, setSelectedMonth] = useState<number | 'all'>('all');
   const [hoveredDay, setHoveredDay] = useState<{ date: Date; minutes: number; count: number } | null>(null);
+
+  if (isLoading) return <DashboardSkeleton />;
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
