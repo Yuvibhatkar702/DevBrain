@@ -184,23 +184,6 @@ export default function SubjectLayoutPage() {
   const [activeTab, setActiveTab] = useState<'notes'|'code'|'resources'>('notes');
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  const [isImportingSyllabus, setIsImportingSyllabus] = useState(false);
-
-  const handleImportSyllabus = async () => {
-    try {
-      setIsImportingSyllabus(true);
-      const toastId = toast.loading('Importing 31 Phases & 120+ Topics...');
-      await api.post(`/technologies/${subjectId}/seed-syllabus`);
-      toast.dismiss(toastId);
-      toast.success('React Syllabus imported successfully! 🚀');
-      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
-      queryClient.invalidateQueries({ queryKey: ['technologies'] });
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to import syllabus');
-    } finally {
-      setIsImportingSyllabus(false);
-    }
-  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -218,6 +201,13 @@ export default function SubjectLayoutPage() {
   const editedTopicRef = useRef<TopicData | null>(null);
   const activeTopicRef = useRef<TopicData | null>(null);
   const reactQuillRef = useRef<ReactQuill>(null);
+  const mainContentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollTop = 0;
+    }
+  }, [activeTab, editedTopic?.id]);
 
   useEffect(() => {
     editedTopicRef.current = editedTopic;
@@ -477,34 +467,23 @@ export default function SubjectLayoutPage() {
               <p className="text-xs text-muted-foreground mb-6 max-w-[200px]">
                 Create your first phase to start organizing topics for this subject.
               </p>
-              <div className="flex flex-col gap-2.5 w-full max-w-[220px]">
-                <button
-                  onClick={async () => {
-                    const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
-                    if (phaseName && phaseName.trim()) {
-                      try {
-                        await createPhaseMutation.mutateAsync(phaseName.trim());
-                        setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                        toast.success(`Phase "${phaseName.trim()}" created!`);
-                      } catch(err) {
-                        toast.error("Failed to create phase");
-                      }
+              <button
+                onClick={async () => {
+                  const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                  if (phaseName && phaseName.trim()) {
+                    try {
+                      await createPhaseMutation.mutateAsync(phaseName.trim());
+                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                      toast.success(`Phase "${phaseName.trim()}" created!`);
+                    } catch(err) {
+                      toast.error("Failed to create phase");
                     }
-                  }}
-                  className="w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <Plus className="h-4 w-4" /> Create First Phase
-                </button>
-
-                <button
-                  onClick={handleImportSyllabus}
-                  disabled={isImportingSyllabus}
-                  className="w-full px-4 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition-all flex items-center justify-center gap-2 shadow-sm"
-                >
-                  <Sparkles className="h-4 w-4 text-emerald-500" />
-                  {isImportingSyllabus ? 'Importing...' : 'Import React Syllabus'}
-                </button>
-              </div>
+                  }
+                }}
+                className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm"
+              >
+                <Plus className="h-4 w-4" /> Create First Phase
+              </button>
             </div>
           )}
 
@@ -623,33 +602,22 @@ export default function SubjectLayoutPage() {
           ))}
           
           {Object.keys(groupedTopics).length > 0 && (
-            <div className="flex flex-col gap-2 mt-2 mb-6">
-              <button
-                onClick={async () => {
-                  const phaseName = prompt("Enter new phase name:");
-                  if (phaseName && phaseName.trim()) {
-                    try {
-                      await createPhaseMutation.mutateAsync(phaseName.trim());
-                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                    } catch(err) {
-                      toast.error("Failed to create phase");
-                    }
+            <button
+              onClick={async () => {
+                const phaseName = prompt("Enter new phase name:");
+                if (phaseName && phaseName.trim()) {
+                  try {
+                    await createPhaseMutation.mutateAsync(phaseName.trim());
+                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                  } catch(err) {
+                    toast.error("Failed to create phase");
                   }
-                }}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add New Phase
-              </button>
-
-              <button
-                onClick={handleImportSyllabus}
-                disabled={isImportingSyllabus}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-500 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all shadow-sm"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-                {isImportingSyllabus ? 'Importing...' : 'Import Full React Syllabus'}
-              </button>
-            </div>
+                }
+              }}
+              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add New Phase
+            </button>
           )}
         </div>
       </div>
@@ -766,7 +734,7 @@ export default function SubjectLayoutPage() {
             </div>
 
             {/* MAIN CONTENT AREA */}
-            <div className="absolute inset-0 z-10 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
+            <div ref={mainContentRef} className="absolute inset-0 z-10 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
               <div className="w-full max-w-6xl min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
@@ -869,7 +837,6 @@ export default function SubjectLayoutPage() {
                               setEditedTopic({ ...editedTopic, codeFiles: newFiles });
                             }
                           }}
-                          loading={<div className="p-8 text-center text-muted-foreground">Loading Code Editor...</div>}
                           beforeMount={(monaco) => {
                             monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
                               noSemanticValidation: true,
@@ -904,14 +871,13 @@ export default function SubjectLayoutPage() {
                             fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
                             minimap: { enabled: false },
                             scrollBeyondLastLine: false,
+                            wordWrap: 'on',
+                            automaticLayout: true,
+                            padding: { top: 16, bottom: 16 },
+                            tabSize: 2,
                             smoothScrolling: true,
                             cursorBlinking: 'smooth',
-                            automaticLayout: true,
-                            padding: { top: 12, bottom: 12 },
-                            lineNumbersMinChars: 3,
-                            folding: true,
                             formatOnPaste: true,
-                            tabSize: 2,
                             renderValidationDecorations: 'off',
                             fixedOverflowWidgets: true,
                           }}
