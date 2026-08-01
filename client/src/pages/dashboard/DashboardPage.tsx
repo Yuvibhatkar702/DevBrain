@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DashboardSkeleton from '../../components/skeletons/DashboardSkeleton';
 import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2, Flame, Clock, Calendar, TrendingUp, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -55,6 +56,8 @@ export default function DashboardPage() {
   });
 
   const subjects = response || [];
+
+  if (isLoading) return <DashboardSkeleton />;
 
   // Activity Heatmap & Consistency State
   const [selectedMonth, setSelectedMonth] = useState<number | 'all'>('all');
@@ -184,7 +187,6 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 relative">
-            {isLoading && <div className="text-white">Loading...</div>}
             {subjects.map((s: any, i: number) => {
               const totalTopics = s.totalTopics || 0;
               const completedTopics = s.completedTopics || 0;

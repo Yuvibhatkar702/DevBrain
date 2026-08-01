@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import compression from 'compression';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -11,6 +12,7 @@ import routes from './routes/index.js';
 import { logger } from './utils/logger.js';
 
 const app = express();
+app.use(compression());
 
 app.use(cors({ 
   origin: [env.CLIENT_URL, 'https://devbrain.pages.dev'], 
@@ -23,6 +25,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(morgan('dev'));
 app.use('/api', apiLimiter);
 
+app.get('/health', (_req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 app.use('/api', routes);
 app.use(errorHandler);
 
@@ -35,12 +38,10 @@ const start = async () => {
 
 process.on('unhandledRejection', (err: any) => {
   logger.error(`Unhandled Rejection: ${err.message}`);
-  process.exit(1);
 });
 
 process.on('uncaughtException', (err: any) => {
   logger.error(`Uncaught Exception: ${err.message}`);
-  process.exit(1);
 });
 
 start();
