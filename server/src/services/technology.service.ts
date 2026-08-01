@@ -7,7 +7,28 @@ export class TechnologyService {
   private repo = new TechnologyRepository();
 
   async findAll(userId: string, filters: any, pagination: any) {
-    return this.repo.findAll(userId, filters, pagination);
+    const technologies = await this.repo.findAll(userId, filters, pagination);
+
+    const result = await Promise.all(
+      technologies.map(async (tech: any) => {
+        const techObj = tech.toObject ? tech.toObject() : tech;
+        const modules = await Module.find({ technology: tech._id });
+        const moduleIds = modules.map((m) => m._id);
+
+        const totalTopics = await Topic.countDocuments({ module: { $in: moduleIds } });
+        const completedTopics = await Topic.countDocuments({ module: { $in: moduleIds }, isCompleted: true });
+        const progress = totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
+
+        return {
+          ...techObj,
+          totalTopics,
+          completedTopics,
+          progress,
+        };
+      })
+    );
+
+    return result;
   }
   async findById(userId: string, id: string) {
     const tech = await this.repo.findById(id);

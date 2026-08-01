@@ -295,7 +295,9 @@ export default function SubjectLayoutPage() {
 
   const handleSelectTopic = async (t: TopicData) => {
     if (activeTopic && t.id === activeTopic.id) {
-      setIsSidebarOpen(false);
+      if (window.innerWidth < 768) {
+        setIsSidebarOpen(false);
+      }
       return;
     }
     
@@ -304,7 +306,9 @@ export default function SubjectLayoutPage() {
     
     navigate(`/subjects/${subjectId}?topic=${t.id}`);
     setActiveTab('notes');
-    setIsSidebarOpen(false);
+    if (window.innerWidth < 768) {
+      setIsSidebarOpen(false);
+    }
   };
 
   if (isLoading) {

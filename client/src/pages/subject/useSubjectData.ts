@@ -95,6 +95,7 @@ export function useSubjectData(subjectId: string | undefined) {
           topics: old.topics.map(t => t.id === updatedTopic.id ? { ...t, ...updatedTopic } : t)
         };
       });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
     }
   });
 
@@ -117,6 +118,7 @@ export function useSubjectData(subjectId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
     }
   });
 
@@ -144,6 +146,7 @@ export function useSubjectData(subjectId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
       toast.success('Topic deleted successfully');
     },
     onError: (err: any) => {
@@ -158,6 +161,7 @@ export function useSubjectData(subjectId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
       toast.success('Phase deleted successfully');
     },
     onError: (err: any) => {

@@ -59,9 +59,7 @@ export default function DashboardPage() {
 
   // Activity Heatmap & Consistency State (hooks must be before any early return)
   const currentMonthIdx = new Date().getMonth();
-  const [selectedMonth, setSelectedMonth] = useState<number | 'all'>(() => {
-    return typeof window !== 'undefined' && window.innerWidth < 768 ? currentMonthIdx : 'all';
-  });
+  const [selectedMonth, setSelectedMonth] = useState<number | 'all'>(currentMonthIdx);
   const [hoveredDay, setHoveredDay] = useState<{ date: Date; minutes: number; count: number } | null>(null);
 
   const handlePrevMonth = () => {
@@ -299,7 +297,7 @@ export default function DashboardPage() {
 
         {/* Activity & Consistency Section */}
         <div className="mt-16 animate-in fade-in duration-1000 delay-500">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-widest flex items-center gap-2">
                 <Activity className="h-4 w-4 text-emerald-500" /> Activity & Platform Consistency
@@ -307,50 +305,40 @@ export default function DashboardPage() {
               <p className="text-xs text-muted-foreground mt-1">Track your daily study velocity, active streaks, and learning time</p>
             </div>
 
-            {/* Mobile Navigation Controller (< Month >) */}
-            <div className="flex md:hidden items-center justify-between w-full bg-card border border-border rounded-xl px-3.5 py-2 mt-2">
-              <button 
-                onClick={handlePrevMonth}
-                className="p-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1 text-xs font-medium"
-              >
-                <ChevronLeft className="h-4 w-4" /> Prev
-              </button>
-              <span className="text-xs font-bold text-emerald-500 dark:text-emerald-400 uppercase tracking-wider">
-                {selectedMonth === 'all' ? 'All Months' : `${MONTHS[selectedMonth as number]} ${currentYear}`}
-              </span>
-              <button 
-                onClick={handleNextMonth}
-                className="p-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1 text-xs font-medium"
-              >
-                Next <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Month Filter Selector (Desktop pills / scrollable on larger screens) */}
-            <div className="hidden md:flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 max-w-full">
+            {/* Clean Month Navigation Controller & All Months Toggle */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={() => setSelectedMonth('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 border ${
+                onClick={() => setSelectedMonth(selectedMonth === 'all' ? currentMonthIdx : 'all')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
                   selectedMonth === 'all'
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500 dark:text-emerald-400 font-semibold shadow-sm'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500 dark:text-emerald-400 shadow-sm'
                     : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                 }`}
               >
                 All Months
               </button>
-              {MONTHS.map((m, idx) => (
-                <button
-                  key={m}
-                  onClick={() => setSelectedMonth(idx)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 border ${
-                    selectedMonth === idx
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500 dark:text-emerald-400 font-semibold shadow-sm'
-                      : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-                  }`}
+
+              <div className="flex items-center justify-between gap-2 bg-card border border-border rounded-xl px-3 py-1.5 shadow-sm">
+                <button 
+                  onClick={handlePrevMonth}
+                  className="p-1 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1 text-xs font-medium"
+                  title="Previous Month"
                 >
-                  {m}
+                  <ChevronLeft className="h-4 w-4" /> <span className="hidden sm:inline">Prev</span>
                 </button>
-              ))}
+
+                <span className="text-xs font-bold text-emerald-500 dark:text-emerald-400 uppercase tracking-wider px-2 min-w-[90px] text-center">
+                  {selectedMonth === 'all' ? 'All Months' : `${MONTHS[selectedMonth as number]} ${currentYear}`}
+                </span>
+
+                <button 
+                  onClick={handleNextMonth}
+                  className="p-1 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1 text-xs font-medium"
+                  title="Next Month"
+                >
+                  <span className="hidden sm:inline">Next</span> <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -406,84 +394,137 @@ export default function DashboardPage() {
           </div>
           
           {/* Heatmap Card */}
-          <div className="bg-card border border-border rounded-xl p-6 overflow-hidden shadow-sm">
-            <div className="w-full overflow-x-auto custom-scrollbar pb-2">
-              <div className="min-w-max flex flex-col">
-                
-                {/* Month Grid Cards */}
-                <div className="flex w-full justify-center md:justify-between items-start gap-1.5 md:gap-2 overflow-x-auto custom-scrollbar pb-2">
-                  {MONTHS.map((monthName, mIdx) => {
-                    const isFilteredMonth = selectedMonth === 'all' || selectedMonth === mIdx;
-                    if (!isFilteredMonth) return null;
-
-                    const daysInM = getDaysInMonth(new Date(currentYear, mIdx, 1));
-                    
-                    // Group days of this month into week columns
-                    const weekGroups: Date[][] = [];
-                    let currentWeek: Date[] = [];
-                    
-                    for (let day = 1; day <= daysInM; day++) {
-                      const date = new Date(currentYear, mIdx, day);
-                      currentWeek.push(date);
-                      if (date.getDay() === 6 || day === daysInM) {
-                        weekGroups.push(currentWeek);
-                        currentWeek = [];
+          <div className="bg-card border border-border rounded-xl p-4 sm:p-6 overflow-hidden shadow-sm">
+            {selectedMonth === 'all' ? (
+              <div className="w-full overflow-x-auto custom-scrollbar pb-2">
+                <div className="min-w-max flex flex-col">
+                  {/* 12 Month Overview Grid */}
+                  <div className="flex w-full justify-between items-start gap-1.5 md:gap-2 overflow-x-auto custom-scrollbar pb-2">
+                    {MONTHS.map((monthName, mIdx) => {
+                      const daysInM = getDaysInMonth(new Date(currentYear, mIdx, 1));
+                      
+                      const weekGroups: Date[][] = [];
+                      let currentWeek: Date[] = [];
+                      
+                      for (let day = 1; day <= daysInM; day++) {
+                        const date = new Date(currentYear, mIdx, day);
+                        currentWeek.push(date);
+                        if (date.getDay() === 6 || day === daysInM) {
+                          weekGroups.push(currentWeek);
+                          currentWeek = [];
+                        }
                       }
+
+                      return (
+                        <div 
+                          key={monthName}
+                          onClick={() => setSelectedMonth(mIdx)}
+                          className="flex-1 flex flex-col items-center p-2 rounded-xl border border-border bg-muted/50 shadow-sm hover:border-primary/50 cursor-pointer min-w-[64px] transition-all"
+                        >
+                          <span className="text-xs font-semibold mb-2.5 text-muted-foreground">
+                            {monthName}
+                          </span>
+
+                          <div className="flex gap-[3px]">
+                            {weekGroups.map((week, wIdx) => (
+                              <div key={wIdx} className="flex flex-col gap-[3px]">
+                                {wIdx === 0 && Array.from({ length: week[0].getDay() }).map((_, padIdx) => (
+                                  <div key={`pad-${padIdx}`} className="w-3 h-3 opacity-0" />
+                                ))}
+                                
+                                {week.map((date) => {
+                                  const { count, minutes } = getDayActivity(date);
+                                  let bgClass = 'bg-muted dark:bg-[#161B22]'; 
+                                  if (count > 0 || minutes > 0) {
+                                    if (minutes < 30) bgClass = 'bg-[#0E4429]';
+                                    else if (minutes < 60) bgClass = 'bg-[#006D32]';
+                                    else if (minutes < 120) bgClass = 'bg-[#26A641]';
+                                    else bgClass = 'bg-[#39D353]';
+                                  }
+                                  
+                                  return (
+                                    <div
+                                      key={date.toISOString()}
+                                      onMouseEnter={() => setHoveredDay({ date, minutes, count })}
+                                      onMouseLeave={() => setHoveredDay(null)}
+                                      title={`${format(date, 'EEEE, MMM d, yyyy')}: ${minutes > 0 ? `${minutes} mins (${count} sessions)` : 'No activity logged'}`}
+                                      className={`w-3 h-3 rounded-[2px] ${bgClass} transition-all duration-200 hover:ring-2 hover:ring-primary hover:scale-125 cursor-pointer`}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Single Month Compact Calendar View */
+              <div className="w-full max-w-xl mx-auto flex flex-col p-1">
+                <div className="flex items-center justify-between mb-3 pb-2 border-b border-border/50">
+                  <h3 className="text-sm font-bold text-foreground">
+                    {MONTHS[selectedMonth as number]} {currentYear} Activity Calendar
+                  </h3>
+                  {selectedMonthStats && (
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span>Active: <strong className="text-foreground">{selectedMonthStats.activeDays}/{selectedMonthStats.daysInMonth}d</strong></span>
+                      <span>Total: <strong className="text-emerald-500 font-semibold">{(selectedMonthStats.monthMinutes / 60).toFixed(1)}h</strong></span>
+                    </div>
+                  )}
+                </div>
+
+                {/* 7-column Weekday Headers */}
+                <div className="grid grid-cols-7 gap-1 text-center mb-1">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                    <div key={day} className="text-[11px] font-semibold text-muted-foreground uppercase py-0.5">
+                      {day}
+                    </div>
+                  ))}
+                </div>
+
+                {/* 7-column Compact Days Grid */}
+                <div className="grid grid-cols-7 gap-1">
+                  {/* Empty cells for month start weekday offset */}
+                  {Array.from({ length: new Date(currentYear, selectedMonth as number, 1).getDay() }).map((_, padIdx) => (
+                    <div key={`pad-${padIdx}`} className="h-7 sm:h-8 rounded-lg bg-muted/10 opacity-20" />
+                  ))}
+
+                  {/* Day Cells */}
+                  {Array.from({ length: getDaysInMonth(new Date(currentYear, selectedMonth as number, 1)) }, (_, i) => {
+                    const dayNum = i + 1;
+                    const date = new Date(currentYear, selectedMonth as number, dayNum);
+                    const { count, minutes } = getDayActivity(date);
+                    const isToday = isSameDay(date, new Date());
+
+                    let bgClass = 'bg-muted/30 border-border/30 text-muted-foreground hover:bg-muted';
+                    if (minutes > 0) {
+                      if (minutes < 30) bgClass = 'bg-[#0E4429] border-[#006D32] text-emerald-200 font-bold';
+                      else if (minutes < 60) bgClass = 'bg-[#006D32] border-[#26A641] text-white font-bold shadow-sm';
+                      else if (minutes < 120) bgClass = 'bg-[#26A641] border-[#39D353] text-white font-bold shadow-md';
+                      else bgClass = 'bg-[#39D353] border-emerald-400 text-black font-extrabold shadow-lg';
                     }
 
                     return (
-                      <div 
-                        key={monthName}
-                        onClick={() => setSelectedMonth(mIdx)}
-                        className={`flex-1 flex flex-col items-center p-2 rounded-xl border transition-all cursor-pointer min-w-[64px] ${
-                          isFilteredMonth 
-                            ? 'bg-muted/50 border-border shadow-sm hover:border-primary/50' 
-                            : 'bg-card border-transparent opacity-30 hover:opacity-70'
-                        }`}
+                      <div
+                        key={dayNum}
+                        onMouseEnter={() => setHoveredDay({ date, minutes, count })}
+                        onMouseLeave={() => setHoveredDay(null)}
+                        title={`${format(date, 'EEEE, MMM d, yyyy')}: ${minutes > 0 ? `${minutes} mins (${count} sessions)` : 'No activity logged'}`}
+                        className={`h-7 sm:h-8 rounded-lg border flex items-center justify-center transition-all duration-200 hover:scale-110 cursor-pointer ${bgClass} ${isToday ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''}`}
                       >
-                        <span className={`text-xs font-semibold mb-2.5 ${selectedMonth === mIdx ? 'text-emerald-500 dark:text-emerald-400 font-bold' : 'text-muted-foreground'}`}>
-                          {monthName}
-                        </span>
-
-                        {/* 7-row week grid for this month */}
-                        <div className="flex gap-[3px]">
-                          {weekGroups.map((week, wIdx) => (
-                            <div key={wIdx} className="flex flex-col gap-[3px]">
-                              {/* Fill top padding if first week doesn't start on Sunday */}
-                              {wIdx === 0 && Array.from({ length: week[0].getDay() }).map((_, padIdx) => (
-                                <div key={`pad-${padIdx}`} className="w-3 h-3 opacity-0" />
-                              ))}
-                              
-                              {week.map((date) => {
-                                const { count, minutes } = getDayActivity(date);
-                                let bgClass = 'bg-muted dark:bg-[#161B22]'; 
-                                if (count > 0 || minutes > 0) {
-                                  if (minutes < 30) bgClass = 'bg-[#0E4429]';
-                                  else if (minutes < 60) bgClass = 'bg-[#006D32]';
-                                  else if (minutes < 120) bgClass = 'bg-[#26A641]';
-                                  else bgClass = 'bg-[#39D353]';
-                                }
-                                
-                                return (
-                                  <div
-                                    key={date.toISOString()}
-                                    onMouseEnter={() => setHoveredDay({ date, minutes, count })}
-                                    onMouseLeave={() => setHoveredDay(null)}
-                                    title={`${format(date, 'EEEE, MMM d, yyyy')}: ${minutes > 0 ? `${minutes} mins (${count} sessions)` : 'No activity logged'}`}
-                                    className={`w-3 h-3 rounded-[2px] ${bgClass} transition-all duration-200 hover:ring-2 hover:ring-primary hover:scale-125 cursor-pointer`}
-                                  />
-                                );
-                              })}
-                            </div>
-                          ))}
-                        </div>
+                        <span className="text-xs font-medium">{dayNum}</span>
                       </div>
                     );
                   })}
                 </div>
+              </div>
+            )}
                 
                 {/* Footer Legend & Interactive Hover Feedback */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground pt-3 border-t border-border mt-3">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground pt-4 border-t border-border mt-4">
                   <div className="flex items-center gap-2">
                     {hoveredDay ? (
                       <span className="text-foreground font-medium bg-muted px-3 py-1 rounded-md border border-border">
@@ -505,13 +546,9 @@ export default function DashboardPage() {
                     <span className="ml-1">More (2+ hrs)</span>
                   </div>
                 </div>
-
               </div>
             </div>
           </div>
         </div>
-
-      </div>
-    </div>
-  );
-}
+      );
+    }
