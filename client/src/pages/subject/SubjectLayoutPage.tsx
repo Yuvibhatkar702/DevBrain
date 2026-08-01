@@ -294,13 +294,17 @@ export default function SubjectLayoutPage() {
   }, [topicId, subject, subjectId, navigate]);
 
   const handleSelectTopic = async (t: TopicData) => {
-    if (activeTopic && t.id === activeTopic.id) return;
+    if (activeTopic && t.id === activeTopic.id) {
+      setIsSidebarOpen(false);
+      return;
+    }
     
     // Auto-save current topic before leaving
     await flushPendingSave();
     
     navigate(`/subjects/${subjectId}?topic=${t.id}`);
     setActiveTab('notes');
+    setIsSidebarOpen(false);
   };
 
   if (isLoading) {
@@ -655,9 +659,20 @@ export default function SubjectLayoutPage() {
             {/* Actions (Portaled to Navbar) */}
             {document.getElementById('navbar-actions-portal') && createPortal(
               <>
+                {/* Mobile View: Show Topic Name with completion toggle */}
                 <button 
                   onClick={handleToggleComplete}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors shadow-sm border ${editedTopic.completed ? 'bg-green-500/10 border-green-500/20 text-green-500 hover:bg-green-500/20' : 'bg-background hover:bg-muted border-border text-muted-foreground hover:text-foreground'}`}
+                  className={`flex md:hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-colors shadow-sm border max-w-[140px] xs:max-w-[180px] ${editedTopic.completed ? 'bg-green-500/10 border-green-500/20 text-green-500 hover:bg-green-500/20' : 'bg-background hover:bg-muted border-border text-foreground'}`}
+                  title={`Topic: ${editedTopic.title} (Tap to toggle status)`}
+                >
+                  {editedTopic.completed ? <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" /> : <Circle className="h-4 w-4 text-muted-foreground shrink-0" />}
+                  <span className="truncate">{editedTopic.title}</span>
+                </button>
+
+                {/* Desktop View: Regular Done / Mark Done button */}
+                <button 
+                  onClick={handleToggleComplete}
+                  className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors shadow-sm border ${editedTopic.completed ? 'bg-green-500/10 border-green-500/20 text-green-500 hover:bg-green-500/20' : 'bg-background hover:bg-muted border-border text-muted-foreground hover:text-foreground'}`}
                 >
                   {editedTopic.completed ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                   {editedTopic.completed ? 'Done' : 'Mark Done'}

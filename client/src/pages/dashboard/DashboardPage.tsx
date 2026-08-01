@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import DashboardSkeleton from '../../components/skeletons/DashboardSkeleton';
-import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2, Flame, Clock, Calendar, TrendingUp, Zap } from 'lucide-react';
+import { Folder, Database, Code2, Cpu, Server, Plus, Sparkles, BookOpen, Activity, Trash2, Flame, Clock, Calendar, TrendingUp, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
@@ -58,8 +58,27 @@ export default function DashboardPage() {
   const subjects = response || [];
 
   // Activity Heatmap & Consistency State (hooks must be before any early return)
-  const [selectedMonth, setSelectedMonth] = useState<number | 'all'>('all');
+  const currentMonthIdx = new Date().getMonth();
+  const [selectedMonth, setSelectedMonth] = useState<number | 'all'>(() => {
+    return typeof window !== 'undefined' && window.innerWidth < 768 ? currentMonthIdx : 'all';
+  });
   const [hoveredDay, setHoveredDay] = useState<{ date: Date; minutes: number; count: number } | null>(null);
+
+  const handlePrevMonth = () => {
+    if (selectedMonth === 'all') {
+      setSelectedMonth(currentMonthIdx === 0 ? 11 : currentMonthIdx - 1);
+    } else {
+      setSelectedMonth(selectedMonth === 0 ? 11 : selectedMonth - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (selectedMonth === 'all') {
+      setSelectedMonth(currentMonthIdx === 11 ? 0 : currentMonthIdx + 1);
+    } else {
+      setSelectedMonth(selectedMonth === 11 ? 0 : selectedMonth + 1);
+    }
+  };
 
   if (isLoading) return <DashboardSkeleton />;
 
@@ -288,8 +307,27 @@ export default function DashboardPage() {
               <p className="text-xs text-muted-foreground mt-1">Track your daily study velocity, active streaks, and learning time</p>
             </div>
 
-            {/* Month Filter Selector */}
-            <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 max-w-full">
+            {/* Mobile Navigation Controller (< Month >) */}
+            <div className="flex md:hidden items-center justify-between w-full bg-card border border-border rounded-xl px-3.5 py-2 mt-2">
+              <button 
+                onClick={handlePrevMonth}
+                className="p-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1 text-xs font-medium"
+              >
+                <ChevronLeft className="h-4 w-4" /> Prev
+              </button>
+              <span className="text-xs font-bold text-emerald-500 dark:text-emerald-400 uppercase tracking-wider">
+                {selectedMonth === 'all' ? 'All Months' : `${MONTHS[selectedMonth as number]} ${currentYear}`}
+              </span>
+              <button 
+                onClick={handleNextMonth}
+                className="p-1.5 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors flex items-center gap-1 text-xs font-medium"
+              >
+                Next <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Month Filter Selector (Desktop pills / scrollable on larger screens) */}
+            <div className="hidden md:flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 max-w-full">
               <button
                 onClick={() => setSelectedMonth('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 border ${
@@ -372,10 +410,12 @@ export default function DashboardPage() {
             <div className="w-full overflow-x-auto custom-scrollbar pb-2">
               <div className="min-w-max flex flex-col">
                 
-                {/* 12 Month Grid Cards stretching across 100% of the container box */}
-                <div className="flex w-full justify-between items-start gap-1.5 md:gap-2 overflow-x-auto custom-scrollbar pb-2">
+                {/* Month Grid Cards */}
+                <div className="flex w-full justify-center md:justify-between items-start gap-1.5 md:gap-2 overflow-x-auto custom-scrollbar pb-2">
                   {MONTHS.map((monthName, mIdx) => {
                     const isFilteredMonth = selectedMonth === 'all' || selectedMonth === mIdx;
+                    if (!isFilteredMonth) return null;
+
                     const daysInM = getDaysInMonth(new Date(currentYear, mIdx, 1));
                     
                     // Group days of this month into week columns

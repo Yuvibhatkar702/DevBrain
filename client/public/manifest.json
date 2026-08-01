@@ -1,44 +1,18 @@
 {
-  "id": "com.devbrain.app",
   "name": "DevBrain - Developer Study Platform",
   "short_name": "DevBrain",
-  "description": "Your personal syllabus tracker. Manage progress, notes, code, and stay consistent.",
+  "description": "Your personal syllabus tracker. Manage progress, notes, and code.",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
   "background_color": "#0a0a0f",
   "theme_color": "#6366f1",
   "orientation": "any",
-  "categories": ["education", "productivity", "utilities"],
-  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/favicon.svg",
-      "sizes": "192x192 512x512",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/favicon.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Dashboard",
-      "short_name": "Dashboard",
-      "description": "Go to Dashboard",
-      "url": "/",
-      "icons": [{ "src": "/favicon.svg", "sizes": "192x192" }]
-    },
-    {
-      "name": "Subjects",
-      "short_name": "Subjects",
-      "description": "View active subjects",
-      "url": "/technologies",
-      "icons": [{ "src": "/favicon.svg", "sizes": "192x192" }]
+      "purpose": "any maskable"
     }
   ]
 }
