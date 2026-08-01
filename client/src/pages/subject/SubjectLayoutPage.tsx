@@ -797,7 +797,7 @@ export default function SubjectLayoutPage() {
                       {/* Monaco Code Editor (VS Code in Browser) */}
                       <div className="flex-1 relative flex flex-col bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
                         <Editor
-                          key={`${editedTopic?.id || 'topic'}-${activeFileIndex}`}
+                          key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}`}
                           height="600px"
                           language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
                           theme="vs-dark"
@@ -823,9 +823,23 @@ export default function SubjectLayoutPage() {
                           onMount={(editor) => {
                             editor.setScrollPosition({ scrollTop: 0 });
                             setTimeout(() => editor.layout(), 50);
+                            if (isMobile) {
+                              const container = editor.getDomNode();
+                              if (container) {
+                                const textarea = container.querySelector('textarea');
+                                if (textarea) {
+                                  textarea.setAttribute('readonly', 'true');
+                                  textarea.setAttribute('inputmode', 'none');
+                                  textarea.addEventListener('focus', () => {
+                                    textarea.blur();
+                                  });
+                                }
+                              }
+                            }
                           }}
                           options={{
                             readOnly: isMobile,
+                            domReadOnly: isMobile,
                             fontSize: 14,
                             fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
                             minimap: { enabled: false },
