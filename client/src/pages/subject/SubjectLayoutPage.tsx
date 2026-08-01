@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -170,6 +171,7 @@ export default function SubjectLayoutPage() {
   const { subjectId } = useParams<{ subjectId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation } = useSubjectData(subjectId);
   
@@ -182,6 +184,23 @@ export default function SubjectLayoutPage() {
   const [activeTab, setActiveTab] = useState<'notes'|'code'|'resources'>('notes');
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [isImportingSyllabus, setIsImportingSyllabus] = useState(false);
+
+  const handleImportSyllabus = async () => {
+    try {
+      setIsImportingSyllabus(true);
+      const toastId = toast.loading('Importing 31 Phases & 120+ Topics...');
+      await api.post(`/technologies/${subjectId}/seed-syllabus`);
+      toast.dismiss(toastId);
+      toast.success('React Syllabus imported successfully! 🚀');
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to import syllabus');
+    } finally {
+      setIsImportingSyllabus(false);
+    }
+  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -458,23 +477,34 @@ export default function SubjectLayoutPage() {
               <p className="text-xs text-muted-foreground mb-6 max-w-[200px]">
                 Create your first phase to start organizing topics for this subject.
               </p>
-              <button
-                onClick={async () => {
-                  const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
-                  if (phaseName && phaseName.trim()) {
-                    try {
-                      await createPhaseMutation.mutateAsync(phaseName.trim());
-                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                      toast.success(`Phase "${phaseName.trim()}" created!`);
-                    } catch(err) {
-                      toast.error("Failed to create phase");
+              <div className="flex flex-col gap-2.5 w-full max-w-[220px]">
+                <button
+                  onClick={async () => {
+                    const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                    if (phaseName && phaseName.trim()) {
+                      try {
+                        await createPhaseMutation.mutateAsync(phaseName.trim());
+                        setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                        toast.success(`Phase "${phaseName.trim()}" created!`);
+                      } catch(err) {
+                        toast.error("Failed to create phase");
+                      }
                     }
-                  }
-                }}
-                className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm"
-              >
-                <Plus className="h-4 w-4" /> Create First Phase
-              </button>
+                  }}
+                  className="w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <Plus className="h-4 w-4" /> Create First Phase
+                </button>
+
+                <button
+                  onClick={handleImportSyllabus}
+                  disabled={isImportingSyllabus}
+                  className="w-full px-4 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-500/20 transition-all flex items-center justify-center gap-2 shadow-sm"
+                >
+                  <Sparkles className="h-4 w-4 text-emerald-500" />
+                  {isImportingSyllabus ? 'Importing...' : 'Import React Syllabus'}
+                </button>
+              </div>
             </div>
           )}
 
@@ -593,22 +623,33 @@ export default function SubjectLayoutPage() {
           ))}
           
           {Object.keys(groupedTopics).length > 0 && (
-            <button
-              onClick={async () => {
-                const phaseName = prompt("Enter new phase name:");
-                if (phaseName && phaseName.trim()) {
-                  try {
-                    await createPhaseMutation.mutateAsync(phaseName.trim());
-                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                  } catch(err) {
-                    toast.error("Failed to create phase");
+            <div className="flex flex-col gap-2 mt-2 mb-6">
+              <button
+                onClick={async () => {
+                  const phaseName = prompt("Enter new phase name:");
+                  if (phaseName && phaseName.trim()) {
+                    try {
+                      await createPhaseMutation.mutateAsync(phaseName.trim());
+                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                    } catch(err) {
+                      toast.error("Failed to create phase");
+                    }
                   }
-                }
-              }}
-              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add New Phase
-            </button>
+                }}
+                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add New Phase
+              </button>
+
+              <button
+                onClick={handleImportSyllabus}
+                disabled={isImportingSyllabus}
+                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-500 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all shadow-sm"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
+                {isImportingSyllabus ? 'Importing...' : 'Import Full React Syllabus'}
+              </button>
+            </div>
           )}
         </div>
       </div>

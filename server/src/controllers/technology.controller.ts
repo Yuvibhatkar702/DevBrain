@@ -52,3 +52,10 @@ export const reorder = async (req: Request, res: Response, next: NextFunction) =
     res.json(ApiResponse.success(data, 'Reordered'));
   } catch (error) { next(error); }
 };
+
+export const seedSyllabus = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await service.seedSyllabus(req.user!._id, req.params.id);
+    res.json(ApiResponse.success(data, 'Syllabus imported successfully'));
+  } catch (error) { next(error); }
+};
