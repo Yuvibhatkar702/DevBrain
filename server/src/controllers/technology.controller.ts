@@ -52,3 +52,10 @@ export const reorder = async (req: Request, res: Response, next: NextFunction) =
     res.json(ApiResponse.success(data, 'Reordered'));
   } catch (error) { next(error); }
 };
+
+export const populateAllNotes = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await service.populateAllNotes(req.user!._id, req.params.id);
+    res.json(ApiResponse.success(data, 'Populated notes successfully'));
+  } catch (error) { next(error); }
+};
