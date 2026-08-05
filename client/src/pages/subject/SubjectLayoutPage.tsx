@@ -184,23 +184,6 @@ export default function SubjectLayoutPage() {
   const [activeTab, setActiveTab] = useState<'notes'|'code'|'resources'>('notes');
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  const [isPopulating, setIsPopulating] = useState(false);
-
-  const handlePopulateAllNotes = async () => {
-    try {
-      setIsPopulating(true);
-      const toastId = toast.loading('Populating Interview Notes, Code & Links for all remaining topics...');
-      await api.post(`/technologies/${subjectId}/populate-all-notes`);
-      toast.dismiss(toastId);
-      toast.success('Interview Notes & Code generated successfully! 🚀');
-      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
-      queryClient.invalidateQueries({ queryKey: ['technologies'] });
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to populate notes');
-    } finally {
-      setIsPopulating(false);
-    }
-  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -619,33 +602,22 @@ export default function SubjectLayoutPage() {
           ))}
           
           {Object.keys(groupedTopics).length > 0 && (
-            <div className="flex flex-col gap-2 mt-2 mb-6">
-              <button
-                onClick={async () => {
-                  const phaseName = prompt("Enter new phase name:");
-                  if (phaseName && phaseName.trim()) {
-                    try {
-                      await createPhaseMutation.mutateAsync(phaseName.trim());
-                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                    } catch(err) {
-                      toast.error("Failed to create phase");
-                    }
+            <button
+              onClick={async () => {
+                const phaseName = prompt("Enter new phase name:");
+                if (phaseName && phaseName.trim()) {
+                  try {
+                    await createPhaseMutation.mutateAsync(phaseName.trim());
+                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                  } catch(err) {
+                    toast.error("Failed to create phase");
                   }
-                }}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add New Phase
-              </button>
-
-              <button
-                onClick={handlePopulateAllNotes}
-                disabled={isPopulating}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-xs font-semibold text-indigo-500 dark:text-indigo-400 hover:bg-indigo-500/20 transition-all shadow-sm"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-                {isPopulating ? 'Populating Notes...' : 'Generate Interview Notes & Code'}
-              </button>
-            </div>
+                }
+              }}
+              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add New Phase
+            </button>
           )}
         </div>
       </div>
