@@ -101,7 +101,7 @@ async function run() {
             const payload = topicNotesMap[slugKey] || generateGenericInterviewNotes(topic.title, moduleDoc.title);
 
             topic.content = payload.notes;
-            topic.codeExamples = payload.codeFiles;
+            topic.codeExamples = payload.codeFiles as any;
             topic.resources = payload.resources;
 
             await topic.save();
