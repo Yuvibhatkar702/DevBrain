@@ -480,9 +480,27 @@ export default function SubjectLayoutPage() {
                     }
                   }
                 }}
-                className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm"
+                className="w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-sm"
               >
                 <Plus className="h-4 w-4" /> Create First Phase
+              </button>
+
+              <button
+                onClick={async () => {
+                  try {
+                    const toastId = toast.loading('Seeding 40-Module Node.js & Express.js Syllabus...');
+                    await api.post(`/technologies/${subjectId}/seed-node-syllabus`);
+                    toast.dismiss(toastId);
+                    toast.success('40-Module Node.js Syllabus imported successfully! 🚀');
+                    queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+                    queryClient.invalidateQueries({ queryKey: ['technologies'] });
+                  } catch (err: any) {
+                    toast.error(err.message || 'Failed to seed syllabus');
+                  }
+                }}
+                className="w-full mt-3 px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                <Sparkles className="h-4 w-4" /> Load 40-Module Node.js Syllabus
               </button>
             </div>
           )}
@@ -625,11 +643,40 @@ export default function SubjectLayoutPage() {
       {/* Right Content Area (Detail) */}
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
         {!editedTopic ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-            <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center">
-              <BookOpen className="h-6 w-6" />
+          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4 p-6 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+              <BookOpen className="h-7 w-7" />
             </div>
-            <p className="text-sm">{subject.topics.length === 0 ? 'Create a phase and add topics to get started' : 'Select a topic from the sidebar'}</p>
+            <div>
+              <h3 className="text-base font-bold text-foreground">
+                {subject.topics.length === 0 ? 'No Syllabus Phases Loaded Yet' : 'Select a Topic'}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+                {subject.topics.length === 0 
+                  ? 'Click below to load all 40 Modules and 168 Topics into your production database.' 
+                  : 'Select a topic from the left sidebar to view notes, code snippets, and resources.'}
+              </p>
+            </div>
+
+            {subject.topics.length === 0 && (
+              <button
+                onClick={async () => {
+                  try {
+                    const toastId = toast.loading('Seeding 40-Module Node.js & Express.js Syllabus...');
+                    await api.post(`/technologies/${subjectId}/seed-node-syllabus`);
+                    toast.dismiss(toastId);
+                    toast.success('40-Module Node.js Syllabus imported successfully! 🚀');
+                    queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+                    queryClient.invalidateQueries({ queryKey: ['technologies'] });
+                  } catch (err: any) {
+                    toast.error(err.message || 'Failed to seed syllabus');
+                  }
+                }}
+                className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-all shadow-md flex items-center gap-2"
+              >
+                <Sparkles className="h-4 w-4" /> Load 40-Module Node.js & Express.js Syllabus (168 Topics)
+              </button>
+            )}
           </div>
         ) : (
           <>
