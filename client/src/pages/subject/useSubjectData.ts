@@ -213,6 +213,21 @@ export function useSubjectData(subjectId: string | undefined) {
     }
   });
 
+  const seedPresetSyllabusMutation = useMutation({
+    mutationFn: async (preset: string) => {
+      const res = await api.post(`/technologies/${subjectId}/seed-preset-syllabus`, { preset });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Ready-made syllabus imported successfully!');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to import syllabus');
+    }
+  });
+
   return {
     subject,
     isLoading,
@@ -226,6 +241,7 @@ export function useSubjectData(subjectId: string | undefined) {
     deletePhaseMutation,
     renameSubjectMutation,
     renamePhaseMutation,
-    renameTopicMutation
+    renameTopicMutation,
+    seedPresetSyllabusMutation
   };
 }

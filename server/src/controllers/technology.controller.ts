@@ -52,3 +52,11 @@ export const reorder = async (req: Request, res: Response, next: NextFunction) =
     res.json(ApiResponse.success(data, 'Reordered'));
   } catch (error) { next(error); }
 };
+
+export const seedPresetSyllabus = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const preset = req.body.preset || 'mysql';
+    const data = await service.seedPresetSyllabus(req.user!._id, req.params.id, preset);
+    res.json(ApiResponse.success(data, 'Syllabus imported successfully'));
+  } catch (error) { next(error); }
+};

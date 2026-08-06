@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, Database } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -173,8 +173,10 @@ export default function SubjectLayoutPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation } = useSubjectData(subjectId);
   
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+
   // URL can contain ?topic=xxx, or we default to the first topic
   const searchParams = new URLSearchParams(location.search);
   const topicId = searchParams.get('topic');
@@ -523,26 +525,34 @@ export default function SubjectLayoutPage() {
                 <FolderOpen className="h-8 w-8 text-muted-foreground" />
               </div>
               <h3 className="text-sm font-semibold text-foreground mb-1">No phases yet</h3>
-              <p className="text-xs text-muted-foreground mb-6 max-w-[200px]">
+              <p className="text-xs text-muted-foreground mb-4 max-w-[200px]">
                 Create your first phase to start organizing topics for this subject.
               </p>
-              <button
-                onClick={async () => {
-                  const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
-                  if (phaseName && phaseName.trim()) {
-                    try {
-                      await createPhaseMutation.mutateAsync(phaseName.trim());
-                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                      toast.success(`Phase "${phaseName.trim()}" created!`);
-                    } catch(err) {
-                      toast.error("Failed to create phase");
+              <div className="space-y-2 w-full">
+                <button
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="w-full py-2.5 px-3 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs transition-all shadow-sm"
+                >
+                  <Zap className="h-4 w-4 fill-white" /> Import Ready-Made Syllabus
+                </button>
+                <button
+                  onClick={async () => {
+                    const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                    if (phaseName && phaseName.trim()) {
+                      try {
+                        await createPhaseMutation.mutateAsync(phaseName.trim());
+                        setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                        toast.success(`Phase "${phaseName.trim()}" created!`);
+                      } catch(err) {
+                        toast.error("Failed to create phase");
+                      }
                     }
-                  }
-                }}
-                className="w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 shadow-sm"
-              >
-                <Plus className="h-4 w-4" /> Create First Phase
-              </button>
+                  }}
+                  className="w-full py-2 px-3 flex items-center justify-center gap-2 rounded-xl border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary transition-all"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Create Custom Phase
+                </button>
+              </div>
             </div>
           )}
 
@@ -729,9 +739,19 @@ export default function SubjectLayoutPage() {
               </h3>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm">
                 {subject.topics.length === 0 
-                  ? 'Create your first phase using the left sidebar to start building your syllabus.' 
+                  ? 'Import a complete ready-made syllabus (MySQL, Node.js, React) or create custom phases.' 
                   : 'Select a topic from the left sidebar to view notes, code snippets, and resources.'}
               </p>
+              {subject.topics.length === 0 && (
+                <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button
+                    onClick={() => setIsImportModalOpen(true)}
+                    className="py-2.5 px-5 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs transition-all shadow-md hover:shadow-lg"
+                  >
+                    <Zap className="h-4 w-4 fill-white" /> ⚡ Import Ready-Made Syllabus
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -1050,6 +1070,119 @@ export default function SubjectLayoutPage() {
         )}
       </div>
 
+      {/* Ready-Made Syllabus Import Modal */}
+      {isImportModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-card border border-border rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-5 relative">
+            <button
+              onClick={() => setIsImportModalOpen(false)}
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-lg hover:bg-muted"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-2">
+                <Sparkles className="h-3.5 w-3.5" /> Template Store
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Import Ready-Made Syllabus</h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                Select a syllabus below to populate this subject with notes, code examples, and resources.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {/* MySQL */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('mysql');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-4 rounded-xl border border-border hover:border-blue-500/50 bg-background hover:bg-blue-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-500 group-hover:scale-110 transition-transform">
+                    <Database className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      🐬 MySQL Database Syllabus
+                      <span className="text-[10px] bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full font-mono">38 Modules / 203 Topics</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Includes SQL Queries, Joins, Indexing, Transactions, ACID, Procedures & Performance Optimization.
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              {/* Node.js */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('node');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-4 rounded-xl border border-border hover:border-emerald-500/50 bg-background hover:bg-emerald-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-500 group-hover:scale-110 transition-transform">
+                    <Code2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      🟢 Node.js & Express.js Syllabus
+                      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-mono">41 Modules / 194 Topics</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Event Loop, Middleware, JWT, Microservices, Cluster, Streams & Backend Architecture.
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              {/* React.js */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('react');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-4 rounded-xl border border-border hover:border-cyan-500/50 bg-background hover:bg-cyan-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-cyan-500/10 text-cyan-500 group-hover:scale-110 transition-transform">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      ⚛️ React.js Frontend Syllabus
+                      <span className="text-[10px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded-full font-mono">31 Modules / 130 Topics</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Virtual DOM, Hooks, Context API, Redux Toolkit, Custom Hooks & Performance.
+                    </p>
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {seedPresetSyllabusMutation.isPending && (
+              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-primary py-2 animate-pulse">
+                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                Importing full syllabus into database...
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
