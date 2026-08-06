@@ -3,6 +3,10 @@ import { ApiError } from '../utils/ApiError';
 import Module from '../models/Module.js';
 import Topic from '../models/Topic.js';
 import { getCnContent } from '../data/cnContent.js';
+import { getOsContent } from '../data/osContent.js';
+import { getGitContent } from '../data/gitContent.js';
+import { getOopContent } from '../data/oopContent.js';
+import { getNodeContent } from '../data/nodeContent.js';
 
 export class TechnologyService {
   private repo = new TechnologyRepository();
@@ -1188,6 +1192,38 @@ export class TechnologyService {
             content: codeSnippet
           }],
           resources: ['https://en.wikipedia.org/wiki/Computer_network']
+        };
+      }
+
+      if (presetType === 'os') {
+        return {
+          notes: getOsContent(cleanTitle, moduleTitle),
+          codeFiles: [{ name: `${safeName}.c`, content: codeSnippet }],
+          resources: ['https://en.wikipedia.org/wiki/Operating_system']
+        };
+      }
+
+      if (presetType === 'git') {
+        return {
+          notes: getGitContent(cleanTitle, moduleTitle),
+          codeFiles: [{ name: `${safeName}.sh`, content: codeSnippet }],
+          resources: ['https://git-scm.com/doc']
+        };
+      }
+
+      if (presetType === 'oop') {
+        return {
+          notes: getOopContent(cleanTitle, moduleTitle),
+          codeFiles: [{ name: `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.java`, content: codeSnippet }],
+          resources: ['https://docs.oracle.com/javase/tutorial/java/concepts/']
+        };
+      }
+
+      if (presetType === 'node') {
+        return {
+          notes: getNodeContent(cleanTitle, moduleTitle),
+          codeFiles: [{ name: `${safeName}.js`, content: codeSnippet }],
+          resources: ['https://nodejs.org/en/docs/']
         };
       }
 
