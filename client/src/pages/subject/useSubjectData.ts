@@ -169,6 +169,50 @@ export function useSubjectData(subjectId: string | undefined) {
     }
   });
 
+  const renameSubjectMutation = useMutation({
+    mutationFn: async (newName: string) => {
+      const res = await api.patch(`/technologies/${subjectId}`, { name: newName });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Subject renamed successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to rename subject');
+    }
+  });
+
+  const renamePhaseMutation = useMutation({
+    mutationFn: async ({ moduleId, newTitle }: { moduleId: string; newTitle: string }) => {
+      const res = await api.patch(`/modules/${moduleId}`, { title: newTitle });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      toast.success('Phase renamed successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to rename phase');
+    }
+  });
+
+  const renameTopicMutation = useMutation({
+    mutationFn: async ({ topicId, newTitle }: { topicId: string; newTitle: string }) => {
+      const res = await api.patch(`/topics/${topicId}`, { title: newTitle });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      toast.success('Topic renamed successfully');
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'Failed to rename topic');
+    }
+  });
+
   return {
     subject,
     isLoading,
@@ -179,6 +223,9 @@ export function useSubjectData(subjectId: string | undefined) {
     createTopicMutation,
     deleteSubjectMutation,
     deleteTopicMutation,
-    deletePhaseMutation
+    deletePhaseMutation,
+    renameSubjectMutation,
+    renamePhaseMutation,
+    renameTopicMutation
   };
 }

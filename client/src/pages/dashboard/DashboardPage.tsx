@@ -242,7 +242,7 @@ export default function DashboardPage() {
                         {getIcon(s.icon || 'folder')}
                       </div>
                       <div className="px-3 py-1 rounded-full bg-muted border border-border text-xs font-medium text-muted-foreground">
-                        {totalTopics} Topics
+                        {completedTopics} / {totalTopics} Completed
                       </div>
                     </div>
                     

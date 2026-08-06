@@ -52,17 +52,3 @@ export const reorder = async (req: Request, res: Response, next: NextFunction) =
     res.json(ApiResponse.success(data, 'Reordered'));
   } catch (error) { next(error); }
 };
-
-export const seedNodeSyllabus = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const data = await service.seedNodeSyllabus(req.user!._id, req.params.id);
-    res.json(ApiResponse.success(data, 'Seeded Node.js syllabus successfully'));
-  } catch (error) { next(error); }
-};
-
-export const seedMysqlSyllabus = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const data = await service.seedMysqlSyllabus(req.user!._id, req.params.id);
-    res.json(ApiResponse.success(data, 'Seeded MySQL syllabus successfully'));
-  } catch (error) { next(error); }
-};

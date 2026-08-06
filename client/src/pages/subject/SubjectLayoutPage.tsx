@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, Save, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -173,7 +173,7 @@ export default function SubjectLayoutPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, error, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation } = useSubjectData(subjectId);
   
   // URL can contain ?topic=xxx, or we default to the first topic
   const searchParams = new URLSearchParams(location.search);
@@ -184,28 +184,6 @@ export default function SubjectLayoutPage() {
   const [activeTab, setActiveTab] = useState<'notes'|'code'|'resources'>('notes');
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-
-  const handleSyncSyllabus = async () => {
-    const name = subject?.name?.toLowerCase() || '';
-    let endpoint = `/technologies/${subjectId}/seed-node-syllabus`;
-    let label = 'Node.js & Express.js (41 Modules)';
-
-    if (name.includes('sql') || name.includes('mysql') || name.includes('database')) {
-      endpoint = `/technologies/${subjectId}/seed-mysql-syllabus`;
-      label = 'MySQL (38 Modules)';
-    }
-
-    try {
-      const toastId = toast.loading(`Importing ${label} Syllabus into Production...`);
-      await api.post(endpoint);
-      toast.dismiss(toastId);
-      toast.success(`${label} imported successfully! 🚀`);
-      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
-      queryClient.invalidateQueries({ queryKey: ['technologies'] });
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to sync syllabus');
-    }
-  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -365,6 +343,30 @@ export default function SubjectLayoutPage() {
     groupedTopics[phaseName].topics.push(topic);
   });
 
+  const handleToggleTopicCompleteInSidebar = async (t: TopicData, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newStatus = !t.completed;
+    const updatedTopic = { ...t, completed: newStatus };
+
+    if (editedTopic && editedTopic.id === t.id) {
+      setEditedTopic(updatedTopic);
+      setActiveTopic(updatedTopic);
+    }
+
+    try {
+      await updateTopicMutation.mutateAsync(updatedTopic);
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      if (newStatus) {
+        toast.success(`"${t.title}" marked as done!`);
+      } else {
+        toast(`"${t.title}" marked as incomplete.`, { icon: '⏪' });
+      }
+    } catch (err) {
+      toast.error("Failed to update status");
+    }
+  };
+
   const handleToggleComplete = async () => {
     if (editedTopic) {
       const newStatus = !editedTopic.completed;
@@ -375,6 +377,8 @@ export default function SubjectLayoutPage() {
       
       try {
         await updateTopicMutation.mutateAsync(updatedTopic);
+        queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+        queryClient.invalidateQueries({ queryKey: ['technologies'] });
         if (newStatus) {
           toast.success('Topic marked as done!');
         } else {
@@ -449,6 +453,18 @@ export default function SubjectLayoutPage() {
                 <h2 className="font-bold text-foreground truncate" title={subject.name}>{subject.name}</h2>
                 <button
                   onClick={async () => {
+                    const newName = prompt("Enter new subject name:", subject.name);
+                    if (newName && newName.trim() && newName.trim() !== subject.name) {
+                      await renameSubjectMutation.mutateAsync(newName.trim());
+                    }
+                  }}
+                  className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+                  title="Rename Subject"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={async () => {
                     if (confirm(`Are you sure you want to delete "${subject.name}" and all its contents? This cannot be undone.`)) {
                       try {
                         await deleteSubjectMutation.mutateAsync();
@@ -463,9 +479,30 @@ export default function SubjectLayoutPage() {
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {subject.topics.filter(t => t.completed).length} / {subject.topics.length} Completed
-              </p>
+              <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+                <span>{subject.topics.filter(t => t.completed).length} / {subject.topics.length} Completed</span>
+                <span className="font-semibold text-foreground">
+                  {subject.topics.length > 0
+                    ? Math.round((subject.topics.filter(t => t.completed).length / subject.topics.length) * 100)
+                    : 0}%
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ease-out ${
+                    subject.topics.length > 0 && subject.topics.filter(t => t.completed).length === subject.topics.length
+                      ? 'bg-emerald-500'
+                      : 'bg-primary'
+                  }`}
+                  style={{
+                    width: `${
+                      subject.topics.length > 0
+                        ? Math.round((subject.topics.filter(t => t.completed).length / subject.topics.length) * 100)
+                        : 0
+                    }%`
+                  }}
+                />
+              </div>
             </div>
           </div>
           <button
@@ -506,24 +543,6 @@ export default function SubjectLayoutPage() {
               >
                 <Plus className="h-4 w-4" /> Create First Phase
               </button>
-
-              <button
-                onClick={async () => {
-                  try {
-                    const toastId = toast.loading('Seeding 40-Module Node.js & Express.js Syllabus...');
-                    await api.post(`/technologies/${subjectId}/seed-node-syllabus`);
-                    toast.dismiss(toastId);
-                    toast.success('40-Module Node.js Syllabus imported successfully! 🚀');
-                    queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
-                    queryClient.invalidateQueries({ queryKey: ['technologies'] });
-                  } catch (err: any) {
-                    toast.error(err.message || 'Failed to seed syllabus');
-                  }
-                }}
-                className="w-full mt-3 px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 shadow-sm"
-              >
-                <Sparkles className="h-4 w-4" /> Load 40-Module Node.js Syllabus
-              </button>
             </div>
           )}
 
@@ -546,6 +565,19 @@ export default function SubjectLayoutPage() {
                   </h3>
                 </button>
                 <div className="flex items-center gap-1">
+                  <button
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      const newPhaseName = prompt("Enter new phase name:", phase);
+                      if (newPhaseName && newPhaseName.trim() && newPhaseName.trim() !== phase) {
+                        await renamePhaseMutation.mutateAsync({ moduleId: group.moduleId, newTitle: newPhaseName.trim() });
+                      }
+                    }}
+                    className="p-1 opacity-0 group-hover:opacity-100 hover:bg-primary/10 rounded text-muted-foreground hover:text-primary transition-all shrink-0"
+                    title="Rename phase"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
@@ -612,28 +644,50 @@ export default function SubjectLayoutPage() {
                     const textClass = colorClass.replace('bg-', 'text-');
                     
                     return (
-                      <button
+                      <div 
                         key={topic.id}
-                        onClick={() => handleSelectTopic(topic)}
-                        className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
+                        className={`group/topic w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
                           isActive 
                             ? `bg-muted ${textClass} font-semibold`
                             : 'hover:bg-muted text-foreground'
                         }`}
+                        onClick={() => handleSelectTopic(topic)}
                       >
-                        <div className="mt-0.5 shrink-0">
-                          {topic.completed ? (
-                            <CheckCircle2 className={`h-4 w-4 ${isActive ? textClass : 'text-green-500'}`} />
-                          ) : (
-                            <Circle className={`h-4 w-4 ${isActive ? textClass : 'text-muted-foreground'}`} />
-                          )}
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleTopicCompleteInSidebar(topic, e)}
+                            className="mt-0.5 shrink-0 hover:scale-110 transition-transform p-0.5"
+                            title={topic.completed ? "Mark topic as incomplete" : "Mark topic as done"}
+                          >
+                            {topic.completed ? (
+                              <CheckCircle2 className={`h-4 w-4 ${isActive ? textClass : 'text-green-500'}`} />
+                            ) : (
+                              <Circle className={`h-4 w-4 ${isActive ? textClass : 'text-muted-foreground hover:text-foreground'}`} />
+                            )}
+                          </button>
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-sm leading-snug truncate ${isActive ? '' : topic.completed ? 'text-muted-foreground line-through opacity-75' : 'font-medium'}`}>
+                              {topic.title}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-sm leading-snug truncate ${isActive ? '' : topic.completed ? 'text-muted-foreground' : 'font-medium'}`}>
-                            {topic.title}
-                          </p>
+                        <div className="flex items-center gap-1 opacity-0 group-hover/topic:opacity-100 transition-opacity">
+                          <button
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              const newTopicTitle = prompt("Enter new topic title:", topic.title);
+                              if (newTopicTitle && newTopicTitle.trim() && newTopicTitle.trim() !== topic.title) {
+                                await renameTopicMutation.mutateAsync({ topicId: topic.id, newTitle: newTopicTitle.trim() });
+                              }
+                            }}
+                            className="p-1 hover:bg-primary/10 rounded text-muted-foreground hover:text-primary transition-colors"
+                            title="Rename topic"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -642,31 +696,22 @@ export default function SubjectLayoutPage() {
           ))}
           
           {Object.keys(groupedTopics).length > 0 && (
-            <div className="flex flex-col gap-2 mt-2 mb-6">
-              <button
-                onClick={async () => {
-                  const phaseName = prompt("Enter new phase name:");
-                  if (phaseName && phaseName.trim()) {
-                    try {
-                      await createPhaseMutation.mutateAsync(phaseName.trim());
-                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                    } catch(err) {
-                      toast.error("Failed to create phase");
-                    }
+            <button
+              onClick={async () => {
+                const phaseName = prompt("Enter new phase name:");
+                if (phaseName && phaseName.trim()) {
+                  try {
+                    await createPhaseMutation.mutateAsync(phaseName.trim());
+                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                  } catch(err) {
+                    toast.error("Failed to create phase");
                   }
-                }}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add New Phase
-              </button>
-
-              <button
-                onClick={handleSyncSyllabus}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/20 transition-all shadow-sm"
-              >
-                <Sparkles className="h-3.5 w-3.5" /> Sync / Add Missing Modules
-              </button>
-            </div>
+                }
+              }}
+              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add New Phase
+            </button>
           )}
         </div>
       </div>
@@ -675,28 +720,19 @@ export default function SubjectLayoutPage() {
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
         {!editedTopic ? (
           <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4 p-6 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
               <BookOpen className="h-7 w-7" />
             </div>
             <div>
               <h3 className="text-base font-bold text-foreground">
-                {subject.topics.length === 0 ? 'No Syllabus Phases Loaded Yet' : 'Select a Topic'}
+                {subject.topics.length === 0 ? 'No Phases or Topics Yet' : 'Select a Topic'}
               </h3>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm">
                 {subject.topics.length === 0 
-                  ? 'Click below to load all 40 Modules and 168 Topics into your production database.' 
+                  ? 'Create your first phase using the left sidebar to start building your syllabus.' 
                   : 'Select a topic from the left sidebar to view notes, code snippets, and resources.'}
               </p>
             </div>
-
-            {subject.topics.length === 0 && (
-              <button
-                onClick={handleSyncSyllabus}
-                className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-all shadow-md flex items-center gap-2"
-              >
-                <Sparkles className="h-4 w-4" /> Load Complete Syllabus into Production
-              </button>
-            )}
           </div>
         ) : (
           <>

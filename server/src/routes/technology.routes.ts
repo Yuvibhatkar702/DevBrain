@@ -10,6 +10,4 @@ router.patch('/:id', controller.update);
 router.delete('/:id', controller.remove);
 router.patch('/:id/favorite', controller.toggleFavorite);
 router.patch('/:id/reorder', controller.reorder);
-router.post('/:id/seed-node-syllabus', controller.seedNodeSyllabus);
-router.post('/:id/seed-mysql-syllabus', controller.seedMysqlSyllabus);
 export default router;
