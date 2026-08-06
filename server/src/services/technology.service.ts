@@ -33,15 +33,6 @@ export class TechnologyService {
   async findById(userId: string, id: string) {
     const tech = await this.repo.findById(id);
     if (!tech || tech.user.toString() !== userId.toString()) throw new ApiError(404, 'Technology not found');
-
-    // Auto-sync missing Node.js modules (like Module 41: Interview Topics)
-    if (tech.name && (tech.name.toLowerCase().includes('node') || tech.name.toLowerCase().includes('express'))) {
-      const module41 = await Module.findOne({ technology: id, title: 'Module 41: Interview Topics' });
-      if (!module41) {
-        await this.seedNodeSyllabus(userId, id);
-      }
-    }
-
     return tech;
   }
   async create(userId: string, data: any) {
@@ -362,7 +353,9 @@ export function handle${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}(req: Request, r
       };
     }
 
+    const newTopicsToInsert: any[] = [];
     let moduleOrder = 0;
+
     for (const modItem of nodeExpressSyllabus) {
       let moduleDoc = await Module.findOne({
         user: userId,
@@ -381,18 +374,15 @@ export function handle${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}(req: Request, r
         });
       }
 
-      let topicOrder = 0;
-      for (const topicTitle of modItem.topics) {
-        const topicSlug = topicTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const existingTopic = await Topic.findOne({
-          user: userId,
-          module: moduleDoc._id,
-          title: topicTitle
-        });
+      const existingTopics = await Topic.find({ user: userId, module: moduleDoc._id }).select('title');
+      const existingTitleSet = new Set(existingTopics.map(t => t.title));
 
-        if (!existingTopic) {
+      let topicOrder = existingTopics.length;
+      for (const topicTitle of modItem.topics) {
+        if (!existingTitleSet.has(topicTitle)) {
+          const topicSlug = topicTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           const contentData = generateContent(topicTitle, modItem.module);
-          await Topic.create({
+          newTopicsToInsert.push({
             user: userId,
             module: moduleDoc._id,
             title: topicTitle,
@@ -400,13 +390,17 @@ export function handle${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}(req: Request, r
             content: contentData.notes,
             order: topicOrder++,
             isCompleted: false,
-            codeExamples: contentData.codeFiles as any,
+            codeExamples: contentData.codeFiles,
             resources: contentData.resources
           });
         }
       }
     }
 
-    return { message: 'Node.js & Express.js syllabus seeded successfully' };
+    if (newTopicsToInsert.length > 0) {
+      await Topic.insertMany(newTopicsToInsert);
+    }
+
+    return { message: `Node.js & Express.js syllabus seeded successfully (${newTopicsToInsert.length} new topics created).` };
   }
 }
