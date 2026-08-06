@@ -2,6 +2,7 @@ import { TechnologyRepository } from '../repositories/technology.repository';
 import { ApiError } from '../utils/ApiError';
 import Module from '../models/Module.js';
 import Topic from '../models/Topic.js';
+import { getCnContent } from '../data/cnContent.js';
 
 export class TechnologyService {
   private repo = new TechnologyRepository();
@@ -1177,6 +1178,17 @@ export class TechnologyService {
             </tbody>
           </table>
         `;
+      }
+
+      if (presetType === 'cn') {
+        return {
+          notes: getCnContent(cleanTitle, moduleTitle),
+          codeFiles: [{
+            name: `${safeName}.sh`,
+            content: codeSnippet
+          }],
+          resources: ['https://en.wikipedia.org/wiki/Computer_network']
+        };
       }
 
       return {
