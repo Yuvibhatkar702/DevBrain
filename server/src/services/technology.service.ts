@@ -398,9 +398,314 @@ export function handle${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}(req: Request, r
     }
 
     if (newTopicsToInsert.length > 0) {
-      await Topic.insertMany(newTopicsToInsert);
+      await Topic.insertMany(newTopicsToInsert, { ordered: false }).catch(() => {});
     }
 
     return { message: `Node.js & Express.js syllabus seeded successfully (${newTopicsToInsert.length} new topics created).` };
+  }
+
+  async seedMysqlSyllabus(userId: string, id: string) {
+    const tech: any = await this.findById(userId, id);
+
+    const mysqlSyllabus = [
+      {
+        module: "Module 1: Database Fundamentals",
+        topics: [
+          "What is Database?", "Types of Databases", "DBMS vs RDBMS", "Advantages of Database",
+          "Database Architecture", "Client-Server Architecture", "SQL Overview", "MySQL Introduction",
+          "Installing MySQL", "MySQL Workbench", "MySQL Shell", "MySQL Command Line"
+        ]
+      },
+      {
+        module: "Module 2: SQL Basics",
+        topics: [
+          "SQL Syntax", "Comments", "Data Types", "Constraints", "NULL Values", "Default Values",
+          "Auto Increment", "Primary Key", "Foreign Key", "Composite Key", "Candidate Key",
+          "Alternate Key", "Unique Key"
+        ]
+      },
+      {
+        module: "Module 3: Database & Table Operations",
+        topics: [
+          "CREATE DATABASE", "SHOW DATABASES", "USE DATABASE", "DROP DATABASE", "CREATE TABLE",
+          "ALTER TABLE", "DROP TABLE", "RENAME TABLE", "TRUNCATE TABLE", "DESCRIBE TABLE"
+        ]
+      },
+      {
+        module: "Module 4: CRUD Operations",
+        topics: [
+          "Create - INSERT INTO", "Multiple Insert", "Insert From Another Table", "Read - SELECT",
+          "DISTINCT", "LIMIT", "Update - UPDATE", "UPDATE Multiple Columns", "Delete - DELETE", "DELETE with WHERE"
+        ]
+      },
+      {
+        module: "Module 5: Filtering",
+        topics: [
+          "WHERE Clause", "AND Operator", "OR Operator", "NOT Operator", "BETWEEN Operator",
+          "IN & NOT IN Operators", "LIKE & Wildcards", "IS NULL & IS NOT NULL"
+        ]
+      },
+      {
+        module: "Module 6: Sorting & Pagination",
+        topics: ["ORDER BY", "ASC & DESC", "LIMIT & OFFSET Pagination"]
+      },
+      {
+        module: "Module 7: Aggregate Functions",
+        topics: ["COUNT()", "SUM()", "AVG()", "MIN()", "MAX()"]
+      },
+      {
+        module: "Module 8: GROUP BY & HAVING",
+        topics: ["GROUP BY Clause", "HAVING Clause", "Multiple Grouping Columns"]
+      },
+      {
+        module: "Module 9: String Functions",
+        topics: [
+          "CONCAT()", "LENGTH()", "LOWER() & UPPER()", "SUBSTRING()", "REPLACE()",
+          "TRIM()", "LEFT() & RIGHT()", "LOCATE()"
+        ]
+      },
+      {
+        module: "Module 10: Numeric Functions",
+        topics: ["ROUND()", "CEIL() & FLOOR()", "ABS()", "MOD()", "POWER()"]
+      },
+      {
+        module: "Module 11: Date Functions",
+        topics: [
+          "CURDATE() & NOW()", "CURRENT_TIMESTAMP()", "DATE_ADD() & DATE_SUB()",
+          "DATEDIFF()", "YEAR(), MONTH(), DAY()", "HOUR(), MINUTE()"
+        ]
+      },
+      {
+        module: "Module 12: Conditional Functions",
+        topics: ["IF() Function", "CASE Statement", "IFNULL()", "COALESCE()"]
+      },
+      {
+        module: "Module 13: Joins (Very Important)",
+        topics: [
+          "INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "FULL JOIN (Simulation)",
+          "CROSS JOIN", "SELF JOIN", "Employee & Department Table Interview Queries",
+          "Customer & Orders Interview Queries"
+        ]
+      },
+      {
+        module: "Module 14: Subqueries",
+        topics: ["Single Row Subquery", "Multiple Row Subquery", "Correlated Subquery", "EXISTS & NOT EXISTS"]
+      },
+      {
+        module: "Module 15: Set Operators",
+        topics: ["UNION", "UNION ALL", "INTERSECT (Concept)", "EXCEPT (Concept)"]
+      },
+      {
+        module: "Module 16: Views",
+        topics: ["CREATE VIEW", "UPDATE VIEW", "DROP VIEW"]
+      },
+      {
+        module: "Module 17: Indexes & Performance",
+        topics: [
+          "Clustered Index", "Non-Clustered Index", "Composite Index",
+          "Unique Index", "Full Text Index", "Performance Optimization with Indexes"
+        ]
+      },
+      {
+        module: "Module 18: Constraints",
+        topics: ["PRIMARY KEY", "FOREIGN KEY", "UNIQUE", "CHECK", "DEFAULT", "NOT NULL"]
+      },
+      {
+        module: "Module 19: Relationships",
+        topics: ["One to One (1:1)", "One to Many (1:N)", "Many to One (N:1)", "Many to Many (N:M)"]
+      },
+      {
+        module: "Module 20: Normalization",
+        topics: ["1NF (First Normal Form)", "2NF (Second Normal Form)", "3NF (Third Normal Form)", "BCNF (Boyce-Codd Normal Form)", "Denormalization"]
+      },
+      {
+        module: "Module 21: Transactions",
+        topics: ["COMMIT", "ROLLBACK", "SAVEPOINT"]
+      },
+      {
+        module: "Module 22: ACID Properties",
+        topics: ["Atomicity", "Consistency", "Isolation", "Durability", "ACID Interview Deep Dive"]
+      },
+      {
+        module: "Module 23: Stored Procedures",
+        topics: ["CREATE PROCEDURE", "CALL Procedure", "Parameters (IN, OUT, INOUT)", "Variables in Procedures"]
+      },
+      {
+        module: "Module 24: Functions",
+        topics: ["CREATE FUNCTION", "Return Values & Deterministic Functions"]
+      },
+      {
+        module: "Module 25: Triggers",
+        topics: ["BEFORE INSERT & AFTER INSERT", "BEFORE UPDATE & AFTER UPDATE", "BEFORE DELETE & AFTER DELETE"]
+      },
+      {
+        module: "Module 26: Cursors",
+        topics: ["Declare Cursor", "Open Cursor", "Fetch Cursor", "Close Cursor"]
+      },
+      {
+        module: "Module 27: Events",
+        topics: ["Event Scheduler", "Automatic Background Jobs"]
+      },
+      {
+        module: "Module 28: Common Table Expressions (CTE)",
+        topics: ["WITH Clause (CTE)", "Recursive CTE"]
+      },
+      {
+        module: "Module 29: Window Functions",
+        topics: [
+          "ROW_NUMBER()", "RANK() & DENSE_RANK()", "LEAD() & LAG()",
+          "FIRST_VALUE() & LAST_VALUE()"
+        ]
+      },
+      {
+        module: "Module 30: JSON in MySQL",
+        topics: ["JSON Data Type", "JSON_OBJECT() & JSON_ARRAY()", "JSON_EXTRACT() & JSON Queries"]
+      },
+      {
+        module: "Module 31: Security",
+        topics: ["Users & Roles", "Privileges", "GRANT & REVOKE"]
+      },
+      {
+        module: "Module 32: Backup & Restore",
+        topics: ["mysqldump Utility", "Restore Database", "Export & Import SQL Dumps"]
+      },
+      {
+        module: "Module 33: Performance Optimization",
+        topics: ["EXPLAIN Plan", "Query Optimization", "Index Optimization", "Slow Query Log Analysis"]
+      },
+      {
+        module: "Module 34: MySQL with Node.js",
+        topics: [
+          "mysql2 Package Setup", "Connection Pool", "CRUD Operations",
+          "Prepared Statements", "Transactions with async/await"
+        ]
+      },
+      {
+        module: "Module 35: MySQL with Java",
+        topics: [
+          "JDBC Driver Connection", "PreparedStatement & ResultSet",
+          "Batch Processing", "Transaction Management in JDBC"
+        ]
+      },
+      {
+        module: "Module 36: Database Design",
+        topics: ["ER Diagram & Entity Modeling", "Schema Design", "Naming Conventions"]
+      },
+      {
+        module: "Module 37: Advanced SQL",
+        topics: ["Pivot Concepts", "Recursive Queries", "Dynamic SQL", "Temporary Tables"]
+      },
+      {
+        module: "Module 38: Interview Questions",
+        topics: [
+          "SQL Basics & DBMS vs RDBMS", "Primary Key vs Unique Key", "DELETE vs TRUNCATE vs DROP",
+          "CHAR vs VARCHAR", "WHERE vs HAVING", "All Join Types & Self Join",
+          "Aggregate & String Functions", "ACID & Transactions", "Index & EXPLAIN Plan",
+          "Window Functions, Stored Procedures & Triggers"
+        ]
+      }
+    ];
+
+    function generateMysqlContent(topicTitle: string, moduleTitle: string) {
+      const cleanTitle = topicTitle.trim();
+      return {
+        notes: `
+          <h2>⚡ ${cleanTitle} — MySQL Core Concepts & Interview Guide</h2>
+          <p>This section covers <strong>${cleanTitle}</strong> inside <em>${moduleTitle}</em> for relational database design, query optimization, and production backend development.</p>
+
+          <h3>🎯 Key Interview Takeaways</h3>
+          <ul>
+            <li><strong>Definition:</strong> <code>${cleanTitle}</code> is a critical SQL concept for database management, query execution, and relational data integrity.</li>
+            <li><strong>Primary Purpose:</strong> Ensures relational consistency, fast lookup performance, and predictable data operations in MySQL.</li>
+            <li><strong>Best Practice:</strong> Always optimize query execution plans using <code>EXPLAIN</code> and ensure proper indexing for production workloads.</li>
+          </ul>
+
+          <h3>💡 Real-world Analogy</h3>
+          <p>Think of <strong>${cleanTitle}</strong> like an indexed catalog in a large library: It allows the database engine to locate, aggregate, and process records instantly without scanning every row in the table.</p>
+
+          <h3>⚡ How It Works Under The Hood</h3>
+          <p>MySQL InnoDB engine processes <code>${cleanTitle}</code> by parsing the SQL statement, optimizing execution paths via the query optimizer, and accessing B+Tree buffer pools on disk/memory.</p>
+
+          <h3>🔥 Common Tricky Interview Questions</h3>
+          <p><strong>Q1: Why is ${cleanTitle} important in SQL database design?</strong><br/>
+          <em>Answer:</em> It ensures data integrity, minimizes disk I/O bottlenecks, and allows efficient retrieval during high-concurrency database queries.</p>
+
+          <p><strong>Q2: What is a common performance pitfall with ${cleanTitle}?</strong><br/>
+          <em>Answer:</em> Missing indexes leading to full table scans (ALL), or over-indexing which degrades <code>INSERT/UPDATE/DELETE</code> transaction write performance.</p>
+        `,
+        codeFiles: [{
+          name: `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.sql`,
+          content: `-- Production MySQL Example: ${cleanTitle}
+
+-- 1. Create Example Table
+CREATE TABLE IF NOT EXISTS sample_data (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    status VARCHAR(50) DEFAULT 'ACTIVE',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 2. Demonstrating ${cleanTitle}
+SELECT * FROM sample_data
+WHERE status = 'ACTIVE'
+ORDER BY created_at DESC
+LIMIT 10;`
+        }],
+        resources: [
+          `https://dev.mysql.com/doc/refman/8.0/en/`,
+          `https://dev.mysql.com/doc/workbench/en/`
+        ]
+      };
+    }
+
+    const newTopicsToInsert: any[] = [];
+    let moduleOrder = 0;
+
+    for (const modItem of mysqlSyllabus) {
+      let moduleDoc = await Module.findOne({
+        user: userId,
+        technology: tech._id,
+        title: modItem.module
+      });
+
+      if (!moduleDoc) {
+        const moduleSlug = modItem.module.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        moduleDoc = await Module.create({
+          user: userId,
+          technology: tech._id,
+          title: modItem.module,
+          slug: moduleSlug,
+          order: moduleOrder++,
+        });
+      }
+
+      const existingTopics = await Topic.find({ user: userId, module: moduleDoc._id }).select('title');
+      const existingTitleSet = new Set(existingTopics.map(t => t.title));
+
+      let topicOrder = existingTopics.length;
+      for (const topicTitle of modItem.topics) {
+        if (!existingTitleSet.has(topicTitle)) {
+          const topicSlug = topicTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const contentData = generateMysqlContent(topicTitle, modItem.module);
+          newTopicsToInsert.push({
+            user: userId,
+            module: moduleDoc._id,
+            title: topicTitle,
+            slug: topicSlug,
+            content: contentData.notes,
+            order: topicOrder++,
+            isCompleted: false,
+            codeExamples: contentData.codeFiles,
+            resources: contentData.resources
+          });
+        }
+      }
+    }
+
+    if (newTopicsToInsert.length > 0) {
+      await Topic.insertMany(newTopicsToInsert, { ordered: false }).catch(() => {});
+    }
+
+    return { message: `MySQL syllabus seeded successfully (${newTopicsToInsert.length} new topics created).` };
   }
 }

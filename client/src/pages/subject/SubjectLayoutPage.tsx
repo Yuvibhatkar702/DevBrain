@@ -185,6 +185,28 @@ export default function SubjectLayoutPage() {
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
 
+  const handleSyncSyllabus = async () => {
+    const name = subject?.name?.toLowerCase() || '';
+    let endpoint = `/technologies/${subjectId}/seed-node-syllabus`;
+    let label = 'Node.js & Express.js (41 Modules)';
+
+    if (name.includes('sql') || name.includes('mysql') || name.includes('database')) {
+      endpoint = `/technologies/${subjectId}/seed-mysql-syllabus`;
+      label = 'MySQL (38 Modules)';
+    }
+
+    try {
+      const toastId = toast.loading(`Importing ${label} Syllabus into Production...`);
+      await api.post(endpoint);
+      toast.dismiss(toastId);
+      toast.success(`${label} imported successfully! 🚀`);
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to sync syllabus');
+    }
+  };
+
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     handleResize();
@@ -639,18 +661,7 @@ export default function SubjectLayoutPage() {
               </button>
 
               <button
-                onClick={async () => {
-                  try {
-                    const toastId = toast.loading('Syncing syllabus and adding missing modules...');
-                    await api.post(`/technologies/${subjectId}/seed-node-syllabus`);
-                    toast.dismiss(toastId);
-                    toast.success('Syllabus synced! Module 41 & missing topics added 🚀');
-                    queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
-                    queryClient.invalidateQueries({ queryKey: ['technologies'] });
-                  } catch (err: any) {
-                    toast.error(err.message || 'Failed to sync syllabus');
-                  }
-                }}
+                onClick={handleSyncSyllabus}
                 className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/20 transition-all shadow-sm"
               >
                 <Sparkles className="h-3.5 w-3.5" /> Sync / Add Missing Modules
@@ -680,21 +691,10 @@ export default function SubjectLayoutPage() {
 
             {subject.topics.length === 0 && (
               <button
-                onClick={async () => {
-                  try {
-                    const toastId = toast.loading('Seeding 40-Module Node.js & Express.js Syllabus...');
-                    await api.post(`/technologies/${subjectId}/seed-node-syllabus`);
-                    toast.dismiss(toastId);
-                    toast.success('40-Module Node.js Syllabus imported successfully! 🚀');
-                    queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
-                    queryClient.invalidateQueries({ queryKey: ['technologies'] });
-                  } catch (err: any) {
-                    toast.error(err.message || 'Failed to seed syllabus');
-                  }
-                }}
+                onClick={handleSyncSyllabus}
                 className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-all shadow-md flex items-center gap-2"
               >
-                <Sparkles className="h-4 w-4" /> Load 40-Module Node.js & Express.js Syllabus (168 Topics)
+                <Sparkles className="h-4 w-4" /> Load Complete Syllabus into Production
               </button>
             )}
           </div>
