@@ -35,6 +35,36 @@ export class TechnologyService {
     if (!tech || tech.user.toString() !== userId.toString()) throw new ApiError(404, 'Technology not found');
     return tech;
   }
+
+  async getFullSubjectData(userId: string, id: string) {
+    const tech: any = await this.findById(userId, id);
+    const modules = await Module.find({ technology: id, user: userId }).sort({ order: 1 }).lean();
+    const moduleIds = modules.map((m: any) => m._id);
+    const topics = await Topic.find({ module: { $in: moduleIds }, user: userId }).sort({ order: 1 }).lean();
+
+    const moduleMap = new Map();
+    modules.forEach((m: any) => moduleMap.set(m._id.toString(), m.title));
+
+    const mappedTopics = topics.map((t: any) => ({
+      id: t._id,
+      phase: moduleMap.get(t.module.toString()) || 'General Topics',
+      moduleId: t.module,
+      title: t.title,
+      completed: t.isCompleted,
+      notes: t.content,
+      codeFiles: t.codeExamples,
+      references: t.resources
+    }));
+
+    return {
+      id: tech._id,
+      name: tech.name,
+      color: tech.color || 'bg-indigo-600',
+      iconType: tech.icon || 'folder',
+      phases: modules.map((m: any) => ({ id: m._id, name: m.title })),
+      topics: mappedTopics
+    };
+  }
   async create(userId: string, data: any) {
     // Generate slug
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');

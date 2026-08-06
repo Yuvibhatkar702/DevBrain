@@ -5,6 +5,7 @@ const router = Router();
 router.use(authenticate);
 router.get('/', controller.findAll);
 router.get('/:id', controller.findById);
+router.get('/:id/full', controller.findFullById);
 router.post('/', controller.create);
 router.patch('/:id', controller.update);
 router.delete('/:id', controller.remove);

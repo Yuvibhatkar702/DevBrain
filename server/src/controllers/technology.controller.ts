@@ -18,6 +18,13 @@ export const findById = async (req: Request, res: Response, next: NextFunction) 
   } catch (error) { next(error); }
 };
 
+export const findFullById = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await service.getFullSubjectData(req.user!._id, req.params.id);
+    res.json(ApiResponse.success(data, 'Success'));
+  } catch (error) { next(error); }
+};
+
 export const create = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = await service.create(req.user!._id, req.body);

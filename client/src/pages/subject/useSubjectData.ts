@@ -40,39 +40,11 @@ export function useSubjectData(subjectId: string | undefined) {
     queryKey: ['subject-full', subjectId],
     queryFn: async () => {
       if (!subjectId) throw new Error('No subject ID');
-      
-      const techRes = await api.get(`/technologies/${subjectId}`);
-      const tech = techRes.data;
-      
-      const modulesRes = await api.get(`/modules/technology/${subjectId}`);
-      const modules = modulesRes.data;
-      
-      const topicsPromises = modules.map((m: any) => api.get(`/topics/module/${m._id}`));
-      const topicsRes = await Promise.all(topicsPromises);
-      
-      const topics = topicsRes.flatMap(res => res.data);
-      
-      const mappedTopics: TopicData[] = topics.map((t: any) => ({
-        id: t._id,
-        phase: modules.find((m: any) => m._id === t.module)?.title || 'General Topics',
-        moduleId: t.module,
-        title: t.title,
-        completed: t.isCompleted,
-        notes: t.content,
-        codeFiles: t.codeExamples,
-        references: t.resources
-      }));
-      
-      return {
-        id: tech._id,
-        name: tech.name,
-        color: tech.color || 'bg-indigo-600',
-        iconType: tech.icon || 'folder',
-        phases: modules.map((m: any) => ({ id: m._id, name: m.title })),
-        topics: mappedTopics
-      };
+      const res = await api.get(`/technologies/${subjectId}/full`);
+      return res.data;
     },
-    enabled: !!subjectId
+    enabled: !!subjectId,
+    staleTime: 1000 * 60 * 5,
   });
 
   const updateTopicMutation = useMutation({
