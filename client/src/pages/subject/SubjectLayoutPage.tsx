@@ -1092,6 +1092,60 @@ export default function SubjectLayoutPage() {
             </div>
 
             <div className="space-y-3">
+              {/* Core Java */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('java');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-4 rounded-xl border border-border hover:border-orange-500/50 bg-background hover:bg-orange-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-orange-500/10 text-orange-500 group-hover:scale-110 transition-transform">
+                    <Code2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      ☕ Core Java Syllabus
+                      <span className="text-[10px] bg-orange-500/10 text-orange-400 px-2 py-0.5 rounded-full font-mono">38 Modules / 158 Topics</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      OOPs, Multithreading, Collections Framework, Streams, JDBC & Design Patterns.
+                    </p>
+                  </div>
+                </div>
+              </button>
+
+              {/* JavaScript */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('javascript');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-4 rounded-xl border border-border hover:border-yellow-500/50 bg-background hover:bg-yellow-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-yellow-500/10 text-yellow-500 group-hover:scale-110 transition-transform">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      🟨 JavaScript Core & ES6+ Syllabus
+                      <span className="text-[10px] bg-yellow-500/10 text-yellow-400 px-2 py-0.5 rounded-full font-mono">35 Modules / 117 Topics</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      ES6+, Closures, DOM, Async/Await, Promises, Event Loop & OOP.
+                    </p>
+                  </div>
+                </div>
+              </button>
+
               {/* MongoDB */}
               <button
                 disabled={seedPresetSyllabusMutation.isPending}

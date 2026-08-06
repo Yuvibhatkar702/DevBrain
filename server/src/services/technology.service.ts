@@ -76,7 +76,417 @@ export class TechnologyService {
     let syllabusData: { module: string; topics: string[] }[] = [];
     let languageExt = 'js';
 
-    if (presetType === 'mongodb') {
+    if (presetType === 'java') {
+      languageExt = 'java';
+      syllabusData = [
+        {
+          module: "Module 1: Introduction to Java",
+          topics: [
+            "History of Java", "Features of Java", "Java Editions (SE, EE, ME)", "JVM, JDK & JRE Architecture",
+            "Bytecode & Compilation Process", "Java Program Structure & First Program", "Java Naming Conventions"
+          ]
+        },
+        {
+          module: "Module 2: Variables & Data Types",
+          topics: [
+            "Variables & Scope", "Primitive Data Types", "Non-Primitive Data Types", "Literals & Constants (final)",
+            "Type Casting (Widening & Narrowing)", "Wrapper Classes & Autoboxing"
+          ]
+        },
+        {
+          module: "Module 3: Operators",
+          topics: [
+            "Arithmetic Operators", "Assignment Operators", "Relational Operators", "Logical Operators",
+            "Unary & Bitwise Operators", "Shift Operators", "Ternary Operator", "instanceof Operator"
+          ]
+        },
+        {
+          module: "Module 4: Input & Output",
+          topics: ["Scanner Class", "BufferedReader", "Console Class", "Command Line Arguments", "Printing Output & Formatting (printf)"]
+        },
+        {
+          module: "Module 5: Control Statements",
+          topics: [
+            "Decision Making (if, if-else, else-if, switch & switch expressions)",
+            "Loops (for, while, do-while, enhanced for loop)",
+            "Jump Statements (break, continue, return)"
+          ]
+        },
+        {
+          module: "Module 6: Arrays",
+          topics: [
+            "Single Dimensional Array", "Multi-Dimensional Array", "Jagged Arrays",
+            "Arrays Class Utility Methods (Sorting, Searching, Copying)"
+          ]
+        },
+        {
+          module: "Module 7: Methods",
+          topics: [
+            "Method Declaration & Calling", "Return Types & Parameters", "Pass by Value Concept",
+            "Method Overloading", "Variable Arguments (varargs)", "Recursive Methods"
+          ]
+        },
+        {
+          module: "Module 8: Object-Oriented Programming (Very Important)",
+          topics: [
+            "Class & Object Fundamentals", "Constructors & Types", "Constructor Chaining",
+            "this Keyword (this(), this.var, this.method())", "static Keyword (Variable, Method, Block, Class)",
+            "final Keyword (Variable, Method, Class)"
+          ]
+        },
+        {
+          module: "Module 9: Inheritance",
+          topics: [
+            "Single Inheritance", "Multilevel Inheritance", "Hierarchical Inheritance",
+            "Multiple & Hybrid Inheritance (via Interfaces)", "super Keyword"
+          ]
+        },
+        {
+          module: "Module 10: Polymorphism",
+          topics: ["Method Overloading (Compile-time)", "Method Overriding (Runtime)", "Dynamic Method Dispatch", "Runtime Polymorphism"]
+        },
+        {
+          module: "Module 11: Abstraction",
+          topics: [
+            "Abstract Class & Abstract Methods", "Interface Fundamentals", "Multiple Interfaces",
+            "Default Methods in Interfaces", "Static Interface Methods"
+          ]
+        },
+        {
+          module: "Module 12: Encapsulation",
+          topics: ["Private Members & Data Hiding", "Getter & Setter Methods", "Encapsulation Best Practices"]
+        },
+        {
+          module: "Module 13: Packages",
+          topics: ["User Defined Package", "Built-in Package Overview", "Import Statements & Access Rules"]
+        },
+        {
+          module: "Module 14: Access Modifiers",
+          topics: ["public", "private", "protected", "default"]
+        },
+        {
+          module: "Module 15: String Handling",
+          topics: [
+            "String Immutability & String Pool", "StringBuilder vs StringBuffer",
+            "String Methods", "String Comparison & Memory Allocation"
+          ]
+        },
+        {
+          module: "Module 16: Exception Handling",
+          topics: [
+            "try, catch, finally Blocks", "throw & throws Keywords", "Checked vs Unchecked Exceptions",
+            "Custom Exception Creation", "Multiple Catch & Nested Try"
+          ]
+        },
+        {
+          module: "Module 17: Multithreading",
+          topics: [
+            "Thread Class & Runnable Interface", "Thread Life Cycle", "Synchronization & Locking",
+            "Inter-thread Communication (wait, notify, notifyAll)", "Deadlock Detection", "Thread Pool & Executor Framework"
+          ]
+        },
+        {
+          module: "Module 18: Collections Framework (Most Important)",
+          topics: [
+            "List Interface (ArrayList, LinkedList, Vector, Stack)",
+            "Queue Interface (PriorityQueue, ArrayDeque)",
+            "Set Interface (HashSet, LinkedHashSet, TreeSet)",
+            "Map Interface (HashMap, LinkedHashMap, TreeMap, Hashtable)",
+            "Iterator & ListIterator & forEach()",
+            "Comparable vs Comparator Interfaces"
+          ]
+        },
+        {
+          module: "Module 19: Generics",
+          topics: ["Generic Class & Methods", "Wildcards (?)", "Bounded Types (Extends & Super)"]
+        },
+        {
+          module: "Module 20: Java 8 Features (Interview Favorite)",
+          topics: [
+            "Lambda Expressions Syntax", "Functional Interfaces (@FunctionalInterface)",
+            "Method References (::)", "Optional Class Handling",
+            "Predicate, Function, Consumer & Supplier Interfaces"
+          ]
+        },
+        {
+          module: "Module 21: Stream API",
+          topics: [
+            "filter() & map()", "sorted() & collect()", "reduce(), limit() & skip()",
+            "distinct() & flatMap()", "forEach() Terminal Operations"
+          ]
+        },
+        {
+          module: "Module 22: Date & Time API (java.time)",
+          topics: ["LocalDate, LocalTime & LocalDateTime", "Duration & Period", "DateTimeFormatter"]
+        },
+        {
+          module: "Module 23: File Handling & Serialization",
+          topics: [
+            "File Class Operations", "FileReader & FileWriter", "BufferedReader & BufferedWriter",
+            "PrintWriter", "Serialization & Deserialization (Serializable interface)"
+          ]
+        },
+        {
+          module: "Module 24: Java I/O Streams",
+          topics: ["InputStream & OutputStream", "Byte Streams vs Character Streams"]
+        },
+        {
+          module: "Module 25: JDBC (Java Database Connectivity)",
+          topics: [
+            "JDBC Architecture & Drivers", "DriverManager & Connection Setup",
+            "Statement vs PreparedStatement vs CallableStatement", "ResultSet Operations",
+            "Transactions & Batch Processing in JDBC"
+          ]
+        },
+        {
+          module: "Module 26: Annotations",
+          topics: ["Built-in Annotations (@Override, @Deprecated)", "Custom Annotation Creation"]
+        },
+        {
+          module: "Module 27: Enums",
+          topics: ["Enum Basics & Constants", "Enum Methods & Fields"]
+        },
+        {
+          module: "Module 28: Reflection API",
+          topics: ["Class Object Inspection", "Invoking Methods & Inspecting Fields via Reflection"]
+        },
+        {
+          module: "Module 29: Garbage Collection & Memory",
+          topics: ["Heap vs Stack Memory", "GC Collector Types", "finalize() & Memory Management"]
+        },
+        {
+          module: "Module 30: Java Memory Model",
+          topics: ["Heap Memory Breakdown", "Stack Memory Allocation", "Metaspace & Class Loader"]
+        },
+        {
+          module: "Module 31: Design Principles",
+          topics: ["SOLID Principles Overview", "DRY, KISS & YAGNI Principles"]
+        },
+        {
+          module: "Module 32: Design Patterns (Important)",
+          topics: [
+            "Creational Patterns (Singleton, Factory, Builder)",
+            "Structural Patterns (Adapter, Decorator)",
+            "Behavioral Patterns (Observer, Strategy)"
+          ]
+        },
+        {
+          module: "Module 33: Modern Java Features (Java 11+ to 17)",
+          topics: ["var Keyword for Local Variables", "HTTP Client API", "Records (Java 16+)", "Sealed Classes (Java 17)"]
+        },
+        {
+          module: "Module 34: Unit Testing with JUnit 5",
+          topics: ["JUnit 5 Annotations & Assertions", "Writing Unit Test Cases", "Mockito Mocking Basics"]
+        },
+        {
+          module: "Module 35: Interview Coding Topics",
+          topics: [
+            "Arrays & Strings Interview Problems", "Linked List, Stack & Queue Coding",
+            "HashMap & Trees Problems", "Binary Search & Sorting Algorithms"
+          ]
+        },
+        {
+          module: "Module 36: Mini Projects",
+          topics: ["Student Management System", "Banking System", "Library Management System", "ATM Simulation"]
+        },
+        {
+          module: "Module 37: Advanced Projects",
+          topics: ["Hospital Management System", "E-Commerce Backend", "Document Verification & Chat Application"]
+        },
+        {
+          module: "Module 38: Core Java Interview Questions",
+          topics: [
+            "Basics: JVM vs JDK vs JRE & Platform Independence",
+            "OOP: Class vs Object, Constructor, Polymorphism & Abstraction",
+            "Collections: ArrayList vs LinkedList, HashMap vs Hashtable, Comparable vs Comparator",
+            "Multithreading: Thread vs Runnable, Synchronization & Deadlock",
+            "Java 8: Lambda, Stream API & Functional Interfaces Questions"
+          ]
+        }
+      ];
+    } else if (presetType === 'javascript' || presetType === 'js') {
+      languageExt = 'js';
+      syllabusData = [
+        {
+          module: "Module 1: Introduction to JavaScript",
+          topics: [
+            "What is JavaScript?", "History & ECMAScript (ES5, ES6+)", "JavaScript Engine (V8)",
+            "How JavaScript Works Under The Hood", "Client-side vs Server-side JS", "Browser vs Node.js Environment"
+          ]
+        },
+        {
+          module: "Module 2: Setting Up JavaScript",
+          topics: ["Browser Console & VS Code Setup", "Internal vs External JS", "Strict Mode ('use strict')"]
+        },
+        {
+          module: "Module 3: Variables & Data Types",
+          topics: [
+            "var vs let vs const", "Primitive Data Types (Number, String, Boolean, Undefined, Null, Symbol, BigInt)",
+            "Reference Data Types (Object, Array, Function)"
+          ]
+        },
+        {
+          module: "Module 4: Operators & Expressions",
+          topics: [
+            "Arithmetic & Assignment Operators", "Comparison & Logical Operators",
+            "Nullish Coalescing (??) & Optional Chaining (?.)", "Spread (...) & Rest (...) Operators"
+          ]
+        },
+        {
+          module: "Module 5: Type Conversion",
+          topics: ["Implicit Type Conversion (Coercion)", "Explicit Conversion (Number(), String(), Boolean(), parseInt())"]
+        },
+        {
+          module: "Module 6: Control Flow",
+          topics: ["if, else if, else Conditions", "switch Statements", "Nested Conditional Logic"]
+        },
+        {
+          module: "Module 7: Loops & Iteration",
+          topics: ["for, while, do...while Loops", "for...of vs for...in Loops", "break & continue Statements"]
+        },
+        {
+          module: "Module 8: Functions",
+          topics: [
+            "Function Declaration vs Expression", "Arrow Functions", "Anonymous & Callback Functions",
+            "Higher Order Functions", "IIFE (Immediately Invoked Function Expression)", "Pure & Recursive Functions"
+          ]
+        },
+        {
+          module: "Module 9: Scope & Hoisting",
+          topics: [
+            "Global, Function & Block Scope", "Lexical Scope Rules",
+            "Variable & Function Hoisting", "Temporal Dead Zone (TDZ)"
+          ]
+        },
+        {
+          module: "Module 10: Closures (Very Important)",
+          topics: ["Closure Concept & Lexical Environment", "Real-world Closure Examples & Data Privacy", "Tricky Closure Interview Questions"]
+        },
+        {
+          module: "Module 11: Objects",
+          topics: [
+            "Object Creation & Methods", "Nested Objects & Property Access",
+            "Object.keys(), Object.values(), Object.entries()", "Object.freeze() vs Object.seal()", "Object Destructuring"
+          ]
+        },
+        {
+          module: "Module 12: Arrays & Array Methods",
+          topics: [
+            "push(), pop(), shift(), unshift()", "splice() vs slice()", "map(), filter(), reduce()",
+            "find(), findIndex(), every(), some()", "sort(), reverse(), flat(), flatMap()"
+          ]
+        },
+        {
+          module: "Module 13: Strings & String Methods",
+          topics: ["Template Literals", "trim(), split(), replace()", "substring() vs slice()", "includes(), startsWith(), endsWith()"]
+        },
+        {
+          module: "Module 14: Date & Math",
+          topics: ["Date Object & Methods", "Math Object & Random Number Generation"]
+        },
+        {
+          module: "Module 15: DOM Manipulation (Very Important)",
+          topics: [
+            "DOM Tree & Selecting Elements (getElementById, querySelector)",
+            "Creating, Removing & Updating Elements", "classList, Styles & Attributes"
+          ]
+        },
+        {
+          module: "Module 16: Events & Event Handling",
+          topics: [
+            "Click, Keyboard & Mouse Events", "Event Listeners",
+            "Event Bubbling & Event Capturing", "Event Delegation Pattern", "preventDefault() & stopPropagation()"
+          ]
+        },
+        {
+          module: "Module 17: Browser Web APIs",
+          topics: ["Local Storage vs Session Storage", "Cookies & Navigator API", "Geolocation & Clipboard API"]
+        },
+        {
+          module: "Module 18: Asynchronous JavaScript",
+          topics: ["Synchronous vs Asynchronous Execution", "Callback Functions in Async Code", "Callback Hell & Pitfalls"]
+        },
+        {
+          module: "Module 19: Promises",
+          topics: [
+            "Promise States & Chaining", "then(), catch(), finally()",
+            "Promise.all(), Promise.race(), Promise.any(), Promise.allSettled()"
+          ]
+        },
+        {
+          module: "Module 20: Async / Await",
+          topics: ["async & await Syntax", "try...catch Error Handling in Async Code"]
+        },
+        {
+          module: "Module 21: Fetch API & HTTP",
+          topics: ["GET, POST, PUT, DELETE Requests", "Request Headers & JSON Payload", "API Response & Error Handling"]
+        },
+        {
+          module: "Module 22: JSON Operations",
+          topics: ["JSON.parse() & JSON.stringify()", "Deep Copying with JSON"]
+        },
+        {
+          module: "Module 23: Error Handling",
+          topics: ["try, catch, finally Blocks", "throw Statement & Custom Error Classes"]
+        },
+        {
+          module: "Module 24: Object-Oriented JS",
+          topics: ["ES6 Classes & Constructors", "Inheritance (extends & super)", "Encapsulation & Polymorphism"]
+        },
+        {
+          module: "Module 25: Prototypes & Prototype Chain",
+          topics: ["Prototype Concept", "Prototype Chain Lookup", "__proto__ vs prototype property"]
+        },
+        {
+          module: "Module 26: ES Modules",
+          topics: ["import & export Syntax", "Default Export vs Named Export"]
+        },
+        {
+          module: "Module 27: Modern ES6+ Features",
+          topics: ["let & const", "Arrow Functions", "Destructuring, Spread & Rest", "Optional Chaining & Nullish Coalescing"]
+        },
+        {
+          module: "Module 28: Advanced JavaScript Under The Hood",
+          topics: [
+            "Execution Context & Call Stack", "Event Loop, Microtask Queue & Callback Queue",
+            "Memory Management & Garbage Collection"
+          ]
+        },
+        {
+          module: "Module 29: Functional Programming",
+          topics: ["Pure Functions & Immutability", "Currying & Function Composition", "Higher Order Functions"]
+        },
+        {
+          module: "Module 30: JavaScript Design Patterns",
+          topics: ["Module Pattern", "Singleton Pattern", "Factory Pattern", "Observer Pattern"]
+        },
+        {
+          module: "Module 31: JavaScript Interview Topics",
+          topics: [
+            "Core: var vs let vs const, == vs ===, Hoisting, TDZ & Closures",
+            "Async: Event Loop, Call Stack, Microtasks & Promises",
+            "Objects: Deep Copy vs Shallow Copy, Property Descriptors & Destructuring",
+            "Browser: DOM Manipulation, Event Delegation & Web Storage"
+          ]
+        },
+        {
+          module: "Module 32: Mini Projects",
+          topics: ["Calculator & To-Do App", "Counter, Stopwatch & Digital Clock", "Weather App & Quiz App"]
+        },
+        {
+          module: "Module 33: Advanced Projects",
+          topics: ["Expense Tracker & E-Commerce Cart", "Movie Search & Kanban Board", "AI Chat Application & Spotify Clone"]
+        },
+        {
+          module: "Module 34: JavaScript with React",
+          topics: ["JSX & Component Architecture", "Props, State & React Hooks", "API Fetching & Context API"]
+        },
+        {
+          module: "Module 35: JavaScript with Node.js",
+          topics: ["CommonJS vs ES Modules in Node", "Built-in Modules (fs, http, path)", "Express Server & REST APIs"]
+        }
+      ];
+    } else if (presetType === 'mongodb') {
       languageExt = 'js';
       syllabusData = [
         {
