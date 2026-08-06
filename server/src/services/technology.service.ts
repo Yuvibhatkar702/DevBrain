@@ -33,6 +33,15 @@ export class TechnologyService {
   async findById(userId: string, id: string) {
     const tech = await this.repo.findById(id);
     if (!tech || tech.user.toString() !== userId.toString()) throw new ApiError(404, 'Technology not found');
+
+    // Auto-sync missing Node.js modules (like Module 41: Interview Topics)
+    if (tech.name && (tech.name.toLowerCase().includes('node') || tech.name.toLowerCase().includes('express'))) {
+      const module41 = await Module.findOne({ technology: id, title: 'Module 41: Interview Topics' });
+      if (!module41) {
+        await this.seedNodeSyllabus(userId, id);
+      }
+    }
+
     return tech;
   }
   async create(userId: string, data: any) {

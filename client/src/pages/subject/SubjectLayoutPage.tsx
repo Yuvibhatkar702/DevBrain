@@ -620,22 +620,42 @@ export default function SubjectLayoutPage() {
           ))}
           
           {Object.keys(groupedTopics).length > 0 && (
-            <button
-              onClick={async () => {
-                const phaseName = prompt("Enter new phase name:");
-                if (phaseName && phaseName.trim()) {
-                  try {
-                    await createPhaseMutation.mutateAsync(phaseName.trim());
-                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                  } catch(err) {
-                    toast.error("Failed to create phase");
+            <div className="flex flex-col gap-2 mt-2 mb-6">
+              <button
+                onClick={async () => {
+                  const phaseName = prompt("Enter new phase name:");
+                  if (phaseName && phaseName.trim()) {
+                    try {
+                      await createPhaseMutation.mutateAsync(phaseName.trim());
+                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                    } catch(err) {
+                      toast.error("Failed to create phase");
+                    }
                   }
-                }
-              }}
-              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add New Phase
-            </button>
+                }}
+                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add New Phase
+              </button>
+
+              <button
+                onClick={async () => {
+                  try {
+                    const toastId = toast.loading('Syncing syllabus and adding missing modules...');
+                    await api.post(`/technologies/${subjectId}/seed-node-syllabus`);
+                    toast.dismiss(toastId);
+                    toast.success('Syllabus synced! Module 41 & missing topics added 🚀');
+                    queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+                    queryClient.invalidateQueries({ queryKey: ['technologies'] });
+                  } catch (err: any) {
+                    toast.error(err.message || 'Failed to sync syllabus');
+                  }
+                }}
+                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-500 hover:bg-emerald-500/20 transition-all shadow-sm"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Sync / Add Missing Modules
+              </button>
+            </div>
           )}
         </div>
       </div>
