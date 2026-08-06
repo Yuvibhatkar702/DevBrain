@@ -284,6 +284,16 @@ export class TechnologyService {
           "Advanced Rate Limiting & Security", "Cursor & Offset Pagination", "Sorting, Filtering & Search API",
           "MongoDB Transactions (ACID)", "Aggregation Pipelines & Bulk Inserts"
         ]
+      },
+      {
+        module: "Module 41: Interview Topics",
+        topics: [
+          "Node.js Architecture", "Event Loop", "Thread Pool", "Buffer", "Streams", "Cluster",
+          "Worker Threads", "CommonJS vs ES Modules", "Middleware", "JWT", "Cookies vs Sessions",
+          "Authentication vs Authorization", "REST API Design", "CORS", "Rate Limiting",
+          "MVC Architecture", "Error Handling", "MongoDB Indexing", "Aggregation Pipeline",
+          "Mongoose Populate", "Transactions", "File Upload", "WebSockets", "Redis", "PM2", "Docker"
+        ]
       }
     ];
 
