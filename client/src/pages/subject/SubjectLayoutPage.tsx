@@ -1173,6 +1173,33 @@ export default function SubjectLayoutPage() {
                 </div>
               </button>
 
+              {/* Python */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('python');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-amber-500/50 bg-background hover:bg-amber-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 group-hover:scale-110 transition-transform">
+                    <Code2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      🐍 Python Masterclass
+                      <span className="text-[10px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-full font-mono">46 Modules</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Data Types, OOP, Decorators, Multithreading, FastAPI, Django, NumPy, Pandas & ML. Includes Comparison Tables!
+                    </p>
+                  </div>
+                </div>
+              </button>
+
               {/* OOP */}
               <button
                 disabled={seedPresetSyllabusMutation.isPending}

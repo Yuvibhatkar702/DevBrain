@@ -818,6 +818,233 @@ export class TechnologyService {
           ]
         }
       ];
+    } else if (presetType === 'python') {
+      languageExt = 'py';
+      syllabusData = [
+        {
+          module: "Module 1: Introduction to Python",
+          topics: [
+            "What is Python?", "History of Python", "Features of Python", "Applications of Python",
+            "Installing Python", "Python IDEs (VS Code, PyCharm, Jupyter)", "Running Python Programs",
+            "Python Interpreter & GIL", "pip Package Manager", "Virtual Environment (venv)"
+          ]
+        },
+        {
+          module: "Module 2: Python Basics",
+          topics: [
+            "Syntax & Structure", "Comments & Docstrings", "Variables & Dynamic Typing",
+            "Keywords & Identifiers", "Input & Output Functions", "Type Casting", "Multiple Assignment & Swapping"
+          ]
+        },
+        {
+          module: "Module 3: Data Types Overview",
+          topics: [
+            "Numeric Data Types (int, float, complex)", "Boolean Data Type (bool)", "String Data Type (str)",
+            "Sequence Types (list, tuple, range)", "Set Types (set, frozenset)", "Mapping Type (dict)",
+            "Binary Types (bytes, bytearray)", "NoneType"
+          ]
+        },
+        {
+          module: "Module 4: Operators",
+          topics: [
+            "Arithmetic Operators", "Assignment Operators", "Comparison / Relational Operators",
+            "Logical Operators", "Bitwise Operators", "Membership Operators (in, not in)", "Identity Operators (is, is not)"
+          ]
+        },
+        {
+          module: "Module 5: Control Flow",
+          topics: ["if Statement", "if-else Statement", "elif Ladder", "Nested if Conditions"]
+        },
+        {
+          module: "Module 6: Loops",
+          topics: ["for Loop & range()", "while Loop", "Nested Loops", "break Statement", "continue Statement", "pass Statement"]
+        },
+        {
+          module: "Module 7: Strings Deep Dive",
+          topics: ["String Creation & Immutability", "Indexing & Negative Indexing", "Slicing Techniques", "String Methods", "f-Strings & Formatting", "Escape Characters"]
+        },
+        {
+          module: "Module 8: Lists",
+          topics: [
+            "List Creation & Mutability", "List Indexing & Slicing",
+            "List Methods (append, extend, insert)", "List Modification (remove, pop, clear)",
+            "List Ordering (sort, reverse)", "List Copying (Shallow vs Deep Copy)"
+          ]
+        },
+        {
+          module: "Module 9: Tuples",
+          topics: ["Tuple Creation & Immutability", "Tuple Packing & Unpacking", "Tuple Indexing & Slicing", "Tuple Methods (count, index)"]
+        },
+        {
+          module: "Module 10: Sets",
+          topics: [
+            "Set Creation & Uniqueness", "Adding & Removing Elements (add, remove, discard)",
+            "Set Operations (union, intersection, difference, symmetric_difference)", "frozenset Immutability"
+          ]
+        },
+        {
+          module: "Module 11: Dictionaries",
+          topics: [
+            "Dictionary Creation & Key-Value Pairs", "Accessing & Modifying Dictionary Values",
+            "Dictionary Methods (keys, values, items, get, update)", "Dictionary Comprehension"
+          ]
+        },
+        {
+          module: "Module 12: Functions",
+          topics: [
+            "Function Definition & Call", "Parameters vs Arguments", "Default Arguments",
+            "Keyword Arguments", "Variable Length Arguments (*args, **kwargs)", "Lambda Anonymous Functions", "Recursion"
+          ]
+        },
+        {
+          module: "Module 13: Scope & Namespaces",
+          topics: ["LEGB Rule (Local, Enclosing, Global, Built-in)", "global Keyword", "nonlocal Keyword"]
+        },
+        {
+          module: "Module 14: Modules & Packages",
+          topics: ["import Statement", "from ... import Syntax", "Built-in Modules", "Creating User-defined Modules", "Packages & __init__.py"]
+        },
+        {
+          module: "Module 15: Exception Handling",
+          topics: ["try and except Blocks", "else and finally Clauses", "raise Statement", "Creating Custom Exceptions"]
+        },
+        {
+          module: "Module 16: File Handling",
+          topics: ["Opening Files (open())", "Reading Files (read, readline, readlines)", "Writing & Appending Files", "Working with CSV Files", "Working with JSON Files"]
+        },
+        {
+          module: "Module 17: Object-Oriented Programming (OOP)",
+          topics: [
+            "Class & Object Concepts", "Constructor (__init__)", "Encapsulation & Private Members",
+            "Abstraction", "Inheritance Types", "Polymorphism & Method Overriding", "Magic / Dunder Methods (__str__, __repr__, __len__)"
+          ]
+        },
+        {
+          module: "Module 18: Iterators & Generators",
+          topics: ["Iterable vs Iterator (__iter__, __next__)", "Generators & yield Keyword", "Generator Expressions vs List Comprehension"]
+        },
+        {
+          module: "Module 19: Decorators",
+          topics: ["Function Decorators", "Decorators with Arguments", "Class Decorators", "Nested & Chained Decorators"]
+        },
+        {
+          module: "Module 20: Context Managers",
+          topics: ["with Statement", "Custom Context Managers (__enter__, __exit__)", "contextlib Module"]
+        },
+        {
+          module: "Module 21: Regular Expressions",
+          topics: ["re Module Overview", "Pattern Matching Concepts", "search() vs match() vs findall()", "sub() Pattern Substitution"]
+        },
+        {
+          module: "Module 22: Date & Time",
+          topics: ["datetime Module", "time Module", "calendar Module", "Formatting Dates (strftime, strptime)"]
+        },
+        {
+          module: "Module 23: Math & Random",
+          topics: ["math Module Functions", "random Module & Pseudorandom Generation"]
+        },
+        {
+          module: "Module 24: Collections Module",
+          topics: ["Counter Class", "defaultdict Class", "deque Doubly Ended Queue", "OrderedDict Class", "namedtuple Factory"]
+        },
+        {
+          module: "Module 25: OS & System Programming",
+          topics: ["os Module File & Dir Operations", "shutil High-level File Operations", "pathlib Object-oriented Paths", "sys Module System Arguments"]
+        },
+        {
+          module: "Module 26: JSON Processing",
+          topics: ["json.loads() & json.dumps()", "Reading JSON Files", "Writing JSON Files"]
+        },
+        {
+          module: "Module 27: Multithreading",
+          topics: ["threading Module", "ThreadPoolExecutor", "Thread Synchronization & Locks (Lock, RLock)"]
+        },
+        {
+          module: "Module 28: Multiprocessing",
+          topics: ["multiprocessing Module", "Process Pool (Pool)", "Inter-process Communication (Queue, Pipe)"]
+        },
+        {
+          module: "Module 29: Networking",
+          topics: ["socket Programming Basics", "TCP Client Implementation", "TCP Server Implementation"]
+        },
+        {
+          module: "Module 30: Database Programming",
+          topics: ["SQLite Database & sqlite3 Module", "MySQL Database & mysql-connector", "MongoDB & pymongo Driver"]
+        },
+        {
+          module: "Module 31: Web Scraping",
+          topics: ["requests Library HTTP Fetching", "BeautifulSoup HTML Parsing", "Selenium Browser Automation", "Scrapy Framework Overview"]
+        },
+        {
+          module: "Module 32: REST API with Python",
+          topics: ["requests HTTP Methods (GET, POST, PUT, DELETE)", "Handling API Response Headers & JSON", "API Authentication Tokens"]
+        },
+        {
+          module: "Module 33: FastAPI (Recommended Framework)",
+          topics: [
+            "FastAPI Installation & Uvicorn", "Routing & Path Parameters", "Query Parameters & Validation",
+            "Request Body & Pydantic Schemas", "Middleware & CORS", "JWT Authentication & OAuth2",
+            "File Upload Endpoints", "Dependency Injection (Depends)", "Automatic Swagger UI Docs"
+          ]
+        },
+        {
+          module: "Module 34: Flask Framework",
+          topics: ["Flask Application Basics", "Routing & Views", "Jinja2 Templates", "Form Handling & Request Data", "Building REST APIs in Flask"]
+        },
+        {
+          module: "Module 35: Django Framework",
+          topics: ["Django Project & App Architecture", "Models & ORM Database Migration", "Views & URL Routing", "Templates & Form Handling", "Built-in Admin Panel & Auth System"]
+        },
+        {
+          module: "Module 36: NumPy",
+          topics: ["NumPy N-Dimensional Arrays (ndarray)", "Array Indexing & Slicing", "Broadcasting Rules", "Vectorized Operations"]
+        },
+        {
+          module: "Module 37: Pandas",
+          topics: ["Series & DataFrame Data Structures", "Reading CSV & Excel Files", "Data Filtering & Selection", "GroupBy & Aggregation", "Merge & Join DataFrames", "Handling Missing Data"]
+        },
+        {
+          module: "Module 38: Data Visualization",
+          topics: ["Matplotlib Line & Bar Charts", "Pie Charts & Histograms", "Scatter Plots & Seaborn Overview"]
+        },
+        {
+          module: "Module 39: Machine Learning",
+          topics: ["scikit-learn Overview", "Linear & Logistic Regression", "Decision Trees & Random Forests", "Support Vector Machines (SVM)", "K-Nearest Neighbors (KNN)", "Model Evaluation Metrics"]
+        },
+        {
+          module: "Module 40: Deep Learning",
+          topics: ["TensorFlow & Keras Overview", "PyTorch Framework", "Convolutional Neural Networks (CNN)", "Recurrent Neural Networks (RNN)"]
+        },
+        {
+          module: "Module 41: Computer Vision (OpenCV)",
+          topics: ["Image Reading & Processing", "Face & Object Detection", "Optical Character Recognition (OCR)"]
+        },
+        {
+          module: "Module 42: Testing in Python",
+          topics: ["unittest Framework", "pytest Framework & Fixtures", "Mocking Objects (unittest.mock)"]
+        },
+        {
+          module: "Module 43: Packaging & Dependency Management",
+          topics: ["pip & requirements.txt", "Virtual Environments Management", "Poetry Package Manager Overview"]
+        },
+        {
+          module: "Module 44: Deployment",
+          topics: ["Dockerizing Python Apps", "Deploying to Render & Railway", "AWS EC2 Deployment", "Gunicorn & Nginx WSGI Server"]
+        },
+        {
+          module: "Module 45: Design Patterns in Python",
+          topics: ["Singleton Pattern", "Factory Pattern", "Observer Pattern", "Strategy Pattern"]
+        },
+        {
+          module: "Module 46: Python Interview Questions",
+          topics: [
+            "Mutable vs Immutable Data Types", "List vs Tuple vs Set vs Dict Comparison",
+            "Shallow Copy vs Deep Copy", "Lambda vs Regular Function", "Decorators & Generators Questions",
+            "Global Interpreter Lock (GIL) Explained", "Multithreading vs Multiprocessing Comparison",
+            "Context Managers & Memory Management", "Flask vs Django vs FastAPI Comparison"
+          ]
+        }
+      ];
     } else {
       // Default / React
       languageExt = 'tsx';
@@ -865,6 +1092,7 @@ export class TechnologyService {
       const isJava = presetType === 'oop';
       const isC = presetType === 'os';
       const isSh = presetType === 'cn' || presetType === 'git';
+      const isPy = presetType === 'python';
 
       let codeSnippet = `// Production Example: ${cleanTitle}\nexport function demo${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}() {\n  console.log("Executing ${cleanTitle}...");\n}`;
       if (isSql) {
@@ -875,12 +1103,58 @@ export class TechnologyService {
         codeSnippet = `/* Operating System Concept: ${cleanTitle} */\n/* Module: ${moduleTitle} */\n\n#include <stdio.h>\n\nint main() {\n    printf("OS Concept: ${cleanTitle}\\n");\n    return 0;\n}`;
       } else if (isSh) {
         codeSnippet = `# Command & Protocol Guide: ${cleanTitle}\n# Module: ${moduleTitle}\n\n# Example execution:\necho "Executing ${cleanTitle} command/configuration..."`;
+      } else if (isPy) {
+        codeSnippet = `# Production Python Example: ${cleanTitle}\n# Module: ${moduleTitle}\n\ndef main():\n    print("Python Concept: ${cleanTitle}")\n\nif __name__ == "__main__":\n    main()`;
+      }
+
+      let comparisonTable = '';
+      if (cleanTitle.toLowerCase().includes(' vs ') || cleanTitle.toLowerCase().includes('difference')) {
+        const parts = cleanTitle.split(/ vs /i);
+        const termA = parts[0] ? parts[0].trim() : 'Feature A';
+        const termB = parts[1] ? parts[1].trim() : 'Feature B';
+
+        comparisonTable = `
+          <h3>📊 Comparison Table: ${termA} vs ${termB}</h3>
+          <table border="1" cellpadding="8" style="border-collapse: collapse; width: 100%; margin: 16px 0;">
+            <thead>
+              <tr style="background-color: rgba(255, 255, 255, 0.08); text-align: left;">
+                <th>Criteria</th>
+                <th>${termA}</th>
+                <th>${termB}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Mutability / Type</strong></td>
+                <td>Specific type rules for ${termA}</td>
+                <td>Distinct memory behavior for ${termB}</td>
+              </tr>
+              <tr>
+                <td><strong>Performance & Speed</strong></td>
+                <td>Faster for specific operations</td>
+                <td>Higher overhead or different execution model</td>
+              </tr>
+              <tr>
+                <td><strong>Syntax & Access</strong></td>
+                <td>Standard syntax pattern</td>
+                <td>Specialized method interface</td>
+              </tr>
+              <tr>
+                <td><strong>Best Use Case</strong></td>
+                <td>Ideal for general dynamic usage</td>
+                <td>Ideal for data safety & performance</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
       }
 
       return {
         notes: `
           <h2>⚡ ${cleanTitle} — Core Concepts & Interview Guide</h2>
           <p>This section covers <strong>${cleanTitle}</strong> inside <em>${moduleTitle}</em> for mastering core engineering and interview preparation.</p>
+
+          ${comparisonTable}
 
           <h3>🎯 Key Takeaways</h3>
           <ul>
@@ -903,11 +1177,11 @@ export class TechnologyService {
           <em>Answer:</em> Misunderstanding execution context boundaries or failing to release allocated system resources properly.</p>
         `,
         codeFiles: [{
-          name: isSql ? `${safeName}.sql` : isJava ? `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.java` : isC ? `${safeName}.c` : isSh ? `${safeName}.sh` : `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.${languageExt}`,
+          name: isSql ? `${safeName}.sql` : isJava ? `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.java` : isC ? `${safeName}.c` : isSh ? `${safeName}.sh` : isPy ? `${safeName}.py` : `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.${languageExt}`,
           content: codeSnippet
         }],
         resources: [
-          isSql ? 'https://dev.mysql.com/doc/refman/8.0/en/' : 'https://developer.mozilla.org/en-US/docs/Web/JavaScript'
+          isPy ? 'https://docs.python.org/3/' : isSql ? 'https://dev.mysql.com/doc/refman/8.0/en/' : 'https://developer.mozilla.org/en-US/docs/Web/JavaScript'
         ]
       };
     }
