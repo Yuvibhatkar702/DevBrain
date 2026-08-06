@@ -76,7 +76,180 @@ export class TechnologyService {
     let syllabusData: { module: string; topics: string[] }[] = [];
     let languageExt = 'js';
 
-    if (presetType === 'mysql') {
+    if (presetType === 'mongodb') {
+      languageExt = 'js';
+      syllabusData = [
+        {
+          module: "Module 1: Introduction to MongoDB",
+          topics: [
+            "What is MongoDB?", "NoSQL vs SQL", "Why MongoDB?", "Features of MongoDB",
+            "Advantages & Disadvantages", "MongoDB Architecture", "BSON", "Collections",
+            "Documents", "Databases"
+          ]
+        },
+        {
+          module: "Module 2: Installation & Setup",
+          topics: [
+            "Install MongoDB Community Edition", "MongoDB Compass", "MongoDB Atlas",
+            "Mongo Shell (mongosh)", "Connect Local Database", "Connect Atlas Database"
+          ]
+        },
+        {
+          module: "Module 3: MongoDB Basics",
+          topics: [
+            "Database Overview", "Collection Overview", "Document Overview", "ObjectId Deep Dive", "BSON Data Types"
+          ]
+        },
+        {
+          module: "Module 4: CRUD Operations",
+          topics: [
+            "Create - insertOne()", "Create - insertMany()", "Read - find()", "Read - findOne()",
+            "Projection in Queries", "Update - updateOne()", "Update - updateMany()", "Update - replaceOne()",
+            "Delete - deleteOne()", "Delete - deleteMany()"
+          ]
+        },
+        {
+          module: "Module 5: Query Operators",
+          topics: [
+            "Comparison Operators ($eq, $gt, $gte, $lt, $lte, $ne, $in, $nin)",
+            "Logical Operators ($and, $or, $nor, $not)",
+            "Element Operators ($exists, $type)",
+            "Evaluation Operators ($regex, $text, $where)",
+            "Array Operators ($all, $size, $elemMatch)"
+          ]
+        },
+        {
+          module: "Module 6: Cursor Methods",
+          topics: ["limit()", "skip()", "sort()", "countDocuments()"]
+        },
+        {
+          module: "Module 7: Projection",
+          topics: ["Include Fields (1)", "Exclude Fields (0)", "Nested Object Projection"]
+        },
+        {
+          module: "Module 8: Field Update Operators",
+          topics: ["$set", "$unset", "$rename", "$inc", "$mul", "$min & $max", "$currentDate"]
+        },
+        {
+          module: "Module 9: Array Update Operators",
+          topics: ["$push", "$pull", "$pop", "$addToSet", "$each, $position & $slice"]
+        },
+        {
+          module: "Module 10: Embedded Documents",
+          topics: ["Nested Objects", "Nested Arrays", "Updating Nested Fields with Dot Notation"]
+        },
+        {
+          module: "Module 11: Aggregation Framework (Very Important)",
+          topics: [
+            "aggregate() & Pipeline Architecture", "$match Stage", "$project Stage", "$group Stage",
+            "$sort Stage", "$limit & $skip Stages", "$count Stage", "$lookup Stage (Joins)",
+            "$unwind Stage", "$facet & $bucket Stages", "$merge Stage"
+          ]
+        },
+        {
+          module: "Module 12: Indexing",
+          topics: [
+            "createIndex() Basics", "Single Field Index", "Compound Index", "Unique Index",
+            "Text Index", "Hashed Index", "TTL (Time-To-Live) Index", "Sparse Index", "Wildcard Index"
+          ]
+        },
+        {
+          module: "Module 13: Relationships",
+          topics: [
+            "One-to-One (1:1)", "One-to-Many (1:N)", "Many-to-Many (N:M)",
+            "Embedding Data Pattern", "Referencing Data Pattern"
+          ]
+        },
+        {
+          module: "Module 14: Data Modeling",
+          topics: ["Schema Design Patterns", "Normalization vs Denormalization", "Data Modeling Best Practices"]
+        },
+        {
+          module: "Module 15: Schema Validation",
+          topics: ["JSON Schema Validation", "Required Fields", "Validation Rules & $jsonSchema"]
+        },
+        {
+          module: "Module 16: Transactions",
+          topics: ["Client Sessions", "ACID Multi-Document Transactions", "Commit Transaction", "Abort Transaction"]
+        },
+        {
+          module: "Module 17: Replication",
+          topics: ["Replica Set Architecture", "Primary Node", "Secondary Nodes", "Automatic Failover & Oplog"]
+        },
+        {
+          module: "Module 18: Sharding",
+          topics: ["Horizontal Scaling", "Config Servers", "Shard Key Selection", "Router (mongos)"]
+        },
+        {
+          module: "Module 19: Backup & Restore",
+          topics: ["mongodump Utility", "mongorestore Utility", "Export JSON (mongoexport)", "Import JSON (mongoimport)"]
+        },
+        {
+          module: "Module 20: Security & Access Control",
+          topics: ["Authentication Setup", "Authorization & RBAC Roles", "Creating Users & Passwords"]
+        },
+        {
+          module: "Module 21: Performance Optimization",
+          topics: ["explain() Query Plan", "Index Optimization", "Query Optimization", "Slow Query Profiling"]
+        },
+        {
+          module: "Module 22: MongoDB Atlas",
+          topics: ["Cluster Creation", "Database User Management", "Network Access & IP Whitelist", "Connection String Config"]
+        },
+        {
+          module: "Module 23: MongoDB Compass",
+          topics: ["Collections View", "Visual Query Builder", "Aggregation Pipeline Builder", "Import & Export Tools"]
+        },
+        {
+          module: "Module 24: MongoDB Native Driver with Node.js",
+          topics: ["MongoClient & Connection", "CRUD with Native Driver", "Async/Await & Error Handling"]
+        },
+        {
+          module: "Module 25: Mongoose ODM (Most Important)",
+          topics: [
+            "Installation (npm i mongoose)", "mongoose.connect() Setup", "mongoose.Schema() Definition",
+            "mongoose.model() Creation", "CRUD Operations (save, create, find, findById, update, delete)",
+            "Built-in & Custom Schema Validation", "Pre & Post Hooks Middleware",
+            "Virtual Fields & Methods", "Population (populate())", "Timestamps & Instance/Static Methods"
+          ]
+        },
+        {
+          module: "Module 26: File Upload in MongoDB",
+          topics: ["Multer Setup", "Store File Path in MongoDB", "Images & PDF Document Metadata"]
+        },
+        {
+          module: "Module 27: Authentication Project",
+          topics: ["JWT Integration", "Password Hashing with bcrypt", "User Login & Signup API", "Role-Based Access Control"]
+        },
+        {
+          module: "Module 28: Real-World Projects",
+          topics: [
+            "Beginner: Student & Employee Database",
+            "Intermediate: Library, Hospital & Banking System",
+            "Advanced: E-Commerce, Job Portal, Social Media & Municipal Grievance Systems"
+          ]
+        },
+        {
+          module: "Module 29: MongoDB Interview Questions",
+          topics: [
+            "Basics: SQL vs NoSQL, BSON, Collections & Documents",
+            "Operators: $set, $push, $pull, $lookup Questions",
+            "Aggregation: Grouping, Counting & Joining Collections Questions",
+            "Indexing: Why Index? Compound & Text Index Questions",
+            "Mongoose: Schema, Model, Validation, Middleware & Populate Questions",
+            "Performance: Explain Plan & Query Tuning Questions"
+          ]
+        },
+        {
+          module: "Module 30: MERN Stack (MongoDB + Express + Node.js)",
+          topics: [
+            "Express Server Architecture & Connection", "MVC Architecture Pattern",
+            "REST API Endpoints", "Authentication & Authorization (JWT + Cookies)",
+            "File Upload, Pagination, Search, Filter & Deployment"
+          ]
+        }
+      ];
+    } else if (presetType === 'mysql') {
       languageExt = 'sql';
       syllabusData = [
         {

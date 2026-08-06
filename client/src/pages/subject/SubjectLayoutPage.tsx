@@ -1092,6 +1092,33 @@ export default function SubjectLayoutPage() {
             </div>
 
             <div className="space-y-3">
+              {/* MongoDB */}
+              <button
+                disabled={seedPresetSyllabusMutation.isPending}
+                onClick={async () => {
+                  try {
+                    await seedPresetSyllabusMutation.mutateAsync('mongodb');
+                    setIsImportModalOpen(false);
+                  } catch (err) {}
+                }}
+                className="w-full text-left p-4 rounded-xl border border-border hover:border-emerald-500/50 bg-background hover:bg-emerald-500/5 transition-all group relative overflow-hidden"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-500 group-hover:scale-110 transition-transform">
+                    <Database className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                      🍃 MongoDB NoSQL Syllabus
+                      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-mono">30 Modules / 154 Topics</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      NoSQL Queries, Aggregations, Indexing, Mongoose ODM, Transactions, Replication & Sharding.
+                    </p>
+                  </div>
+                </div>
+              </button>
+
               {/* MySQL */}
               <button
                 disabled={seedPresetSyllabusMutation.isPending}
