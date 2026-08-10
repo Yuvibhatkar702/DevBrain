@@ -131,6 +131,7 @@ const quillModules = {
         input.onchange = async () => {
           if (input.files && input.files[0]) {
             const file = input.files[0];
+            input.value = ''; // Prevent duplicate triggers in some browsers
             const toastId = toast.loading('Uploading image...');
             const url = await uploadImageToCloudinary(file);
             toast.dismiss(toastId);
@@ -901,8 +902,41 @@ export default function SubjectLayoutPage() {
                               onClick={() => setActiveFileIndex(idx)}
                             >
                               <FileCode className={`h-4 w-4 ${activeFileIndex === idx ? 'text-primary' : 'text-muted-foreground/70'}`} />
-                              <span className="text-xs md:text-sm tracking-wide">{file.name}</span>
+                              <span 
+                                className="text-xs md:text-sm tracking-wide cursor-text"
+                                onDoubleClick={(e) => {
+                                  e.stopPropagation();
+                                  const newName = prompt("Rename file:", file.name);
+                                  if (newName && newName.trim() !== "" && newName !== file.name) {
+                                    const newFiles = [...(editedTopic.codeFiles || [])];
+                                    newFiles[idx] = { ...file, name: newName.trim() };
+                                    setEditedTopic({ ...editedTopic, codeFiles: newFiles });
+                                  }
+                                }}
+                              >
+                                {file.name}
+                              </span>
                               
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const newName = prompt("Rename file:", file.name);
+                                  if (newName && newName.trim() !== "" && newName !== file.name) {
+                                    const newFiles = [...(editedTopic.codeFiles || [])];
+                                    newFiles[idx] = { ...file, name: newName.trim() };
+                                    setEditedTopic({ ...editedTopic, codeFiles: newFiles });
+                                  }
+                                }}
+                                className={`p-0.5 rounded-md transition-all ml-1 ${
+                                  activeFileIndex === idx 
+                                    ? 'hover:bg-primary/20 text-foreground/50 hover:text-foreground' 
+                                    : 'opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground'
+                                }`}
+                                title="Rename file"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+
                               {(editedTopic.codeFiles || []).length > 1 && (
                                 <button
                                   onClick={(e) => {
