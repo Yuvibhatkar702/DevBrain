@@ -7,6 +7,7 @@ import { Mail, Lock, User, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
+import { SEO } from '@/components/SEO';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -42,10 +43,12 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthLayout
-      title="Create your account"
-      subtitle="Start your learning journey — it's completely free!"
-    >
+    <>
+      <SEO title="Sign Up" description="Create a DevBrain account and turbocharge your software engineering studies." />
+      <AuthLayout
+        title="Create your account"
+        subtitle="Start your learning journey — it's completely free!"
+      >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
           <div
@@ -171,5 +174,6 @@ export default function RegisterPage() {
         Sign in instead
       </Link>
     </AuthLayout>
+    </>
   );
 }

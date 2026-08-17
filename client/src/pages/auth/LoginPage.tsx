@@ -7,6 +7,7 @@ import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucid
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
+import { SEO } from '@/components/SEO';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -41,10 +42,12 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthLayout
-      title="Welcome back 👋"
-      subtitle="Sign in to continue your learning journey"
-    >
+    <>
+      <SEO title="Login" description="Sign in to DevBrain to continue your developer journey." />
+      <AuthLayout
+        title="Welcome back 👋"
+        subtitle="Sign in to continue your learning journey"
+      >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
           <div
@@ -165,5 +168,6 @@ export default function LoginPage() {
         Create free account
       </Link>
     </AuthLayout>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { format, subDays, isSameDay, parseISO, getDaysInMonth } from 'date-fns';
 import { useAuth } from '../../contexts/AuthContext';
+import { SEO } from '@/components/SEO';
 
 export default function DashboardPage() {
   const navigate = useNavigate();

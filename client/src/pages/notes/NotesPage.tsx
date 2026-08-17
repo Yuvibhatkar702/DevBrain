@@ -5,6 +5,7 @@ import { Button, Card, CardContent, Badge, Input } from '@/components/ui';
 import { Link } from 'react-router';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
+import { SEO } from '@/components/SEO';
 
 export default function NotesPage() {
   const [search, setSearch] = useState('');
@@ -38,6 +39,7 @@ export default function NotesPage() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 p-6">
+      <SEO title="Notes" description="View and manage your personal notes and code snippets." />
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Notes</h1>
         <Link to="/notes/new"><Button><Plus className="mr-2 h-4 w-4" /> New Note</Button></Link>

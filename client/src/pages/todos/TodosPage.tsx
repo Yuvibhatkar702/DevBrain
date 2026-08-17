@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Check, Plus, Edit2, Trash2 } from 'lucide-react';
 import { Button, Input, Badge } from '@/components/ui';
 import TodoFormModal from './TodoFormModal';
+import { SEO } from '@/components/SEO';
 
 export default function TodosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -24,8 +25,11 @@ export default function TodosPage() {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-6 p-6">
-      <h1 className="text-3xl font-bold tracking-tight">Tasks</h1>
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 p-6">
+      <SEO title="Tasks & Todos" description="Track your coding tasks, study plans, and development goals." />
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold tracking-tight">Tasks</h1>
+      </div>
 
       <div className="relative">
         <Plus className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
