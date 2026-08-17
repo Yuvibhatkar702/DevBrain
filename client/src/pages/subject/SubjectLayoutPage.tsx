@@ -987,7 +987,6 @@ export default function SubjectLayoutPage() {
                           height="600px"
                           language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
                           theme="vs-dark"
-                          options={{ readOnly: isMobile }}
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
                           onChange={(val) => {
                             const newFiles = [...(editedTopic.codeFiles || [])];
