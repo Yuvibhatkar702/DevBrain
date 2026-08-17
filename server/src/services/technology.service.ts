@@ -2,11 +2,7 @@ import { TechnologyRepository } from '../repositories/technology.repository';
 import { ApiError } from '../utils/ApiError';
 import Module from '../models/Module.js';
 import Topic from '../models/Topic.js';
-import { getCnContent } from '../data/cnContent.js';
-import { getOsContent } from '../data/osContent.js';
-import { getGitContent } from '../data/gitContent.js';
-import { getOopContent } from '../data/oopContent.js';
-import { getNodeContent } from '../data/nodeContent.js';
+
 
 export class TechnologyService {
   private repo = new TechnologyRepository();
@@ -1080,6 +1076,172 @@ export class TechnologyService {
           ]
         }
       ];
+    } else if (presetType === 'javascript') {
+      languageExt = 'js';
+      syllabusData = [
+        {
+          module: "🔥 JAVASCRIPT VVIP INTERVIEW CONCEPTS",
+          topics: [
+            "Execution Context", "Call Stack", "Scope Chain", "Lexical Scope", "Hoisting", 
+            "Temporal Dead Zone", "Closures", "Higher-Order Functions", "First-Class Functions", 
+            "this", "call / apply / bind", "Prototype Chain", "Promises", "Async/Await", 
+            "Event Loop", "Microtask vs Macrotask", "Callback Queue", "Event Bubbling", 
+            "Event Capturing", "Event Delegation", "Debouncing", "Throttling", 
+            "Shallow vs Deep Copy", "Pass by Value vs Reference", "Type Coercion", 
+            "== vs ===", "Currying", "Memoization", "Generator Functions", "Iterators"
+          ]
+        },
+        {
+          module: "JAVASCRIPT INTERVIEW TRAPS",
+          topics: [
+            "var vs let vs const", "== vs === equality", "null vs undefined", "NaN", "typeof null", 
+            "typeof [] array", "typeof function", "0 == false trap zero", "[] == false trap array", "[] == [] trap array equality", 
+            "{} == {} trap object equality", "this output questions", "Closure output questions", 
+            "Hoisting output questions", "Event Loop output questions", "Promise output questions", 
+            "setTimeout output questions", "Prototype output questions"
+          ]
+        },
+        {
+          module: "JAVASCRIPT CODING INTERVIEW",
+          topics: [
+            "Reverse a String", "Palindrome", "Character Frequency", "Remove Duplicates", 
+            "Find Maximum", "Find Minimum", "Flatten Array", "Sum of Array", "Group Array Objects", 
+            "Sort Objects", "Array Intersection", "Array Difference", "Frequency Counter", 
+            "Implement map()", "Implement filter()", "Implement reduce()", "Implement forEach()", 
+            "Implement bind()", "Implement debounce()", "Implement throttle()", 
+            "Implement Promise.all()", "Closure Counter", "Memoization", "Currying", "Deep Clone"
+          ]
+        },
+        {
+          module: "PHASE 1: JAVASCRIPT FUNDAMENTALS",
+          topics: [
+            "JavaScript Introduction", "JavaScript Engine", "How JavaScript Executes Code", 
+            "Variables — var, let, const", "Data Types", "Primitive vs Non-Primitive", 
+            "Type Checking — typeof", "Type Conversion", "Type Coercion", "Truthy and Falsy Values", 
+            "null vs undefined", "== vs === equality", "Operators", "Template Literals", "Strict Mode — \"use strict\""
+          ]
+        },
+        {
+          module: "PHASE 2: SCOPE, HOISTING & EXECUTION",
+          topics: [
+            "Global Scope", "Function Scope", "Block Scope", "Lexical Scope", "Scope Chain", 
+            "Hoisting", "Hoisting of var", "Hoisting of let and const", "Temporal Dead Zone (TDZ)", 
+            "Function Hoisting", "Execution Context", "Global Execution Context", 
+            "Function Execution Context", "Creation Phase", "Execution Phase", 
+            "Variable Environment", "Lexical Environment"
+          ]
+        },
+        {
+          module: "PHASE 3: FUNCTIONS — INTERVIEW CORE",
+          topics: [
+            "Function Declaration", "Function Expression", "Arrow Function", "Anonymous Function", 
+            "Callback Function", "First-Class Functions", "Higher-Order Functions", "Pure Functions", 
+            "Impure Functions", "IIFE", "Function Parameters", "Default Parameters", 
+            "Rest Parameters", "Returning Functions", "Functions as Arguments", "Functions Returning Functions"
+          ]
+        },
+        {
+          module: "PHASE 4: CLOSURES & ADVANCED FUNCTION CONCEPTS",
+          topics: [
+            "Closure", "How Closure Works", "Lexical Environment + Closure", "Closure with Functions", 
+            "Closure with Loops", "Closure for Data Privacy", "Closure in Event Handlers", 
+            "Closure in setTimeout", "Closure in React", "Practical Closure Examples", 
+            "Common Closure Interview Problems"
+          ]
+        },
+        {
+          module: "PHASE 5: this, CALL, APPLY & BIND",
+          topics: [
+            "this Keyword", "this in Global Context", "this inside Regular Function", 
+            "this inside Object", "this inside Nested Function", "this inside Arrow Function", 
+            "this inside Classes", "call()", "apply()", "bind()", "Difference between call, apply, bind", 
+            "Method Borrowing", "Explicit Binding", "Implicit Binding"
+          ]
+        },
+        {
+          module: "PHASE 6: OBJECTS, PROTOTYPES & OOP",
+          topics: [
+            "Object Basics", "Object Creation", "Object Destructuring", "Object Methods", 
+            "Property Access", "Computed Properties", "Object.keys()", "Object.values()", 
+            "Object.entries()", "Object.assign()", "Object Immutability", "Prototype Concept", 
+            "Prototype Chain", "__proto__ property", "prototype property", "Prototypal Inheritance", 
+            "Constructor Functions", "Classes", "constructor method", "extends", "super", 
+            "Getters and Setters", "Encapsulation", "Inheritance", "Polymorphism"
+          ]
+        },
+        {
+          module: "PHASE 7: ARRAYS & HIGHER-ORDER ARRAY METHODS",
+          topics: [
+            "Arrays", "Array Destructuring", "forEach()", "map()", "filter()", "reduce()", 
+            "find()", "findIndex()", "some()", "every()", "includes()", "indexOf()", "sort()", 
+            "slice()", "splice()", "concat()", "flat()", "flatMap()", "map vs forEach", 
+            "filter vs find", "reduce interview problems"
+          ]
+        },
+        {
+          module: "PHASE 8: DESTRUCTURING, SPREAD, REST & MODERN JS",
+          topics: [
+            "Array Destructuring", "Object Destructuring", "Nested Destructuring", 
+            "Default Values in Destructuring", "Spread Operator", "Rest Operator", 
+            "Spread vs Rest", "Default Parameters", "Optional Chaining ?.", 
+            "Nullish Coalescing ??", "Short-Circuit Evaluation", "Template Literals", 
+            "Enhanced Object Literals", "Computed Property Names"
+          ]
+        },
+        {
+          module: "PHASE 9: ASYNCHRONOUS JAVASCRIPT",
+          topics: [
+            "Synchronous JavaScript", "Asynchronous JavaScript", "Callback Functions", 
+            "Callback Hell", "Promise Introduction", "Promise States", "Creating Promises", 
+            ".then()", ".catch()", ".finally()", "Promise Chaining", "Promise.all()", 
+            "Promise.allSettled()", "Promise.race()", "Promise.any()", "async", "await", 
+            "Error Handling with async/await", "Sequential vs Parallel Execution", "Async/Await vs Promises"
+          ]
+        },
+        {
+          module: "PHASE 10: EVENT LOOP",
+          topics: [
+            "Call Stack", "Web APIs", "Callback Queue", "Microtask Queue", "Macrotask Queue", 
+            "Event Loop", "setTimeout", "setInterval", "queueMicrotask", "Promise Microtasks", 
+            "Task Priority", "Event Loop Execution Flow", "Microtask vs Macrotask", 
+            "Browser Event Loop", "Node.js Event Loop Basics", "Output-Based Event Loop Questions"
+          ]
+        },
+        {
+          module: "PHASE 11: EVENTS & DOM",
+          topics: [
+            "DOM Introduction", "DOM Tree", "Selecting Elements", "Creating Elements", 
+            "Modifying Elements", "Event Listeners", "Event Object", "Event Bubbling", 
+            "Event Capturing", "Event Delegation", "preventDefault()", "stopPropagation()", 
+            "stopImmediatePropagation()", "Event Propagation", "Keyboard Events", 
+            "Mouse Events", "Form Events"
+          ]
+        },
+        {
+          module: "PHASE 12: DEBOUNCING, THROTTLING & PERFORMANCE",
+          topics: [
+            "Debouncing", "Throttling", "Debounce vs Throttle", "Search Input Debouncing", 
+            "Scroll Throttling", "Resize Event Optimization", "Garbage Collection", 
+            "Memory Management", "Memory Leak", "Performance Optimization"
+          ]
+        },
+        {
+          module: "PHASE 13: MEMORY, COPY & IMMUTABILITY",
+          topics: [
+            "Stack Memory", "Heap Memory", "Primitive Storage", "Reference Types", 
+            "Pass by Value", "Pass by Reference", "Shallow Copy", "Deep Copy", "Spread Copy", 
+            "Object.assign()", "structuredClone()", "Immutable Data", "Garbage Collection", "Memory Leaks"
+          ]
+        },
+        {
+          module: "PHASE 14: ES MODULES & ERROR HANDLING",
+          topics: [
+            "Modules", "export", "import", "Default Export", "Named Export", "CommonJS", 
+            "ES Modules", "try", "catch", "finally", "throw", "Custom Errors", 
+            "Error Handling in Promises", "Error Handling in Async/Await"
+          ]
+        }
+      ];
     } else {
       // Default / React
       languageExt = 'tsx';
@@ -1123,24 +1285,7 @@ export class TechnologyService {
       const cleanTitle = topicTitle.trim();
       const safeName = cleanTitle.toLowerCase().replace(/[^a-z0-9]/g, '_');
 
-      const isSql = presetType === 'mysql';
-      const isJava = presetType === 'oop';
-      const isC = presetType === 'os';
-      const isSh = presetType === 'cn' || presetType === 'git';
-      const isPy = presetType === 'python';
-
       let codeSnippet = `// Production Example: ${cleanTitle}\nexport function demo${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}() {\n  console.log("Executing ${cleanTitle}...");\n}`;
-      if (isSql) {
-        codeSnippet = `-- Production MySQL Query: ${cleanTitle}\n-- Module: ${moduleTitle}\n\nSELECT * FROM users WHERE status = 'active' ORDER BY created_at DESC;`;
-      } else if (isJava) {
-        codeSnippet = `// Production Java OOP Example: ${cleanTitle}\n// Module: ${moduleTitle}\n\npublic class ${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')} {\n    public static void main(String[] args) {\n        System.out.println("OOP Concept: ${cleanTitle}");\n    }\n}`;
-      } else if (isC) {
-        codeSnippet = `/* Operating System Concept: ${cleanTitle} */\n/* Module: ${moduleTitle} */\n\n#include <stdio.h>\n\nint main() {\n    printf("OS Concept: ${cleanTitle}\\n");\n    return 0;\n}`;
-      } else if (isSh) {
-        codeSnippet = `# Command & Protocol Guide: ${cleanTitle}\n# Module: ${moduleTitle}\n\n# Example execution:\necho "Executing ${cleanTitle} command/configuration..."`;
-      } else if (isPy) {
-        codeSnippet = `# Production Python Example: ${cleanTitle}\n# Module: ${moduleTitle}\n\ndef main():\n    print("Python Concept: ${cleanTitle}")\n\nif __name__ == "__main__":\n    main()`;
-      }
 
       let comparisonTable = '';
       if (cleanTitle.toLowerCase().includes(' vs ') || cleanTitle.toLowerCase().includes('difference')) {
@@ -1184,48 +1329,7 @@ export class TechnologyService {
         `;
       }
 
-      if (presetType === 'cn') {
-        return {
-          notes: getCnContent(cleanTitle, moduleTitle),
-          codeFiles: [{
-            name: `${safeName}.sh`,
-            content: codeSnippet
-          }],
-          resources: ['https://en.wikipedia.org/wiki/Computer_network']
-        };
-      }
 
-      if (presetType === 'os') {
-        return {
-          notes: getOsContent(cleanTitle, moduleTitle),
-          codeFiles: [{ name: `${safeName}.c`, content: codeSnippet }],
-          resources: ['https://en.wikipedia.org/wiki/Operating_system']
-        };
-      }
-
-      if (presetType === 'git') {
-        return {
-          notes: getGitContent(cleanTitle, moduleTitle),
-          codeFiles: [{ name: `${safeName}.sh`, content: codeSnippet }],
-          resources: ['https://git-scm.com/doc']
-        };
-      }
-
-      if (presetType === 'oop') {
-        return {
-          notes: getOopContent(cleanTitle, moduleTitle),
-          codeFiles: [{ name: `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.java`, content: codeSnippet }],
-          resources: ['https://docs.oracle.com/javase/tutorial/java/concepts/']
-        };
-      }
-
-      if (presetType === 'node') {
-        return {
-          notes: getNodeContent(cleanTitle, moduleTitle),
-          codeFiles: [{ name: `${safeName}.js`, content: codeSnippet }],
-          resources: ['https://nodejs.org/en/docs/']
-        };
-      }
 
       return {
         notes: `
@@ -1255,11 +1359,11 @@ export class TechnologyService {
           <em>Answer:</em> Misunderstanding execution context boundaries or failing to release allocated system resources properly.</p>
         `,
         codeFiles: [{
-          name: isSql ? `${safeName}.sql` : isJava ? `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.java` : isC ? `${safeName}.c` : isSh ? `${safeName}.sh` : isPy ? `${safeName}.py` : `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.${languageExt}`,
+          name: `${cleanTitle.replace(/[^a-zA-Z0-9]/g, '')}.${languageExt}`,
           content: codeSnippet
         }],
         resources: [
-          isPy ? 'https://docs.python.org/3/' : isSql ? 'https://dev.mysql.com/doc/refman/8.0/en/' : 'https://developer.mozilla.org/en-US/docs/Web/JavaScript'
+          'https://developer.mozilla.org/en-US/docs/Web/JavaScript'
         ]
       };
     }

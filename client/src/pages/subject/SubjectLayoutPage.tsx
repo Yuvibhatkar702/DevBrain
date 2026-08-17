@@ -1126,221 +1126,36 @@ export default function SubjectLayoutPage() {
             </div>
 
             <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar">
-              {/* MySQL */}
+
+
+              {/* JavaScript */}
               <button
                 disabled={seedPresetSyllabusMutation.isPending}
                 onClick={async () => {
                   try {
-                    await seedPresetSyllabusMutation.mutateAsync('mysql');
+                    await seedPresetSyllabusMutation.mutateAsync('javascript');
                     setIsImportModalOpen(false);
                   } catch (err) {}
                 }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-blue-500/50 bg-background hover:bg-blue-500/5 transition-all group relative overflow-hidden"
+                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-yellow-500/50 bg-background hover:bg-yellow-500/5 transition-all group relative overflow-hidden"
               >
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500 group-hover:scale-110 transition-transform">
-                    <Database className="h-5 w-5" />
+                  <div className="p-2 rounded-lg bg-yellow-500/10 text-yellow-500 group-hover:scale-110 transition-transform">
+                    <Zap className="h-5 w-5" />
                   </div>
                   <div>
                     <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      🐬 MySQL Database
-                      <span className="text-[10px] bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full font-mono">38 Modules</span>
+                      ⚡ JavaScript Masterclass
+                      <span className="text-[10px] bg-yellow-500/10 text-yellow-500 px-2 py-0.5 rounded-full font-mono">17 Phases</span>
                     </h4>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      SQL Queries, Joins, Indexing, Transactions, ACID, Stored Procedures & Optimization.
+                      Execution Context, Hoisting, Event Loop, Closures, Promises, Prototypal Inheritance & DOM.
                     </p>
                   </div>
                 </div>
               </button>
 
-              {/* Node.js */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('node');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-emerald-500/50 bg-background hover:bg-emerald-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-500 group-hover:scale-110 transition-transform">
-                    <Code2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      🟢 Node.js & Express.js
-                      <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-mono">41 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Event Loop, Middleware, JWT, Microservices, Cluster, Streams & Architecture.
-                    </p>
-                  </div>
-                </div>
-              </button>
 
-              {/* React.js */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('react');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-cyan-500/50 bg-background hover:bg-cyan-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-500 group-hover:scale-110 transition-transform">
-                    <Sparkles className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      ⚛️ React.js Frontend
-                      <span className="text-[10px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded-full font-mono">31 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Virtual DOM, Hooks, Context API, Redux Toolkit & Custom Hooks.
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-              {/* Python */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('python');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-amber-500/50 bg-background hover:bg-amber-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 group-hover:scale-110 transition-transform">
-                    <Code2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      🐍 Python Masterclass
-                      <span className="text-[10px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-full font-mono">46 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Data Types, OOP, Decorators, Multithreading, FastAPI, Django, NumPy, Pandas & ML. Includes Comparison Tables!
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-              {/* OOP */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('oop');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-purple-500/50 bg-background hover:bg-purple-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-purple-500/10 text-purple-500 group-hover:scale-110 transition-transform">
-                    <Cpu className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      🧩 Object-Oriented Programming (OOP)
-                      <span className="text-[10px] bg-purple-500/10 text-purple-400 px-2 py-0.5 rounded-full font-mono">12 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Four Pillars, Encapsulation, Abstraction, Polymorphism, SOLID Principles & Design Patterns.
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-              {/* OS */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('os');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-amber-500/50 bg-background hover:bg-amber-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-amber-500/10 text-amber-500 group-hover:scale-110 transition-transform">
-                    <Terminal className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      💻 Operating System (OS)
-                      <span className="text-[10px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-full font-mono">11 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Processes, CPU Scheduling, Deadlocks, Memory Paging, Virtual Memory & File Systems.
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-              {/* CN */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('cn');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-cyan-500/50 bg-background hover:bg-cyan-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-500 group-hover:scale-110 transition-transform">
-                    <Globe className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      🌐 Computer Networks (CN)
-                      <span className="text-[10px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded-full font-mono">14 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      OSI & TCP/IP Models, IP Subnetting, TCP 3-Way Handshake, HTTP/S & Network Security.
-                    </p>
-                  </div>
-                </div>
-              </button>
-
-              {/* Git */}
-              <button
-                disabled={seedPresetSyllabusMutation.isPending}
-                onClick={async () => {
-                  try {
-                    await seedPresetSyllabusMutation.mutateAsync('git');
-                    setIsImportModalOpen(false);
-                  } catch (err) {}
-                }}
-                className="w-full text-left p-3.5 rounded-xl border border-border hover:border-orange-500/50 bg-background hover:bg-orange-500/5 transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-orange-500/10 text-orange-500 group-hover:scale-110 transition-transform">
-                    <FolderGit2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
-                      🐙 Git & GitHub Masterclass
-                      <span className="text-[10px] bg-orange-500/10 text-orange-400 px-2 py-0.5 rounded-full font-mono">30 Modules</span>
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Branching, Merging, Rebase, Reset, Stashing, Pull Requests, GitHub Actions & Workflows.
-                    </p>
-                  </div>
-                </div>
-              </button>
             </div>
 
             {seedPresetSyllabusMutation.isPending && (
