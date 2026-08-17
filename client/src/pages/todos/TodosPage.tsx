@@ -8,11 +8,7 @@ export default function TodosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTodo, setNewTodo] = useState('');
 
-  const todos = [
-    { id: '1', title: 'Complete React context module', priority: 'high', tech: 'React', deadline: 'Today', done: false },
-    { id: '2', title: 'Solve 2 DP problems', priority: 'medium', tech: 'DSA', deadline: 'Tomorrow', done: false },
-    { id: '3', title: 'Review MongoDB indexes', priority: 'low', tech: 'Database', deadline: 'Next Week', done: true },
-  ];
+  const todos: any[] = [];
 
   const handleAdd = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && newTodo.trim()) {

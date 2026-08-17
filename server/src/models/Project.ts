@@ -6,7 +6,7 @@ const projectSchema = new mongoose.Schema(
     name: { type: String, required: true },
     description: { type: String },
     technologies: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Technology' }],
-    status: { type: String, enum: ['planning', 'in_progress', 'completed', 'paused'], default: 'planning' },
+    status: { type: String, enum: ['planning', 'planned', 'in_progress', 'completed', 'Completed', 'paused'], default: 'planning' },
     githubUrl: { type: String },
     liveUrl: { type: String },
     tasks: [{ title: String, isCompleted: Boolean }],

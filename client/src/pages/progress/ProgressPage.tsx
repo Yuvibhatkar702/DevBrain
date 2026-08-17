@@ -5,22 +5,8 @@ import { Card, CardContent } from '@/components/ui';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 export default function ProgressPage() {
-  const barData = [
-    { name: 'Mon', study: 2, dsa: 1 },
-    { name: 'Tue', study: 1, dsa: 2 },
-    { name: 'Wed', study: 3, dsa: 1 },
-    { name: 'Thu', study: 2, dsa: 3 },
-    { name: 'Fri', study: 4, dsa: 2 },
-    { name: 'Sat', study: 1, dsa: 4 },
-    { name: 'Sun', study: 5, dsa: 1 },
-  ];
-
-  const pieData = [
-    { name: 'DSA', value: 400 },
-    { name: 'System Design', value: 300 },
-    { name: 'React', value: 300 },
-    { name: 'Node.js', value: 200 },
-  ];
+  const barData: any[] = [];
+  const pieData: any[] = [];
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
   return (

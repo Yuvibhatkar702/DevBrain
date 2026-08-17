@@ -3,8 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
-import { Button, Input } from '@/components/ui';
+import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
@@ -21,7 +20,6 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-
   const [showPassword, setShowPassword] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
@@ -33,92 +31,139 @@ export default function LoginPage() {
     setError('');
     try {
       await login(data);
-      toast.success('Welcome back!');
+      toast.success('Welcome back! 🎉');
       navigate('/');
     } catch (err: any) {
-      setError(err.message || 'Failed to login');
-      toast.error('Login failed');
+      setError(err.message || 'Invalid email or password');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <AuthLayout 
-      title="Welcome back" 
-      subtitle="Enter your credentials to access your account"
+    <AuthLayout
+      title="Welcome back 👋"
+      subtitle="Sign in to continue your learning journey"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="bg-red-50 border border-red-200 dark:bg-red-900/10 dark:border-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-md flex items-center gap-2 text-sm">
+          <div
+            className="flex items-center gap-2.5 p-3.5 rounded-xl text-sm"
+            style={{
+              background: 'rgba(239,68,68,0.08)',
+              border: '1px solid rgba(239,68,68,0.25)',
+              color: '#f87171'
+            }}
+          >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <p>{error}</p>
           </div>
         )}
-        
+
+        {/* Email */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">Email Address</label>
+          <label
+            className="text-sm font-medium"
+            style={{ color: 'var(--foreground)' }}
+          >
+            Email Address
+          </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Mail className="h-4 w-4 text-muted-foreground" />
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <Mail className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
             </div>
-            <Input 
-              {...register('email')} 
-              type="email" 
-              placeholder="you@example.com" 
-              className="pl-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground transition-all duration-200"
+            <input
+              {...register('email')}
+              type="email"
+              placeholder="you@example.com"
+              className="study-input pl-10"
+              autoComplete="email"
             />
           </div>
-          {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
+          {errors.email && (
+            <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>
+          )}
         </div>
 
+        {/* Password */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-foreground">Password</label>
-            <Link to="/forgot-password" className="text-xs text-primary hover:text-primary/80 transition-colors">
+            <label
+              className="text-sm font-medium"
+              style={{ color: 'var(--foreground)' }}
+            >
+              Password
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-xs font-medium transition-opacity hover:opacity-70"
+              style={{ color: 'var(--primary)' }}
+            >
               Forgot password?
             </Link>
           </div>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Lock className="h-4 w-4 text-muted-foreground" />
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <Lock className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
             </div>
-            <Input 
-              {...register('password')} 
-              type={showPassword ? "text" : "password"} 
-              placeholder="••••••••" 
-              className="pl-10 pr-10 bg-background border-input focus-visible:ring-ring focus-visible:border-ring text-foreground transition-all duration-200"
+            <input
+              {...register('password')}
+              type={showPassword ? 'text' : 'password'}
+              placeholder="••••••••"
+              className="study-input pl-10 pr-10"
+              autoComplete="current-password"
             />
-            <button 
+            <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground transition-colors"
+              className="absolute inset-y-0 right-0 pr-3.5 flex items-center transition-opacity hover:opacity-70"
+              style={{ color: 'var(--muted-foreground)' }}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
+          {errors.password && (
+            <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
+          )}
         </div>
 
-        <Button 
-          type="submit" 
-          className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex justify-between items-center px-6 mt-6"
+        {/* Submit */}
+        <button
+          type="submit"
           disabled={isSubmitting}
+          className="btn-primary w-full h-11 mt-2"
+          style={{ borderRadius: '10px', fontSize: '0.9rem' }}
         >
-          <span className="font-semibold text-base">{isSubmitting ? 'Signing in...' : 'Sign in'}</span>
-          {!isSubmitting && <ArrowRight className="h-5 w-5" />}
-        </Button>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Signing in...
+            </>
+          ) : (
+            <>
+              Sign in
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
       </form>
 
-      <div className="mt-8 text-center text-sm text-muted-foreground">
-        Don't have an account?{' '}
-        <Link 
-          to="/register" 
-          className="font-medium text-primary hover:text-primary/80 transition-colors hover:underline"
-        >
-          Create an account
-        </Link>
+      {/* Divider */}
+      <div className="flex items-center gap-3 my-6">
+        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
+        <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
+          New to DevBrain?
+        </span>
+        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
       </div>
+
+      <Link
+        to="/register"
+        className="btn-ghost w-full h-11 flex items-center justify-center"
+        style={{ borderRadius: '10px', fontSize: '0.9rem' }}
+      >
+        Create free account
+      </Link>
     </AuthLayout>
   );
 }

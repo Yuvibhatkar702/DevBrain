@@ -35,6 +35,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     background: 'var(--card)',
                     color: 'var(--foreground)',
                     border: '1px solid var(--border)',
+                    borderRadius: '12px',
+                    fontSize: '0.875rem',
+                    fontWeight: '500',
+                    boxShadow: '0 8px 24px -4px rgba(0,0,0,0.25)',
                   },
                 }}
               />
