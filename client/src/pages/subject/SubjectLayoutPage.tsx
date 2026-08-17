@@ -867,6 +867,7 @@ export default function SubjectLayoutPage() {
                         ref={reactQuillRef}
                         key={editedTopic.id}
                         theme="snow"
+                        readOnly={isMobile}
                         value={editedTopic.notes || ''} 
                         onChange={(content) => setEditedTopic({...editedTopic, notes: content})}
                         modules={quillModules}
@@ -986,6 +987,7 @@ export default function SubjectLayoutPage() {
                           height="600px"
                           language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
                           theme="vs-dark"
+                          options={{ readOnly: isMobile }}
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
                           onChange={(val) => {
                             const newFiles = [...(editedTopic.codeFiles || [])];

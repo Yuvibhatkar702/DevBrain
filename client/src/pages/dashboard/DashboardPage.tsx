@@ -23,6 +23,21 @@ export default function DashboardPage() {
     }
   });
 
+  const { data: subjects = [], isLoading: isLoadingSubjects } = useQuery({
+    queryKey: ['technologies'],
+    queryFn: async () => {
+      const res = await api.get('/technologies');
+      return res.data;
+    }
+  });
+
+  // Sort subjects by updatedAt or fallback to showing the first 3
+  const recentSubjects = useMemo(() => {
+    return [...subjects]
+      .sort((a: any, b: any) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
+      .slice(0, 3);
+  }, [subjects]);
+
   // ---- Heatmap state ----
   const currentMonthIdx = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -300,47 +315,74 @@ export default function DashboardPage() {
 
         </div>
 
-        {/* ===== QUICK ACTIONS ===== */}
+        {/* ===== RECENT SUBJECTS ===== */}
         <div className="animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-          <h2
-            className="text-base font-bold mb-4"
-            style={{ color: 'var(--foreground)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            Quick Actions
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {[
-              { label: 'DSA Practice', icon: <Code2 className="h-5 w-5" />, to: '/dsa', color: '#8b5cf6' },
-              { label: 'Interview Prep', icon: <Brain className="h-5 w-5" />, to: '/interview', color: '#06b6d4' },
-              { label: 'Projects', icon: <FolderKanban className="h-5 w-5" />, to: '/projects', color: '#f59e0b' },
-              { label: 'Progress', icon: <TrendingUp className="h-5 w-5" />, to: '/progress', color: '#ec4899' },
-            ].map((action) => (
-              <button
-                key={action.to}
-                onClick={() => navigate(action.to)}
-                className="flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl border text-center transition-all hover:scale-[1.03] cursor-pointer"
-                style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = action.color;
-                  e.currentTarget.style.background = `${action.color}10`;
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.background = 'var(--card)';
-                }}
-              >
-                <div
-                  className="h-10 w-10 rounded-xl flex items-center justify-center"
-                  style={{ background: `${action.color}18`, color: action.color }}
-                >
-                  {action.icon}
-                </div>
-                <span className="text-[13px] font-semibold" style={{ color: 'var(--foreground)' }}>
-                  {action.label}
-                </span>
-              </button>
-            ))}
+          <div className="flex justify-between items-center mb-4">
+            <h2
+              className="text-base font-bold"
+              style={{ color: 'var(--foreground)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            >
+              Recent Subjects
+            </h2>
+            <button 
+              onClick={() => navigate('/technologies')}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              View All
+            </button>
           </div>
+          
+          {isLoadingSubjects ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {[1, 2, 3].map((_, i) => (
+                <div key={i} className="h-24 rounded-2xl animate-pulse" style={{ background: 'var(--muted)' }} />
+              ))}
+            </div>
+          ) : recentSubjects.length === 0 ? (
+            <div className="p-6 rounded-2xl border border-dashed flex flex-col items-center justify-center gap-2 text-center" style={{ borderColor: 'var(--border)' }}>
+              <p className="text-sm text-muted-foreground">No recent subjects found.</p>
+              <button 
+                onClick={() => navigate('/technologies')}
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Create your first subject
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {recentSubjects.map((subject: any) => (
+                <button
+                  key={subject._id}
+                  onClick={() => navigate(`/subjects/${subject._id}`)}
+                  className="flex items-center gap-3 p-4 rounded-2xl border text-left transition-all hover:scale-[1.02] cursor-pointer"
+                  style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.borderColor = subject.color || '#8b5cf6';
+                    e.currentTarget.style.background = `${subject.color || '#8b5cf6'}10`;
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.borderColor = 'var(--border)';
+                    e.currentTarget.style.background = 'var(--card)';
+                  }}
+                >
+                  <div
+                    className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ background: `${subject.color || '#8b5cf6'}18`, color: subject.color || '#8b5cf6' }}
+                  >
+                    <FolderKanban className="h-6 w-6" />
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    <span className="text-[14px] font-bold truncate block" style={{ color: 'var(--foreground)' }}>
+                      {subject.name}
+                    </span>
+                    <span className="text-[12px] text-muted-foreground truncate block mt-0.5">
+                      {subject.modules?.length || 0} Phases
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
       </div>

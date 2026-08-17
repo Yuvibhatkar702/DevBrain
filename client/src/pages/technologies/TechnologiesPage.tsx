@@ -126,7 +126,7 @@ export default function TechnologiesPage() {
                         deleteTechnologyMutation.mutate(s._id);
                       }
                     }}
-                    className="absolute top-3 right-3 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all z-10"
+                    className="hidden md:block absolute top-3 right-3 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all z-10"
                     style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444' }}
                     title="Delete"
                   >
