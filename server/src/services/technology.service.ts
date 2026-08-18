@@ -1,4 +1,3 @@
-import { AiService } from './ai.service';
 import { TechnologyRepository } from '../repositories/technology.repository';
 import { ApiError } from '../utils/ApiError';
 import Module from '../models/Module.js';
@@ -101,68 +100,6 @@ export class TechnologyService {
   }
 
   async seedPresetSyllabus(userId: string, id: string, presetType: string) {
-    const tech: any = await this.findById(userId, id);
-    
-    let syllabusData: { 
-      module: string; 
-      topics: { title: string; notes: string; fileName: string; code: string }[] 
-    }[] = [];
-    
-    // Call Mistral AI to dynamically generate the syllabus
-    try {
-      syllabusData = await AiService.generateSyllabus(tech.name);
-    } catch (err) {
-      console.error("AI Generation failed:", err);
-      throw new ApiError(500, "Failed to generate syllabus with AI");
-    }
-
-    let moduleOrder = 0;
-    for (const modItem of syllabusData) {
-      let moduleDoc = await Module.findOne({
-        user: userId,
-        technology: tech._id,
-        title: modItem.module
-      });
-
-      if (!moduleDoc) {
-        const moduleSlug = modItem.module.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        moduleDoc = await Module.create({
-          user: userId,
-          technology: tech._id,
-          title: modItem.module,
-          slug: moduleSlug,
-          order: moduleOrder++,
-        });
-      }
-
-      let topicOrder = 0;
-      for (const topicObj of modItem.topics) {
-        const topicSlug = topicObj.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const existingTopic = await Topic.findOne({
-          user: userId,
-          module: moduleDoc._id,
-          title: topicObj.title
-        });
-
-        if (!existingTopic) {
-          await Topic.create({
-            user: userId,
-            module: moduleDoc._id,
-            title: topicObj.title,
-            slug: topicSlug,
-            content: topicObj.notes || '',
-            order: topicOrder++,
-            isCompleted: false,
-            codeExamples: [{ 
-              name: topicObj.fileName || 'example.js', 
-              content: topicObj.code || '' 
-            }],
-            resources: ['https://developer.mozilla.org/']
-          });
-        }
-      }
-    }
-
-    return { message: `AI syllabus imported successfully for ${tech.name}!` };
+    return { message: "Presets disabled" };
   }
 }

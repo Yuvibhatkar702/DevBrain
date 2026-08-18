@@ -1,5 +1,6 @@
 import { TopicRepository } from '../repositories/topic.repository';
 import { ApiError } from '../utils/ApiError';
+import { AiService } from './ai.service.js';
 
 export class TopicService {
   private repo = new TopicRepository();
@@ -22,4 +23,9 @@ export class TopicService {
   async addCodeExample(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.addCodeExample(id, data); }
   async removeCodeExample(userId: string, id: string, exampleId: string) { await this.findById(userId, id); return this.repo.removeCodeExample(id, exampleId); }
   async findRecentlyOpened(userId: string, limit: number) { return this.repo.findRecentlyOpened(userId, limit); }
+
+  async chatWithTutor(userId: string, id: string, chatHistory: any[]) {
+    const topic: any = await this.findById(userId, id);
+    return await AiService.chatWithTutor(topic.title, topic.content || '', chatHistory);
+  }
 }

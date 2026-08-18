@@ -11,4 +11,5 @@ router.patch('/:id', controller.update);
 router.delete('/:id', controller.remove);
 router.post('/:id/code-examples', controller.addCodeExample);
 router.delete('/:id/code-examples/:exampleId', controller.removeCodeExample);
+router.post('/:id/chat', controller.chatWithTutor);
 export default router;

@@ -16,6 +16,7 @@ if (typeof window !== 'undefined') {
 Quill.register('modules/resize', ResizeModule);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
+import { AiChatWidget } from '../../components/AiChatWidget';
 
 const uploadImageToCloudinary = async (file: File): Promise<string> => {
   const formData = new FormData();
@@ -281,17 +282,7 @@ export default function SubjectLayoutPage() {
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
-  const handleGenerateAISyllabus = async () => {
-    try {
-      const toastId = toast.loading("Mistral AI is designing your syllabus...");
-      await seedPresetSyllabusMutation.mutateAsync('ai');
-      toast.dismiss(toastId);
-      toast.success("AI Syllabus generated successfully!");
-    } catch (err) {
-      toast.dismiss();
-      toast.error("Failed to generate AI syllabus");
-    }
-  };
+
 
   if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading subject...</div>;
   if (!subject) return <div className="p-8 text-center text-muted-foreground">Subject not found.</div>;
@@ -455,18 +446,6 @@ export default function SubjectLayoutPage() {
                 Create your first phase to start organizing topics for this subject.
               </p>
               <div className="space-y-2 w-full">
-                <button
-                  onClick={handleGenerateAISyllabus}
-                  disabled={seedPresetSyllabusMutation.isPending}
-                  className="w-full py-2.5 px-3 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold text-xs transition-all shadow-sm disabled:opacity-50"
-                >
-                  {seedPresetSyllabusMutation.isPending ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <Sparkles className="h-4 w-4 fill-white" />
-                  )}
-                  Auto-Generate with AI
-                </button>
                 <button
                   onClick={async () => {
                     const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
@@ -643,26 +622,8 @@ export default function SubjectLayoutPage() {
                 {subject.topics.length === 0 ? 'No Phases or Topics Yet' : 'Select a Topic'}
               </h3>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                {subject.topics.length === 0
-                  ? 'Use AI to generate a complete syllabus for this subject automatically.'
-                  : 'Select a topic from the left sidebar to view notes, code snippets, and resources.'}
+                Create a phase or select a topic from the left sidebar to view notes, code snippets, and resources.
               </p>
-              {subject.topics.length === 0 && (
-                <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                  <button
-                    onClick={handleGenerateAISyllabus}
-                    disabled={seedPresetSyllabusMutation.isPending}
-                    className="py-2.5 px-5 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold text-xs transition-all shadow-md hover:shadow-lg disabled:opacity-50"
-                  >
-                    {seedPresetSyllabusMutation.isPending ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <Sparkles className="h-4 w-4 fill-white" />
-                    )}
-                    Auto-Generate with AI
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         ) : (
@@ -760,6 +721,7 @@ export default function SubjectLayoutPage() {
                 {activeTab === 'notes' && (
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
                     <div className="flex-1 bg-card border border-border rounded-xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-14 lg:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
+
                       <ReactQuill
                         ref={reactQuillRef}
                         key={editedTopic.id}
@@ -863,6 +825,7 @@ export default function SubjectLayoutPage() {
                       </div>
 
                       <div className="flex-1 relative flex flex-col bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
+
                         <Editor
                           key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}`}
                           height="600px"
@@ -973,6 +936,7 @@ export default function SubjectLayoutPage() {
           </>
         )}
       </div>
+      {editedTopic && <AiChatWidget topicId={editedTopic.id} />}
     </div>
   );
 }

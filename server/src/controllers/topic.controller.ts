@@ -52,3 +52,10 @@ export const removeCodeExample = async (req: Request, res: Response, next: NextF
     res.json(ApiResponse.success(data, 'Removed'));
   } catch (error) { next(error); }
 };
+
+export const chatWithTutor = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const reply = await service.chatWithTutor(req.user!._id, req.params.id, req.body.messages || []);
+    res.json(ApiResponse.success({ reply }, 'Generated reply'));
+  } catch (error) { next(error); }
+};
