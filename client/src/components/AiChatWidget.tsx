@@ -138,11 +138,9 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({ topicId, inline = fa
             </p>
           </div>
         </div>
-        {!inline && (
-          <button onClick={() => setIsOpen(false)} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground transition-colors">
-            <X className="w-4 h-4" />
-          </button>
-        )}
+        <button onClick={() => setIsOpen(false)} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground transition-colors">
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Messages */}
@@ -179,7 +177,7 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({ topicId, inline = fa
       </div>
 
       {/* Input Area */}
-      <div className="p-3 border-t border-border bg-background shrink-0">
+      <div className={`p-3 border-t border-border bg-background shrink-0 ${inline ? 'pb-8 md:pb-12' : ''}`}>
         <div className="flex items-end gap-2 bg-muted rounded-xl p-1 shadow-sm border border-border/50 focus-within:border-purple-500/50 transition-colors">
           {/* Mic Button */}
           <button
