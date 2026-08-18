@@ -11,6 +11,8 @@ export class AiService {
 
     if (!response.ok) throw new Error('Mistral AI API Error');
     const data = await response.json();
-    return JSON.parse(data.choices[0].message.content.replace(/\\\json/g, '').replace(/\\\/g, '').trim());
+    const content = data.choices[0].message.content;
+    const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
+    return JSON.parse(cleanJson);
   }
 }
