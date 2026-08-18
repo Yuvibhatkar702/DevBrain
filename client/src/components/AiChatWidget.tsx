@@ -36,15 +36,16 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({ topicId }) => {
     setIsLoading(true);
 
     try {
-      const res = await api.post(`/topics/${topicId}/chat`, { messages: newMessages });
-      if (res.data?.success && res.data?.data?.reply) {
-        setMessages([...newMessages, { role: 'ai', content: res.data.data.reply }]);
+      const res: any = await api.post(`/topics/${topicId}/chat`, { messages: newMessages });
+      // axios interceptor already unwraps response.data, so res IS the API response body
+      if (res?.success && res?.data?.reply) {
+        setMessages([...newMessages, { role: 'ai', content: res.data.reply }]);
       } else {
-        throw new Error(res.data?.message || "Invalid response format");
+        throw new Error(res?.message || "Invalid response format");
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Chat error:", error);
-      setMessages([...newMessages, { role: 'ai', content: "Sorry, I'm having trouble connecting right now. Please try again later." }]);
+      setMessages([...newMessages, { role: 'ai', content: `Sorry, I couldn't get a response. ${error?.message || 'Please try again.'}` }]);
     } finally {
       setIsLoading(false);
     }
