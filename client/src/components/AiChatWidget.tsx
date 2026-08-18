@@ -37,8 +37,10 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({ topicId }) => {
 
     try {
       const res = await api.post(`/topics/${topicId}/chat`, { messages: newMessages });
-      if (res.data && res.data.data && res.data.data.reply) {
+      if (res.data?.success && res.data?.data?.reply) {
         setMessages([...newMessages, { role: 'ai', content: res.data.data.reply }]);
+      } else {
+        throw new Error(res.data?.message || "Invalid response format");
       }
     } catch (error) {
       console.error("Chat error:", error);
