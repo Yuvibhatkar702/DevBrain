@@ -948,18 +948,17 @@ export default function SubjectLayoutPage() {
                 )}
               </div>
             </div>
-              {/* Inline AI Chat Panel — shown when topic sidebar is closed */}
-              {!isSidebarOpen && !isMobile && (
-                <div className="w-[340px] shrink-0">
-                  <AiChatWidget topicId={editedTopic.id} inline={true} />
-                </div>
+              {/* AI Chat Widget (Handles both inline and floating rendering internally) */}
+              {editedTopic && (
+                <AiChatWidget 
+                  topicId={editedTopic.id} 
+                  inline={!isSidebarOpen && !isMobile} 
+                />
               )}
             </div>
           </>
         )}
       </div>
-      {/* Floating AI Chat — shown only when topic sidebar is open or on mobile */}
-      {editedTopic && (isSidebarOpen || isMobile) && <AiChatWidget topicId={editedTopic.id} />}
     </div>
   );
 }
