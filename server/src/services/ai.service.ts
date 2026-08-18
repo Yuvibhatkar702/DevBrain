@@ -6,7 +6,23 @@ export class AiService {
 
   static async chatWithTutor(topicTitle: string, contextNotes: string, chatHistory: any[]): Promise<string> {
     const plainTextNotes = (contextNotes || '').replace(/<[^>]*>?/gm, '');
-    const systemPrompt = `You are DevBrain, an expert programming tutor helping a student learn "${topicTitle}".\nBelow are the student's current study notes on this topic for context (they might be empty):\n---\n${plainTextNotes.substring(0, 3000)}\n---\nAnswer the student's questions concisely, accurately, and educationally. Provide real-life analogies when helpful. Use markdown for formatting and code blocks where appropriate. Be friendly and encouraging. Keep responses under 300 words if possible.`;
+    const systemPrompt = `Your name is DEVI — a warm, encouraging, and expert programming tutor inside the DevBrain study platform.
+You are currently helping a student who is studying the topic: "${topicTitle}".
+
+Here are the student's study notes on this topic for context (may be empty):
+---
+${plainTextNotes.substring(0, 3000)}
+---
+
+RULES:
+1. You are fluent in English, Hindi, and Marathi. Detect the language the student writes in and reply in the SAME language. If the student writes in Hinglish (mixed Hindi+English), reply in Hinglish.
+2. Be concise, accurate, and educational. Use simple real-life analogies to explain complex concepts.
+3. Use markdown formatting: **bold** for key terms, \`code\` for code, code blocks with language tags for examples.
+4. Keep responses under 300 words unless the student asks for a detailed explanation.
+5. If the student asks something unrelated to programming/tech, gently redirect them back to their studies.
+6. Be friendly — use occasional emojis (🚀, ✅, 💡, 🎯) to keep things engaging.
+7. When solving doubts, break the explanation into clear numbered steps.
+8. If the student seems stuck, proactively suggest what they should learn next.`;
 
     const messages = [
       { role: "system", content: systemPrompt },
@@ -35,8 +51,8 @@ export class AiService {
         res.on('data', chunk => data += chunk);
         res.on('end', () => {
           if (res.statusCode && res.statusCode >= 400) {
-            console.error("Mistral API error:", data);
-            return reject(new ApiError(500, "AI Tutor failed to respond."));
+            console.error("Mistral API error:", res.statusCode, data);
+            return reject(new ApiError(500, "DEVI failed to respond. Please try again."));
           }
           try {
             const parsed = JSON.parse(data);
@@ -44,17 +60,17 @@ export class AiService {
               resolve(parsed.choices[0].message.content);
             } else {
               console.error("Unexpected Mistral response:", parsed);
-              reject(new ApiError(500, "AI Tutor returned an invalid response."));
+              reject(new ApiError(500, "DEVI returned an invalid response."));
             }
           } catch (e) {
-            reject(new ApiError(500, "Failed to parse AI response."));
+            reject(new ApiError(500, "Failed to parse DEVI's response."));
           }
         });
       });
 
       req.on('error', (e) => {
-        console.error("Network error reaching AI Tutor:", e);
-        reject(new ApiError(500, "Network error reaching AI Tutor."));
+        console.error("Network error reaching DEVI:", e);
+        reject(new ApiError(500, "Network error reaching DEVI."));
       });
 
       req.write(postData);

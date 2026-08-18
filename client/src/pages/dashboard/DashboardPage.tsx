@@ -376,7 +376,7 @@ export default function DashboardPage() {
                       {subject.name}
                     </span>
                     <span className="text-[12px] text-muted-foreground truncate block mt-0.5">
-                      {subject.modules?.length || 0} Phases
+                      {subject.moduleCount || subject.modules?.length || 0} Phases
                     </span>
                   </div>
                 </button>

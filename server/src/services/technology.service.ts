@@ -21,6 +21,7 @@ export class TechnologyService {
 
         return {
           ...techObj,
+          moduleCount: modules.length,
           totalTopics,
           completedTopics,
           progress,

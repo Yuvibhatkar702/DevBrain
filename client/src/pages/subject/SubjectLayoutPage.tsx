@@ -246,16 +246,30 @@ export default function SubjectLayoutPage() {
   useEffect(() => {
     if (subject) {
       let targetTopic = subject.topics.find(t => t.id === topicId);
+      
       if (!targetTopic) {
-        setActiveTopic(null);
-        setEditedTopic(null);
-        if (subject.topics.length > 0) {
+        // Try to restore from local storage
+        const lastViewed = localStorage.getItem(`lastViewedTopic_${subjectId}`);
+        targetTopic = subject.topics.find(t => t.id === lastViewed);
+        
+        // Fallback to the first topic
+        if (!targetTopic && subject.topics.length > 0) {
           targetTopic = subject.topics[0];
+        }
+
+        if (targetTopic) {
           navigate(`/subjects/${subjectId}?topic=${targetTopic.id}`, { replace: true });
+        } else {
+          setActiveTopic(null);
+          setEditedTopic(null);
         }
         return;
       }
+      
       if (targetTopic && (!activeTopic || activeTopic.id !== targetTopic.id)) {
+        // Save current topic to local storage for future visits
+        localStorage.setItem(`lastViewedTopic_${subjectId}`, targetTopic.id);
+
         const topicToEdit = { ...targetTopic };
         if (!topicToEdit.codeFiles || topicToEdit.codeFiles.length === 0) {
           topicToEdit.codeFiles = [{ name: 'main.js', content: '' }];
@@ -269,7 +283,7 @@ export default function SubjectLayoutPage() {
         setExpandedPhases(prev => ({ ...prev, [phase]: true }));
       }
     }
-  }, [topicId, subject, subjectId, navigate]);
+  }, [subject, topicId, subjectId, navigate, activeTopic]);
 
   const handleSelectTopic = async (t: TopicData) => {
     if (activeTopic && t.id === activeTopic.id) {
@@ -716,7 +730,8 @@ export default function SubjectLayoutPage() {
               </button>
             </div>
 
-            <div ref={mainContentRef} className="absolute inset-0 z-10 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
+            <div className="absolute inset-0 z-10 flex flex-row">
+              <div ref={mainContentRef} className="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
               <div className="w-full max-w-6xl min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
@@ -933,10 +948,18 @@ export default function SubjectLayoutPage() {
                 )}
               </div>
             </div>
+              {/* Inline AI Chat Panel — shown when topic sidebar is closed */}
+              {!isSidebarOpen && !isMobile && (
+                <div className="w-[340px] shrink-0">
+                  <AiChatWidget topicId={editedTopic.id} inline={true} />
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
-      {editedTopic && <AiChatWidget topicId={editedTopic.id} />}
+      {/* Floating AI Chat — shown only when topic sidebar is open or on mobile */}
+      {editedTopic && (isSidebarOpen || isMobile) && <AiChatWidget topicId={editedTopic.id} />}
     </div>
   );
 }
