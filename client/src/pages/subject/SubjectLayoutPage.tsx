@@ -676,14 +676,19 @@ export default function SubjectLayoutPage() {
           <>
             <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)', backgroundSize: '24px 24px' }} />
 
-            {!isSidebarOpen && document.getElementById('navbar-left-portal') && createPortal(
+            {document.getElementById('sidebar-top-action-portal') && createPortal(
               <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="p-1.5 mr-2 bg-background rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors border border-border shadow-sm"
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                className={`p-2 rounded-xl transition-all flex items-center justify-center ${
+                  isSidebarOpen 
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105' 
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/80'
+                }`}
+                title={isSidebarOpen ? "Close Phases Sidebar" : "Open Phases Sidebar"}
               >
-                <PanelLeft className="h-4 w-4" />
+                <PanelLeft className="h-5 w-5" />
               </button>,
-              document.getElementById('navbar-left-portal')!
+              document.getElementById('sidebar-top-action-portal')!
             )}
 
             {document.getElementById('navbar-center-portal') && createPortal(

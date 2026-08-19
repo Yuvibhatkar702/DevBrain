@@ -1,6 +1,7 @@
 import { UserRepository } from '../repositories/user.repository.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/tokens.js';
+import { seedReactForUser } from '../utils/autoSeed.js';
 import bcrypt from 'bcryptjs';
 
 const userRepository = new UserRepository();
@@ -15,6 +16,9 @@ export class AuthService {
     const refreshToken = generateRefreshToken(user.id);
     await userRepository.updateRefreshToken(user.id, refreshToken);
     
+    // Auto-seed React for new user asynchronously
+    seedReactForUser(user.id).catch(() => {});
+    
     return { user, accessToken, refreshToken };
   }
 
@@ -28,6 +32,9 @@ export class AuthService {
     const accessToken = generateAccessToken(user.id);
     const refreshToken = generateRefreshToken(user.id);
     await userRepository.updateRefreshToken(user.id, refreshToken);
+    
+    // Ensure React phases exist for user asynchronously
+    seedReactForUser(user.id).catch(() => {});
     
     return { user, accessToken, refreshToken };
   }

@@ -77,30 +77,12 @@ export default function AppShell() {
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full overflow-hidden" style={{ background: 'var(--sidebar)' }}>
-      {/* Logo */}
+      {/* Top Action / Phase Sidebar toggle portal */}
       <div
-        className={`h-16 shrink-0 flex items-center cursor-pointer select-none border-b ${sidebarCollapsed ? 'px-0 justify-center' : 'px-4 gap-3'}`}
+        className={`h-16 shrink-0 flex items-center border-b ${sidebarCollapsed ? 'px-0 justify-center' : 'px-3 justify-between'}`}
         style={{ borderColor: 'var(--sidebar-border)' }}
-        onClick={() => navigate('/')}
       >
-        <img
-          src="/favicon.png"
-          alt="YuviStack Favicon"
-          className={`shrink-0 rounded-xl object-contain transition-transform hover:scale-105 ${sidebarCollapsed ? 'h-7 w-7' : 'h-9 w-9'}`}
-        />
-        {!sidebarCollapsed && (
-          <div className="overflow-hidden">
-            <span
-              className="text-lg font-bold tracking-tight block bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 bg-clip-text text-transparent"
-              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-            >
-              YuviStack
-            </span>
-            <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-              Study Platform
-            </span>
-          </div>
-        )}
+        <div id="sidebar-top-action-portal" className="flex items-center justify-center w-full" />
       </div>
 
       {/* Nav Items - scrollable */}
@@ -277,22 +259,35 @@ export default function AppShell() {
           className="h-16 flex items-center justify-between px-4 sm:px-6 shrink-0 border-b sticky top-0 z-30"
           style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
         >
-          {/* Mobile hamburger + Logo */}
-          <div className="flex items-center gap-3">
+          {/* Left section: Logo & Navigation */}
+          <div className="flex items-center gap-3 shrink-0">
             <button
-              className="lg:hidden p-2 rounded-lg transition-colors"
-              style={{ color: 'var(--muted-foreground)' }}
+              className="lg:hidden p-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               onClick={() => setMobileSidebarOpen(true)}
+              title="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
 
+            {/* Prominent Navbar Logo on Desktop and Mobile */}
+            <div
+              className="flex items-center gap-2 cursor-pointer select-none group shrink-0"
+              onClick={() => navigate('/')}
+              title="YuviStack — Home"
+            >
+              <img
+                src="/logo.png"
+                alt="YuviStack Logo"
+                className="h-10 sm:h-11 md:h-12 w-auto max-w-[200px] sm:max-w-[250px] md:max-w-[290px] object-contain drop-shadow-[0_2px_14px_rgba(99,102,241,0.4)] transition-all group-hover:scale-105"
+              />
+            </div>
+
             {/* Page title portal area */}
-            <div id="navbar-left-portal" className="flex items-center" />
+            <div id="navbar-left-portal" className="flex items-center ml-1" />
           </div>
 
           {/* Center portal (tabs etc.) */}
-          <div id="navbar-center-portal" className="flex-1 flex justify-center px-4 overflow-hidden h-full" />
+          <div id="navbar-center-portal" className="flex-1 flex justify-center px-2 sm:px-4 overflow-hidden h-full" />
 
           {/* Right actions */}
           <div className="flex items-center gap-2">

@@ -11,6 +11,8 @@ import { apiLimiter } from './middleware/rateLimiter.js';
 import routes from './routes/index.js';
 import { logger } from './utils/logger.js';
 
+import { autoSeedAllUsers } from './utils/autoSeed.js';
+
 const app = express();
 app.use(compression());
 
@@ -31,6 +33,7 @@ app.use(errorHandler);
 
 const start = async () => {
   await connectDB();
+  await autoSeedAllUsers().catch(e => logger.error(`Auto-seed error: ${e.message}`));
   app.listen(env.PORT, () => {
     logger.info(`Server running on port ${env.PORT} in ${env.NODE_ENV} mode`);
   });
