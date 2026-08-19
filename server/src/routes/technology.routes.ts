@@ -12,4 +12,5 @@ router.delete('/:id', controller.remove);
 router.patch('/:id/favorite', controller.toggleFavorite);
 router.patch('/:id/reorder', controller.reorder);
 router.post('/:id/seed-preset-syllabus', controller.seedPresetSyllabus);
+router.post('/:id/bulk-import', controller.bulkImportSyllabus);
 export default router;

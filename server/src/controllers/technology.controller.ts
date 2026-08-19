@@ -67,3 +67,10 @@ export const seedPresetSyllabus = async (req: Request, res: Response, next: Next
     res.json(ApiResponse.success(data, 'Syllabus imported successfully'));
   } catch (error) { next(error); }
 };
+
+export const bulkImportSyllabus = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await service.bulkImportSyllabus(req.user!._id, req.params.id, req.body);
+    res.json(ApiResponse.success(data, 'Syllabus imported successfully'));
+  } catch (error) { next(error); }
+};

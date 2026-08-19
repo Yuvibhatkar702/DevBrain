@@ -200,6 +200,23 @@ export function useSubjectData(subjectId: string | undefined) {
     }
   });
 
+  const bulkImportSyllabusMutation = useMutation({
+    mutationFn: async (text: string) => {
+      const res: any = await api.post(`/technologies/${subjectId}/bulk-import`, { text });
+      return res.data;
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['technologies'] });
+      const phasesCount = data?.phasesImported || data?.data?.phasesImported || 0;
+      const topicsCount = data?.topicsImported || data?.data?.topicsImported || 0;
+      toast.success(`🎉 Successfully imported ${phasesCount} phases and ${topicsCount} topics!`);
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || err.message || 'Failed to import syllabus');
+    }
+  });
+
   return {
     subject,
     isLoading,
@@ -214,6 +231,7 @@ export function useSubjectData(subjectId: string | undefined) {
     renameSubjectMutation,
     renamePhaseMutation,
     renameTopicMutation,
-    seedPresetSyllabusMutation
+    seedPresetSyllabusMutation,
+    bulkImportSyllabusMutation
   };
 }

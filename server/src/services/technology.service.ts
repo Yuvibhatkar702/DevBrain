@@ -119,4 +119,130 @@ export class TechnologyService {
   async seedPresetSyllabus(userId: string, id: string, presetType: string) {
     return { message: "Presets disabled" };
   }
+
+  async bulkImportSyllabus(userId: string, techId: string, payload: { phases?: Array<{ title: string, topics: string[] }>, text?: string }) {
+    await this.findById(userId, techId);
+
+    let phases = payload.phases || [];
+    if (!phases.length && payload.text) {
+      phases = parseSyllabusText(payload.text);
+    }
+
+    if (!phases.length) {
+      throw new ApiError(400, 'No phases or topics found to import. Please check your text format.');
+    }
+
+    const existingModuleCount = await Module.countDocuments({ technology: techId, user: userId });
+    let currentPhaseOrder = existingModuleCount + 1;
+    let totalCreatedTopics = 0;
+
+    for (const p of phases) {
+      const phaseTitle = p.title.trim();
+      if (!phaseTitle) continue;
+
+      const slug = phaseTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const createdModule = await Module.create({
+        technology: techId,
+        user: userId,
+        title: phaseTitle,
+        slug: `${slug}-${Date.now().toString().slice(-4)}`,
+        order: currentPhaseOrder++
+      });
+
+      const topicDocs = p.topics
+        .map(t => t.trim())
+        .filter(t => t.length > 0)
+        .map((t, idx) => {
+          const topicSlug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+          return {
+            module: createdModule._id,
+            user: userId,
+            title: t,
+            slug: `${topicSlug}-${idx + 1}-${Date.now().toString().slice(-4)}`,
+            order: idx + 1,
+            isCompleted: false,
+            content: `<h2>${t}</h2><p>Notes, concepts, and interview key takeaways for <strong>${t}</strong>.</p><p>Use DEVI AI Tutor for instant interactive code walkthroughs!</p>`,
+            codeExamples: [
+              {
+                name: 'Example.tsx',
+                content: `import React from 'react';\n\n// ${t} Demo\nexport default function Demo() {\n  return (\n    <div className="p-4 rounded-xl border border-slate-700 bg-slate-900 text-white">\n      <h3 className="font-bold">${t}</h3>\n    </div>\n  );\n}`
+              }
+            ]
+          };
+        });
+
+      if (topicDocs.length > 0) {
+        await Topic.insertMany(topicDocs);
+        totalCreatedTopics += topicDocs.length;
+      }
+    }
+
+    return {
+      phasesImported: phases.length,
+      topicsImported: totalCreatedTopics
+    };
+  }
+}
+
+export function parseSyllabusText(rawText: string): Array<{ title: string, topics: string[] }> {
+  const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const phases: Array<{ title: string, topics: string[] }> = [];
+
+  let currentPhaseTitle = '';
+  let currentTopics: string[] = [];
+
+  const isPhaseHeader = (line: string): boolean => {
+    const lower = line.toLowerCase();
+    return (
+      lower.startsWith('phase') ||
+      lower.startsWith('module') ||
+      lower.startsWith('section') ||
+      lower.startsWith('part') ||
+      lower.startsWith('day') ||
+      lower.startsWith('week') ||
+      lower.startsWith('chapter') ||
+      line.startsWith('#') ||
+      line.startsWith('🔥') ||
+      line.startsWith('🏆') ||
+      line.startsWith('💻') ||
+      line.startsWith('⚡') ||
+      line.startsWith('🚀') ||
+      (line.endsWith(':') && line.length < 60)
+    );
+  };
+
+  const cleanTopicName = (line: string): string => {
+    return line
+      .replace(/^[-*+•]\s*/, '')
+      .replace(/^\d+[\.\)]\s*/, '')
+      .replace(/^#{1,6}\s*/, '')
+      .trim();
+  };
+
+  for (const line of lines) {
+    if (isPhaseHeader(line)) {
+      if (currentPhaseTitle || currentTopics.length > 0) {
+        phases.push({
+          title: currentPhaseTitle || `Phase ${phases.length + 1}`,
+          topics: currentTopics
+        });
+        currentTopics = [];
+      }
+      currentPhaseTitle = line.replace(/^#{1,6}\s*/, '').trim();
+    } else {
+      const cleaned = cleanTopicName(line);
+      if (cleaned) {
+        currentTopics.push(cleaned);
+      }
+    }
+  }
+
+  if (currentPhaseTitle || currentTopics.length > 0) {
+    phases.push({
+      title: currentPhaseTitle || `Phase ${phases.length + 1}`,
+      topics: currentTopics
+    });
+  }
+
+  return phases.filter(p => p.topics.length > 0 || p.title.length > 0);
 }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -16,7 +16,9 @@ if (typeof window !== 'undefined') {
 Quill.register('modules/resize', ResizeModule);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
+import { BulkImportModal } from './BulkImportModal';
 import { AiChatWidget } from '../../components/AiChatWidget';
+import { markdownToCleanHtml } from '../../lib/helpers';
 import { useTheme } from '../../contexts/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -168,7 +170,7 @@ export default function SubjectLayoutPage() {
   const queryClient = useQueryClient();
   const { theme } = useTheme();
 
-  const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
 
   const searchParams = new URLSearchParams(location.search);
   const topicId = searchParams.get('topic');
@@ -178,6 +180,7 @@ export default function SubjectLayoutPage() {
   const [activeTab, setActiveTab] = useState<'notes' | 'code' | 'resources'>('notes');
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -186,8 +189,14 @@ export default function SubjectLayoutPage() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (subject && subject.topics && subject.topics.length === 0) {
+      setIsSidebarOpen(true);
+    }
+  }, [subject]);
 
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -229,6 +238,19 @@ export default function SubjectLayoutPage() {
         }
       }
     }
+  };
+
+  const currentTopicIndex = subject?.topics?.findIndex(t => t.id === editedTopic?.id) ?? -1;
+  const prevTopic = (subject?.topics && currentTopicIndex > 0) ? subject.topics[currentTopicIndex - 1] : null;
+  const nextTopic = (subject?.topics && currentTopicIndex >= 0 && currentTopicIndex < subject.topics.length - 1)
+    ? subject.topics[currentTopicIndex + 1]
+    : null;
+
+  const navigateToTopic = async (targetTopic: TopicData | null) => {
+    if (!targetTopic) return;
+    await flushPendingSave();
+    navigate(`/subjects/${subjectId}?topic=${targetTopic.id}`);
+    if (mainContentRef.current) mainContentRef.current.scrollTop = 0;
   };
 
   useEffect(() => {
@@ -403,6 +425,37 @@ export default function SubjectLayoutPage() {
     }
   };
 
+  const handleInsertAiNotes = async (aiContent: string, mode: 'append' | 'replace' = 'append') => {
+    if (!editedTopic) return;
+    const formattedHtml = markdownToCleanHtml(aiContent);
+    
+    let newNotes = '';
+    const existing = editedTopic.notes || '';
+    if (mode === 'replace' || !existing || existing === '<p><br></p>' || existing.trim() === '') {
+      newNotes = formattedHtml;
+    } else {
+      newNotes = `${existing}<p><br></p><hr/><p><br></p>${formattedHtml}`;
+    }
+    
+    const updated = { ...editedTopic, notes: newNotes };
+    setEditedTopic(updated);
+    setActiveTopic(updated);
+    editedTopicRef.current = updated;
+    activeTopicRef.current = updated;
+    setActiveTab('notes');
+    
+    try {
+      setIsSaving(true);
+      await updateTopicMutation.mutateAsync(updated);
+      setLastSaved(new Date());
+      toast.success("✨ DEVI notes written into editor!", { id: 'ai-notes-inserted', duration: 2500 });
+    } catch (err) {
+      toast.error("Failed to save notes");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
 
@@ -484,6 +537,12 @@ export default function SubjectLayoutPage() {
                 Create your first phase to start organizing topics for this subject.
               </p>
               <div className="space-y-2 w-full">
+                <button
+                  onClick={() => setIsBulkImportOpen(true)}
+                  className="w-full py-2.5 px-3 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-md shadow-purple-500/20 transition-all hover:scale-105 active:scale-95"
+                >
+                  <UploadCloud className="h-4 w-4" /> Paste & Import Syllabus
+                </button>
                 <button
                   onClick={async () => {
                     const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
@@ -639,60 +698,124 @@ export default function SubjectLayoutPage() {
           ))}
 
           {Object.keys(groupedTopics).length > 0 && (
-            <button
-              onClick={async () => {
-                const phaseName = prompt("Enter new phase name:");
-                if (phaseName && phaseName.trim()) {
-                  try {
-                    await createPhaseMutation.mutateAsync(phaseName.trim());
-                    setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                  } catch (err) { }
-                }
-              }}
-              className="w-full mt-2 mb-6 py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add New Phase
-            </button>
+            <div className="mt-2 mb-6 flex flex-col gap-2">
+              <button
+                onClick={() => setIsBulkImportOpen(true)}
+                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-purple-500/10 border border-purple-500/20 text-xs font-semibold text-purple-400 hover:bg-purple-500/20 transition-all shadow-sm"
+              >
+                <UploadCloud className="h-3.5 w-3.5" /> Paste & Import Syllabus
+              </button>
+              <button
+                onClick={async () => {
+                  const phaseName = prompt("Enter new phase name:");
+                  if (phaseName && phaseName.trim()) {
+                    try {
+                      await createPhaseMutation.mutateAsync(phaseName.trim());
+                      setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                    } catch (err) { }
+                  }
+                }}
+                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add New Phase
+              </button>
+            </div>
           )}
         </div>
       </div>
 
+      {document.getElementById('sidebar-top-action-portal') && createPortal(
+        <button
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          className={`p-2 rounded-xl transition-all flex items-center justify-center ${
+            isSidebarOpen 
+              ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105' 
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/80'
+          }`}
+          title={isSidebarOpen ? "Close Phases Sidebar" : "Open Phases Sidebar"}
+        >
+          <PanelLeft className="h-5 w-5" />
+        </button>,
+        document.getElementById('sidebar-top-action-portal')!
+      )}
+
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
         {!editedTopic ? (
           <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4 p-6 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-              <BookOpen className="h-7 w-7" />
+            <div className="w-16 h-16 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-1 shadow-md shadow-purple-500/10">
+              <UploadCloud className="h-8 w-8 animate-pulse" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-foreground">
-                {subject.topics.length === 0 ? 'No Phases or Topics Yet' : 'Select a Topic'}
+              <h3 className="text-xl font-bold text-foreground">
+                {subject.topics.length === 0 ? `Set up "${subject.name}" Syllabus` : 'Select a Topic'}
               </h3>
-              <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                Create a phase or select a topic from the left sidebar to view notes, code snippets, and resources.
+              <p className="text-xs text-muted-foreground mt-1 max-w-md leading-relaxed">
+                {subject.topics.length === 0 
+                  ? 'Paste your roadmap or syllabus text to auto-generate all phases & topics, or create custom phases manually.'
+                  : 'Select a topic from the left sidebar to view notes, code snippets, and resources.'}
               </p>
             </div>
+
+            {subject.topics.length === 0 ? (
+              <div className="flex flex-col sm:flex-row items-center gap-3 mt-4 w-full max-w-sm">
+                <button
+                  onClick={() => setIsBulkImportOpen(true)}
+                  className="w-full sm:w-auto flex-1 py-3 px-5 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-purple-500/25 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  <UploadCloud className="h-4 w-4" /> Paste & Import Syllabus
+                </button>
+                <button
+                  onClick={async () => {
+                    const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                    if (phaseName && phaseName.trim()) {
+                      try {
+                        await createPhaseMutation.mutateAsync(phaseName.trim());
+                        setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
+                        setIsSidebarOpen(true);
+                        toast.success(`Phase "${phaseName.trim()}" created!`);
+                      } catch (err) {
+                        toast.error("Failed to create phase");
+                      }
+                    }
+                  }}
+                  className="w-full sm:w-auto py-3 px-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-all cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 text-purple-400" /> Create Phase
+                </button>
+              </div>
+            ) : (
+              !isSidebarOpen && (
+                <button
+                  onClick={() => setIsSidebarOpen(true)}
+                  className="mt-2 py-2.5 px-4 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer border border-border"
+                >
+                  <PanelLeft className="h-4 w-4 text-primary" /> Open Phases Sidebar
+                </button>
+              )
+            )}
           </div>
         ) : (
           <>
             <div className="absolute inset-0 z-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)', backgroundSize: '24px 24px' }} />
 
-            {document.getElementById('sidebar-top-action-portal') && createPortal(
+            {document.getElementById('navbar-left-portal') && createPortal(
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className={`p-2 rounded-xl transition-all flex items-center justify-center ${
+                className={`md:hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                   isSidebarOpen 
-                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105' 
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/80'
+                    ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30 shadow-sm' 
+                    : 'bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border shadow-sm'
                 }`}
-                title={isSidebarOpen ? "Close Phases Sidebar" : "Open Phases Sidebar"}
+                title={isSidebarOpen ? "Hide Phases Sidebar" : "Show All Phases & Topics"}
               >
-                <PanelLeft className="h-5 w-5" />
+                <PanelLeft className="h-3.5 w-3.5 text-purple-400" />
+                <span className="font-semibold text-foreground">Phases</span>
               </button>,
-              document.getElementById('sidebar-top-action-portal')!
+              document.getElementById('navbar-left-portal')!
             )}
 
             {document.getElementById('navbar-center-portal') && createPortal(
-              <div className="flex flex-col items-center justify-center animate-in fade-in slide-in-from-top-4 duration-300 w-full max-w-md mx-auto">
+              <div className="hidden sm:flex flex-col items-center justify-center animate-in fade-in slide-in-from-top-4 duration-300 w-full max-w-md mx-auto">
                 <input
                   className="text-[10px] sm:text-xs font-bold text-primary uppercase tracking-widest mb-0.5 bg-transparent border-none focus:outline-none hover:bg-primary/10 focus:bg-primary/10 rounded px-2 py-0.5 text-center transition-colors w-full"
                   value={editedTopic.phase || ''}
@@ -711,59 +834,116 @@ export default function SubjectLayoutPage() {
 
             {document.getElementById('navbar-actions-portal') && createPortal(
               <>
-                <button
-                  onClick={handleToggleComplete}
-                  className={`flex md:hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-colors shadow-sm border max-w-[140px] xs:max-w-[180px] ${editedTopic.completed ? 'bg-green-500/10 border-green-500/20 text-green-500 hover:bg-green-500/20' : 'bg-background hover:bg-muted border-border text-foreground'}`}
-                >
-                  {editedTopic.completed ? <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" /> : <Circle className="h-4 w-4 text-muted-foreground shrink-0" />}
-                  <span className="truncate">{editedTopic.title}</span>
-                </button>
+                {/* Previous / Next Topic Header Switcher (Desktop only; on mobile it is in the floating dock) */}
+                {subject?.topics && subject.topics.length > 1 && (
+                  <div className="hidden md:flex items-center gap-1 bg-card/90 backdrop-blur-md border border-border rounded-xl p-1 shadow-sm">
+                    <button
+                      onClick={() => navigateToTopic(prevTopic)}
+                      disabled={!prevTopic}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-25 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
+                      title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span className="hidden xs:inline">Prev</span>
+                    </button>
+                    <span className="text-[11px] font-bold text-muted-foreground px-2 select-none border-x border-border/60">
+                      {currentTopicIndex >= 0 ? `${currentTopicIndex + 1} / ${subject.topics.length}` : ''}
+                    </span>
+                    <button
+                      onClick={() => navigateToTopic(nextTopic)}
+                      disabled={!nextTopic}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-25 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
+                      title={nextTopic ? `Next: ${nextTopic.title}` : "Last topic"}
+                    >
+                      <span className="hidden xs:inline">Next</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
 
+                {/* Mark Done / Done Button */}
                 <button
                   onClick={handleToggleComplete}
-                  className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors shadow-sm border ${editedTopic.completed ? 'bg-green-500/10 border-green-500/20 text-green-500 hover:bg-green-500/20' : 'bg-background hover:bg-muted border-border text-muted-foreground hover:text-foreground'}`}
+                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl font-semibold text-xs transition-all shadow-sm border cursor-pointer shrink-0 ${
+                    editedTopic.completed 
+                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25 shadow-emerald-500/10' 
+                      : 'bg-card hover:bg-muted border-border text-foreground hover:border-primary/40'
+                  }`}
+                  title={editedTopic.completed ? "Mark as Incomplete" : "Mark as Completed"}
                 >
-                  {editedTopic.completed ? <CheckCircle2 className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
-                  {editedTopic.completed ? 'Done' : 'Mark Done'}
+                  {editedTopic.completed ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  ) : (
+                    <Circle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  )}
+                  <span className="hidden xs:inline">{editedTopic.completed ? 'Done' : 'Mark Done'}</span>
                 </button>
 
                 <button
                   onClick={handleDeleteTopic}
-                  className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 hover:border-red-500/30 font-medium text-xs transition-colors shadow-sm shrink-0"
+                  className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 hover:border-red-500/30 font-medium text-xs transition-colors shadow-sm shrink-0"
+                  title="Delete Topic"
                 >
-                  <Trash2 className="h-4 w-4" />
-                  Delete Topic
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
 
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground px-2 h-8">
+                <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground px-1 h-8">
                   {isSaving ? (
-                    <><div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-primary border-t-transparent" /> Saving...</>
+                    <><div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-primary border-t-transparent" /> <span className="hidden sm:inline">Saving...</span></>
                   ) : lastSaved ? (
-                    <><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> Saved</>
+                    <><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> <span className="hidden sm:inline">Saved</span></>
                   ) : null}
                 </div>
               </>,
               document.getElementById('navbar-actions-portal')!
             )}
 
-            <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center bg-card/90 backdrop-blur-md border border-border/40 rounded-2xl p-1.5 shadow-lg shadow-black/5">
+            {/* Floating Navigation & Tab Dock */}
+            <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 sm:gap-1.5 bg-card/95 backdrop-blur-xl border border-border/80 rounded-2xl p-1 sm:p-1.5 shadow-2xl shadow-black/40 max-w-[calc(100vw-24px)]">
+              {/* Previous Topic Button */}
               <button
-                className={`px-3 py-1.5 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors ${activeTab === 'notes' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
+                onClick={() => navigateToTopic(prevTopic)}
+                disabled={!prevTopic}
+                className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 text-foreground hover:bg-muted disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer border border-transparent hover:border-border/60 shrink-0"
+                title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
+              >
+                <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span className="hidden xs:inline">Prev</span>
+              </button>
+
+              <div className="h-4 w-px bg-border/80 mx-0.5" />
+
+              {/* Content Tabs */}
+              <button
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'notes' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
                 onClick={() => setActiveTab('notes')}
               >
                 <BookOpen className="h-3.5 w-3.5" /> Notes
               </button>
               <button
-                className={`px-3 py-1.5 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors ${activeTab === 'code' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'code' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
                 onClick={() => setActiveTab('code')}
               >
                 <Code2 className="h-3.5 w-3.5" /> Code
               </button>
               <button
-                className={`px-3 py-1.5 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors ${activeTab === 'resources' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'resources' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
                 onClick={() => setActiveTab('resources')}
               >
                 <LinkIcon className="h-3.5 w-3.5" /> Links
+              </button>
+
+              <div className="h-4 w-px bg-border/80 mx-0.5" />
+
+              {/* Next Topic Button */}
+              <button
+                onClick={() => navigateToTopic(nextTopic)}
+                disabled={!nextTopic}
+                className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 text-foreground hover:bg-muted disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer border border-transparent hover:border-border/60 shrink-0"
+                title={nextTopic ? `Next: ${nextTopic.title}` : "Last topic"}
+              >
+                <span className="hidden xs:inline">Next</span>
+                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
             </div>
 
@@ -772,7 +952,24 @@ export default function SubjectLayoutPage() {
               <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
-                    <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
+                    <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative overflow-hidden [&_.ql-toolbar]:hidden md:[&_.ql-toolbar]:flex [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
+
+                      {/* Mobile Topic Title & Phase Header (in place of the hidden editor toolbar) */}
+                      <div className="flex md:hidden flex-col gap-1 p-3.5 sm:p-4 bg-gradient-to-r from-muted/80 to-muted/30 border-b border-border/60">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold tracking-widest text-primary uppercase bg-primary/10 px-2 py-0.5 rounded-md truncate max-w-[200px]">
+                            {editedTopic.phase || 'TOPIC'}
+                          </span>
+                          {editedTopic.completed && (
+                            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                              <CheckCircle2 className="h-3 w-3" /> Done
+                            </span>
+                          )}
+                        </div>
+                        <h1 className="text-base font-bold text-foreground leading-snug">
+                          {editedTopic.title}
+                        </h1>
+                      </div>
 
                       <ReactQuill
                         ref={reactQuillRef}
@@ -989,13 +1186,28 @@ export default function SubjectLayoutPage() {
               {editedTopic && (
                 <AiChatWidget 
                   topicId={editedTopic.id} 
+                  topicTitle={editedTopic.title}
+                  phaseName={editedTopic.phase}
+                  subjectName={subject?.name}
                   inline={!isSidebarOpen && !isMobile} 
+                  onInsertNotes={handleInsertAiNotes}
                 />
               )}
             </div>
           </>
         )}
       </div>
+
+      {/* Bulk Syllabus Import Modal */}
+      <BulkImportModal
+        isOpen={isBulkImportOpen}
+        onClose={() => setIsBulkImportOpen(false)}
+        onImport={async (text) => {
+          await bulkImportSyllabusMutation.mutateAsync(text);
+        }}
+        isLoading={bulkImportSyllabusMutation.isPending}
+        subjectName={subject?.name}
+      />
     </div>
   );
 }

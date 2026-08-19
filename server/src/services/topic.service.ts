@@ -36,6 +36,24 @@ export class TopicService {
 
   async chatWithTutor(userId: string, id: string, chatHistory: any[]) {
     const topic: any = await this.findById(userId, id);
-    return await AiService.chatWithTutor(topic.title, topic.content || '', chatHistory);
+    let phaseTitle = '';
+    let subjectName = '';
+    try {
+      const mod: any = await Module.findById(topic.module).populate('technology');
+      if (mod) {
+        phaseTitle = mod.title || '';
+        if (mod.technology) {
+          subjectName = mod.technology.name || '';
+        }
+      }
+    } catch {}
+
+    return await AiService.chatWithTutor({
+      topicTitle: topic.title,
+      phaseTitle,
+      subjectName,
+      contextNotes: topic.content || '',
+      chatHistory
+    });
   }
 }

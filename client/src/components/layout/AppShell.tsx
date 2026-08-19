@@ -75,30 +75,32 @@ export default function AppShell() {
 
   const sidebarWidth = sidebarCollapsed ? '44px' : '220px';
 
-  const SidebarContent = () => (
+  const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
+    const isCollapsed = isMobile ? false : sidebarCollapsed;
+    return (
     <div className="flex flex-col h-full overflow-hidden" style={{ background: 'var(--sidebar)' }}>
       {/* Top Action / Phase Sidebar toggle portal */}
       <div
-        className={`h-16 shrink-0 flex items-center border-b ${sidebarCollapsed ? 'px-0 justify-center' : 'px-3 justify-between'}`}
+        className={`h-16 shrink-0 flex items-center border-b ${isCollapsed ? 'px-0 justify-center' : 'px-3 justify-between'}`}
         style={{ borderColor: 'var(--sidebar-border)' }}
       >
         <div id="sidebar-top-action-portal" className="flex items-center justify-center w-full" />
       </div>
 
       {/* Nav Items - scrollable */}
-      <nav className={`flex-1 overflow-y-auto custom-scrollbar py-3 flex flex-col gap-0.5 ${sidebarCollapsed ? 'px-[3px]' : 'px-2'}`}>
+      <nav className={`flex-1 overflow-y-auto custom-scrollbar py-3 flex flex-col gap-0.5 ${isCollapsed ? 'px-[3px]' : 'px-2'}`}>
         {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `sidebar-nav-item ${sidebarCollapsed ? '!px-[10px]' : ''} ${isActive ? 'active' : ''}`
+              `sidebar-nav-item ${isCollapsed ? '!px-[10px]' : ''} ${isActive ? 'active' : ''}`
             }
-            title={sidebarCollapsed ? item.label : undefined}
+            title={isCollapsed ? item.label : undefined}
           >
             <span className="nav-icon shrink-0">{item.icon}</span>
-            {!sidebarCollapsed && (
+            {!isCollapsed && (
               <span className="truncate">{item.label}</span>
             )}
           </NavLink>
@@ -106,18 +108,18 @@ export default function AppShell() {
       </nav>
 
       {/* Bottom Section */}
-      <div className={`border-t flex flex-col gap-0.5 ${sidebarCollapsed ? 'p-[3px]' : 'p-2'}`} style={{ borderColor: 'var(--sidebar-border)' }}>
+      <div className={`border-t flex flex-col gap-0.5 ${isCollapsed ? 'p-[3px]' : 'p-2'}`} style={{ borderColor: 'var(--sidebar-border)' }}>
         {bottomNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `sidebar-nav-item ${sidebarCollapsed ? '!px-[10px]' : ''} ${isActive ? 'active' : ''}`
+              `sidebar-nav-item ${isCollapsed ? '!px-[10px]' : ''} ${isActive ? 'active' : ''}`
             }
-            title={sidebarCollapsed ? item.label : undefined}
+            title={isCollapsed ? item.label : undefined}
           >
             <span className="nav-icon shrink-0">{item.icon}</span>
-            {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+            {!isCollapsed && <span className="truncate">{item.label}</span>}
           </NavLink>
         ))}
 
@@ -125,16 +127,16 @@ export default function AppShell() {
         <div className="relative mt-1" ref={userMenuRef}>
           <button
             onClick={() => {
-              if (sidebarCollapsed) {
+              if (isCollapsed) {
                 setSidebarCollapsed(false);
               }
               setShowUserMenu(!showUserMenu);
             }}
-            className={`sidebar-nav-item w-full text-left ${sidebarCollapsed ? '!px-[4px] justify-center' : ''}`}
-            title={sidebarCollapsed ? (user?.name || 'Profile') : undefined}
+            className={`sidebar-nav-item w-full text-left ${isCollapsed ? '!px-[4px] justify-center' : ''}`}
+            title={isCollapsed ? (user?.name || 'Profile') : undefined}
           >
             <div
-              className={`shrink-0 rounded-full flex items-center justify-center overflow-hidden border-2 ${sidebarCollapsed ? 'h-6 w-6' : 'h-7 w-7'}`}
+              className={`shrink-0 rounded-full flex items-center justify-center overflow-hidden border-2 ${isCollapsed ? 'h-6 w-6' : 'h-7 w-7'}`}
               style={{ background: 'var(--primary)', borderColor: 'color-mix(in srgb, var(--primary) 40%, transparent)' }}
             >
               {user?.avatar ? (
@@ -145,7 +147,7 @@ export default function AppShell() {
                 </span>
               )}
             </div>
-            {!sidebarCollapsed && (
+            {!isCollapsed && (
               <div className="flex-1 min-w-0 overflow-hidden">
                 <p className="text-sm font-semibold truncate leading-none" style={{ color: 'var(--sidebar-foreground)' }}>
                   {user?.name || 'Student'}
@@ -215,7 +217,8 @@ export default function AppShell() {
         </button>
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <div className="flex h-screen w-full overflow-hidden" style={{ background: 'var(--background)' }}>
@@ -244,19 +247,19 @@ export default function AppShell() {
           <aside
             className="fixed left-0 top-0 bottom-0 z-50 flex flex-col lg:hidden border-r shadow-2xl transition-transform duration-300"
             style={{
-              width: '240px',
+              width: '260px',
               borderColor: 'var(--sidebar-border)',
               background: 'var(--sidebar)'
             }}
           >
             <button
-              className="absolute top-4 right-4 p-1 rounded-lg"
+              className="absolute top-4 right-4 p-1 rounded-lg z-10"
               onClick={() => setMobileSidebarOpen(false)}
               style={{ color: 'var(--muted-foreground)' }}
             >
               <X className="h-5 w-5" />
             </button>
-            <SidebarContent />
+            <SidebarContent isMobile={true} />
           </aside>
         </>
       )}
@@ -265,13 +268,13 @@ export default function AppShell() {
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Top bar */}
         <header
-          className="h-16 flex items-center justify-between px-4 sm:px-6 shrink-0 border-b sticky top-0 z-30"
+          className="h-14 sm:h-16 flex items-center justify-between px-3 sm:px-6 shrink-0 border-b sticky top-0 z-30"
           style={{ background: 'var(--background)', borderColor: 'var(--border)' }}
         >
           {/* Left section: Logo & Navigation */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
-              className="lg:hidden p-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+              className="lg:hidden p-1.5 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               onClick={() => setMobileSidebarOpen(true)}
               title="Open menu"
             >
@@ -287,7 +290,7 @@ export default function AppShell() {
               <img
                 src="/logo.png"
                 alt="YuviStack Logo"
-                className="h-10 sm:h-11 md:h-12 w-auto max-w-[200px] sm:max-w-[250px] md:max-w-[290px] object-contain drop-shadow-[0_2px_14px_rgba(99,102,241,0.4)] transition-all group-hover:scale-105"
+                className="h-8 sm:h-10 md:h-12 w-auto max-w-[130px] sm:max-w-[200px] md:max-w-[280px] object-contain drop-shadow-[0_2px_14px_rgba(99,102,241,0.4)] transition-all group-hover:scale-105"
               />
             </div>
 
