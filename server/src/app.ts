@@ -15,7 +15,7 @@ const app = express();
 app.use(compression());
 
 app.use(cors({ 
-  origin: [env.CLIENT_URL, 'https://devbrain.pages.dev'], 
+  origin: [env.CLIENT_URL, 'https://yuvistack.pages.dev', 'https://devbrain.pages.dev'], 
   credentials: true 
 }));
 app.use(helmet());

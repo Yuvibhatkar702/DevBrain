@@ -33,7 +33,7 @@ export default function RegisterPage() {
     setError('');
     try {
       await registerUser(data);
-      toast.success('Account created! Welcome to DevBrain 🎉');
+      toast.success('Account created! Welcome to YuviStack 🎉');
       navigate('/');
     } catch (err: any) {
       setError(err.message || 'Failed to create account');
@@ -44,10 +44,10 @@ export default function RegisterPage() {
 
   return (
     <>
-      <SEO title="Sign Up" description="Create a DevBrain account and turbocharge your software engineering studies." />
+      <SEO title="Sign Up" description="Create a YuviStack account and master software engineering roadmaps, notes, and machine coding." />
       <AuthLayout
         title="Create your account"
-        subtitle="Start your learning journey — it's completely free!"
+        subtitle="Start your learning journey on YuviStack — it's completely free!"
       >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (

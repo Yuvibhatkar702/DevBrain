@@ -35,18 +35,11 @@ export default function AuthLayout({
         <div className="relative z-10 flex flex-col h-full p-10 xl:p-14">
           {/* Logo */}
           <div className="flex items-center gap-3 mb-auto">
-            <div
-              className="logo-glow h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: '#6366f1' }}
-            >
-              <BrainCircuit className="h-6 w-6 text-white" />
-            </div>
-            <span
-              className="text-2xl font-extrabold tracking-tight text-white"
-              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-            >
-              DevBrain
-            </span>
+            <img
+              src="/logo.png"
+              alt="YuviStack Full Logo"
+              className="h-16 w-auto object-contain drop-shadow-md"
+            />
           </div>
 
           {/* Main content */}
@@ -59,11 +52,11 @@ export default function AuthLayout({
             >
               Learn Smarter,
               <br />
-              <span style={{ color: '#a5b4fc' }}>Not Harder.</span>
+              <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">With YuviStack.</span>
             </h1>
 
             <p className="text-lg text-slate-300 leading-relaxed mb-10 max-w-md">
-              DevBrain is your all-in-one study companion — organize your notes, 
+              YuviStack is your all-in-one study companion — organize your notes, 
               practice DSA, prep for interviews, and track your progress all in one place.
             </p>
 
@@ -93,7 +86,7 @@ export default function AuthLayout({
 
           {/* Footer */}
           <div className="text-xs text-slate-500 mt-8">
-            © {new Date().getFullYear()} DevBrain. Built for learners.
+            © {new Date().getFullYear()} YuviStack. Built for learners.
           </div>
         </div>
       </div>
@@ -106,18 +99,11 @@ export default function AuthLayout({
         <div className="w-full max-w-[400px]">
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
-            <div
-              className="logo-glow h-10 w-10 rounded-xl flex items-center justify-center"
-              style={{ background: '#6366f1' }}
-            >
-              <BrainCircuit className="h-6 w-6 text-white" />
-            </div>
-            <span
-              className="text-2xl font-extrabold tracking-tight"
-              style={{ color: 'var(--foreground)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-            >
-              DevBrain
-            </span>
+            <img
+              src="/logo.png"
+              alt="YuviStack Mobile Logo"
+              className="h-14 w-auto object-contain drop-shadow-md"
+            />
           </div>
 
           {/* Card */}

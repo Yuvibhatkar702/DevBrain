@@ -412,17 +412,18 @@ export default function SubjectLayoutPage() {
           : '-translate-x-full opacity-0 pointer-events-none md:-ml-[320px] md:w-0 border-none'
           }`}
       >
-        <div className="p-4 border-b border-border flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="p-3.5 border-b border-border/40 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               onClick={() => navigate('/')}
-              className="p-2 -ml-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground shrink-0"
+              className="p-1.5 -ml-1 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground shrink-0"
+              title="Back to Dashboard"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="font-bold text-foreground truncate" title={subject.name}>{subject.name}</h2>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <h2 className="font-bold text-foreground text-sm truncate" title={subject.name}>{subject.name}</h2>
                 <button
                   onClick={async () => {
                     const newName = prompt("Enter new subject name:", subject.name);
@@ -431,8 +432,9 @@ export default function SubjectLayoutPage() {
                     }
                   }}
                   className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+                  title="Rename subject"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil className="h-3 w-3" />
                 </button>
                 <button
                   onClick={async () => {
@@ -440,18 +442,19 @@ export default function SubjectLayoutPage() {
                       try { await deleteSubjectMutation.mutateAsync(); } catch (err) { }
                     }
                   }}
-                  className="hidden md:inline-flex p-1 rounded text-red-500 hover:bg-red-500/10 transition-colors shrink-0"
+                  className="p-1 rounded text-red-500 hover:bg-red-500/10 transition-colors shrink-0"
+                  title="Delete subject"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3 w-3" />
                 </button>
               </div>
-              <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1 gap-2">
                 <span>{subject.topics.filter(t => t.completed).length} / {subject.topics.length} Completed</span>
-                <span className="font-semibold text-foreground">
+                <span className="font-semibold text-foreground shrink-0">
                   {subject.topics.length > 0 ? Math.round((subject.topics.filter(t => t.completed).length / subject.topics.length) * 100) : 0}%
                 </span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full bg-muted rounded-full overflow-hidden">
+              <div className="mt-1.5 h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ease-out ${subject.topics.length > 0 && subject.topics.filter(t => t.completed).length === subject.topics.length
                     ? 'bg-emerald-500' : 'bg-primary'
@@ -463,7 +466,8 @@ export default function SubjectLayoutPage() {
           </div>
           <button
             onClick={() => setIsSidebarOpen(false)}
-            className="p-2 -mr-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors shrink-0"
+            className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors shrink-0"
+            title="Collapse Sidebar"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>

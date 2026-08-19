@@ -43,7 +43,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <SEO title="Login" description="Sign in to DevBrain to continue your developer journey." />
+      <SEO title="Login" description="Sign in to YuviStack to continue your developer journey." />
       <AuthLayout
         title="Welcome back 👋"
         subtitle="Sign in to continue your learning journey"
@@ -58,93 +58,89 @@ export default function LoginPage() {
               color: '#f87171'
             }}
           >
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <p>{error}</p>
+            <span>{error}</span>
           </div>
         )}
 
-        {/* Email */}
-        <div className="space-y-1.5">
-          <label
-            className="text-sm font-medium"
-            style={{ color: 'var(--foreground)' }}
-          >
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--foreground)' }}>
             Email Address
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <Mail className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
-            </div>
             <input
               {...register('email')}
               type="email"
               placeholder="you@example.com"
-              className="study-input pl-10"
-              autoComplete="email"
+              className="input-field w-full h-11 px-4 text-sm"
+              style={{
+                borderRadius: '10px',
+                background: 'var(--input)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
+              }}
             />
           </div>
           {errors.email && (
-            <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>
+            <p className="mt-1.5 text-xs text-red-400 font-medium">{errors.email.message}</p>
           )}
         </div>
 
-        {/* Password */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label
-              className="text-sm font-medium"
-              style={{ color: 'var(--foreground)' }}
-            >
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--foreground)' }}>
               Password
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs font-medium transition-opacity hover:opacity-70"
+              className="text-xs font-medium hover:underline"
               style={{ color: 'var(--primary)' }}
             >
               Forgot password?
             </Link>
           </div>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <Lock className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
-            </div>
             <input
               {...register('password')}
               type={showPassword ? 'text' : 'password'}
               placeholder="••••••••"
-              className="study-input pl-10 pr-10"
-              autoComplete="current-password"
+              className="input-field w-full h-11 px-4 pr-11 text-sm"
+              style={{
+                borderRadius: '10px',
+                background: 'var(--input)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
+              }}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center transition-opacity hover:opacity-70"
-              style={{ color: 'var(--muted-foreground)' }}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
           {errors.password && (
-            <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
+            <p className="mt-1.5 text-xs text-red-400 font-medium">{errors.password.message}</p>
           )}
         </div>
 
-        {/* Submit */}
         <button
           type="submit"
           disabled={isSubmitting}
-          className="btn-primary w-full h-11 mt-2"
-          style={{ borderRadius: '10px', fontSize: '0.9rem' }}
+          className="btn-primary w-full h-11 flex items-center justify-center gap-2 mt-2"
+          style={{
+            borderRadius: '10px',
+            background: 'var(--primary)',
+            color: 'var(--primary-foreground)',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+          }}
         >
           {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Signing in...
-            </>
+            <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
           ) : (
             <>
-              Sign in
+              <span>Sign In</span>
               <ArrowRight className="h-4 w-4" />
             </>
           )}
@@ -155,7 +151,7 @@ export default function LoginPage() {
       <div className="flex items-center gap-3 my-6">
         <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
         <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-          New to DevBrain?
+          New to YuviStack?
         </span>
         <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
       </div>

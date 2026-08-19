@@ -83,21 +83,20 @@ export default function AppShell() {
         style={{ borderColor: 'var(--sidebar-border)' }}
         onClick={() => navigate('/')}
       >
-        <div
-          className={`logo-glow shrink-0 rounded-xl flex items-center justify-center ${sidebarCollapsed ? 'h-7 w-7' : 'h-9 w-9'}`}
-          style={{ background: 'var(--primary)' }}
-        >
-          <BrainCircuit className={sidebarCollapsed ? 'h-4 w-4' : 'h-5 w-5'} style={{ color: 'var(--primary-foreground)' }} />
-        </div>
+        <img
+          src="/favicon.png"
+          alt="YuviStack Favicon"
+          className={`shrink-0 rounded-xl object-contain transition-transform hover:scale-105 ${sidebarCollapsed ? 'h-7 w-7' : 'h-9 w-9'}`}
+        />
         {!sidebarCollapsed && (
           <div className="overflow-hidden">
             <span
-              className="text-lg font-bold tracking-tight block"
-              style={{ color: 'var(--foreground)', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              className="text-lg font-bold tracking-tight block bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 bg-clip-text text-transparent"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
-              DevBrain
+              YuviStack
             </span>
-            <span className="text-[10px] font-medium" style={{ color: 'var(--muted-foreground)' }}>
+            <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Study Platform
             </span>
           </div>

@@ -12,7 +12,7 @@ export default function ProjectDetailPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link to="/projects" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="h-5 w-5" /></Link>
-          <h1 className="text-3xl font-bold">DevBrain PLMS</h1>
+          <h1 className="text-3xl font-bold">YuviStack Platform</h1>
           <Badge variant="warning">In Progress</Badge>
         </div>
         <div className="flex gap-2">

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://devbrain.pages.dev/sitemap.xml
+Sitemap: https://yuvistack.pages.dev/sitemap.xml

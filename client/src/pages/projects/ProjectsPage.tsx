@@ -52,7 +52,7 @@ export default function ProjectsPage() {
               <div className="h-48 bg-muted relative overflow-hidden">
                 <img 
                   src={imageUrl} 
-                  alt={projectName} 
+                  alt={`YuviStack Developer Project: ${projectName}`} 
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
                   loading="lazy"
                 />
