@@ -9,11 +9,15 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { format, subDays, isSameDay, parseISO, getDaysInMonth } from 'date-fns';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import { SEO } from '@/components/SEO';
+import { motion } from 'framer-motion';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   const { data: studySessions = [], isLoading } = useQuery({
     queryKey: ['study-sessions', 'all'],
@@ -114,11 +118,11 @@ export default function DashboardPage() {
   const hoursThisMonth = (minutesThisMonth / 60).toFixed(1);
 
   const getHeatColor = (minutes: number) => {
-    if (minutes === 0) return 'rgba(255,255,255,0.03)';
-    if (minutes < 30) return '#0E4429';
-    if (minutes < 60) return '#006D32';
-    if (minutes < 120) return '#26A641';
-    return '#39D353';
+    if (minutes === 0) return isDark ? 'rgba(255,255,255,0.04)' : '#f1f5f9';
+    if (minutes < 30) return isDark ? '#065f46' : '#bbf7d0';
+    if (minutes < 60) return isDark ? '#059669' : '#4ade80';
+    if (minutes < 120) return isDark ? '#10b981' : '#22c55e';
+    return isDark ? '#34d399' : '#16a34a';
   };
 
   if (isLoading) {
@@ -272,6 +276,13 @@ export default function DashboardPage() {
                   const { count, minutes } = getDayActivity(date);
                   const isToday = isSameDay(date, new Date());
                   const bgColor = getHeatColor(minutes);
+                  const isInactive = minutes === 0;
+                  const textColor = isInactive
+                    ? (isDark ? 'rgba(255,255,255,0.4)' : '#64748b')
+                    : (isDark || minutes >= 60 ? '#fff' : '#14532d');
+                  const borderColor = isToday
+                    ? '#3b82f6'
+                    : (isInactive && !isDark ? '#e2e8f0' : 'transparent');
 
                   return (
                     <div
@@ -279,14 +290,14 @@ export default function DashboardPage() {
                       className="h-12 flex flex-col items-center justify-center rounded-xl cursor-pointer transition-transform hover:scale-110"
                       style={{
                         background: bgColor,
-                        border: isToday ? '2px solid #3b82f6' : '1px solid transparent',
+                        border: `1.5px solid ${borderColor}`,
                         boxShadow: minutes > 0 ? '0 4px 12px rgba(0,0,0,0.1)' : 'none'
                       }}
                       title={`${format(date, 'MMM d')}: ${minutes > 0 ? `${minutes} min` : 'No activity'}`}
                     >
                       <span
                         className="text-[13px] font-semibold"
-                        style={{ color: minutes > 0 ? '#fff' : 'rgba(255,255,255,0.4)' }}
+                        style={{ color: textColor }}
                       >
                         {day}
                       </span>
@@ -304,8 +315,18 @@ export default function DashboardPage() {
               
               <div className="flex items-center gap-2 text-[12px] font-medium" style={{ color: 'var(--muted-foreground)' }}>
                 <span>Less</span>
-                {['rgba(255,255,255,0.03)', '#0E4429', '#006D32', '#26A641', '#39D353'].map((c, i) => (
-                  <div key={i} className="h-4 w-5 rounded-[4px]" style={{ background: c }} />
+                {(isDark
+                  ? ['rgba(255,255,255,0.04)', '#065f46', '#059669', '#10b981', '#34d399']
+                  : ['#f1f5f9', '#bbf7d0', '#4ade80', '#22c55e', '#16a34a']
+                ).map((c, i) => (
+                  <div
+                    key={i}
+                    className="h-4 w-5 rounded-[4px]"
+                    style={{
+                      background: c,
+                      border: !isDark && i === 0 ? '1px solid #e2e8f0' : 'none'
+                    }}
+                  />
                 ))}
                 <span>More (2+ hrs)</span>
               </div>
@@ -350,11 +371,16 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {recentSubjects.map((subject: any) => (
-                <button
+              {recentSubjects.map((subject: any, idx: number) => (
+                <motion.button
                   key={subject._id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.1, type: "spring", stiffness: 300, damping: 24 }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => navigate(`/subjects/${subject._id}`)}
-                  className="flex items-center gap-3 p-4 rounded-2xl border text-left transition-all hover:scale-[1.02] cursor-pointer"
+                  className="flex items-center gap-3 p-4 rounded-2xl border text-left cursor-pointer transition-colors"
                   style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
                   onMouseEnter={e => {
                     e.currentTarget.style.borderColor = subject.color || '#8b5cf6';
@@ -366,7 +392,7 @@ export default function DashboardPage() {
                   }}
                 >
                   <div
-                    className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0"
+                    className="h-12 w-12 rounded-xl flex items-center justify-center shrink-0 transition-transform"
                     style={{ background: `${subject.color || '#8b5cf6'}18`, color: subject.color || '#8b5cf6' }}
                   >
                     <FolderKanban className="h-6 w-6" />
@@ -379,7 +405,7 @@ export default function DashboardPage() {
                       {subject.moduleCount || subject.modules?.length || 0} Phases
                     </span>
                   </div>
-                </button>
+                </motion.button>
               ))}
             </div>
           )}

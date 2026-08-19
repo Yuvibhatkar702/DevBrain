@@ -43,7 +43,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -73,21 +73,21 @@ export default function AppShell() {
     }
   };
 
-  const sidebarWidth = sidebarCollapsed ? '68px' : '220px';
+  const sidebarWidth = sidebarCollapsed ? '44px' : '220px';
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full overflow-hidden" style={{ background: 'var(--sidebar)' }}>
       {/* Logo */}
       <div
-        className="h-16 shrink-0 flex items-center gap-3 px-4 cursor-pointer select-none border-b"
+        className={`h-16 shrink-0 flex items-center cursor-pointer select-none border-b ${sidebarCollapsed ? 'px-0 justify-center' : 'px-4 gap-3'}`}
         style={{ borderColor: 'var(--sidebar-border)' }}
         onClick={() => navigate('/')}
       >
         <div
-          className="logo-glow shrink-0 h-9 w-9 rounded-xl flex items-center justify-center"
+          className={`logo-glow shrink-0 rounded-xl flex items-center justify-center ${sidebarCollapsed ? 'h-7 w-7' : 'h-9 w-9'}`}
           style={{ background: 'var(--primary)' }}
         >
-          <BrainCircuit className="h-5 w-5" style={{ color: 'var(--primary-foreground)' }} />
+          <BrainCircuit className={sidebarCollapsed ? 'h-4 w-4' : 'h-5 w-5'} style={{ color: 'var(--primary-foreground)' }} />
         </div>
         {!sidebarCollapsed && (
           <div className="overflow-hidden">
@@ -105,14 +105,14 @@ export default function AppShell() {
       </div>
 
       {/* Nav Items - scrollable */}
-      <nav className="flex-1 overflow-y-auto custom-scrollbar py-3 px-2 flex flex-col gap-0.5">
+      <nav className={`flex-1 overflow-y-auto custom-scrollbar py-3 flex flex-col gap-0.5 ${sidebarCollapsed ? 'px-[3px]' : 'px-2'}`}>
         {navItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `sidebar-nav-item ${isActive ? 'active' : ''}`
+              `sidebar-nav-item ${sidebarCollapsed ? '!px-[10px]' : ''} ${isActive ? 'active' : ''}`
             }
             title={sidebarCollapsed ? item.label : undefined}
           >
@@ -125,13 +125,13 @@ export default function AppShell() {
       </nav>
 
       {/* Bottom Section */}
-      <div className="border-t p-2 flex flex-col gap-0.5" style={{ borderColor: 'var(--sidebar-border)' }}>
+      <div className={`border-t flex flex-col gap-0.5 ${sidebarCollapsed ? 'p-[3px]' : 'p-2'}`} style={{ borderColor: 'var(--sidebar-border)' }}>
         {bottomNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `sidebar-nav-item ${isActive ? 'active' : ''}`
+              `sidebar-nav-item ${sidebarCollapsed ? '!px-[10px]' : ''} ${isActive ? 'active' : ''}`
             }
             title={sidebarCollapsed ? item.label : undefined}
           >
@@ -144,24 +144,24 @@ export default function AppShell() {
         <div className="relative mt-1" ref={userMenuRef}>
           <button
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="sidebar-nav-item w-full text-left"
+            className={`sidebar-nav-item w-full text-left ${sidebarCollapsed ? '!px-[4px] justify-center' : ''}`}
             title={sidebarCollapsed ? (user?.name || 'Profile') : undefined}
           >
             <div
-              className="shrink-0 h-7 w-7 rounded-full flex items-center justify-center overflow-hidden border-2"
+              className={`shrink-0 rounded-full flex items-center justify-center overflow-hidden border-2 ${sidebarCollapsed ? 'h-6 w-6' : 'h-7 w-7'}`}
               style={{ background: 'var(--primary)', borderColor: 'color-mix(in srgb, var(--primary) 40%, transparent)' }}
             >
               {user?.avatar ? (
                 <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
               ) : (
-                <span className="text-xs font-bold" style={{ color: 'var(--primary-foreground)' }}>
+                <span className="text-[10px] font-bold" style={{ color: 'var(--primary-foreground)' }}>
                   {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                 </span>
               )}
             </div>
             {!sidebarCollapsed && (
-              <div className="overflow-hidden flex-1 min-w-0">
-                <p className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>
+              <div className="flex-1 min-w-0 overflow-hidden">
+                <p className="text-sm font-semibold truncate leading-none" style={{ color: 'var(--sidebar-foreground)' }}>
                   {user?.name || 'Student'}
                 </p>
                 <p className="text-[10px] truncate" style={{ color: 'var(--muted-foreground)' }}>
@@ -213,7 +213,7 @@ export default function AppShell() {
         {/* Collapse Toggle (desktop only) */}
         <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          className="sidebar-nav-item mt-1 hidden lg:flex"
+          className={`sidebar-nav-item mt-1 hidden lg:flex ${sidebarCollapsed ? '!px-[10px]' : ''}`}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           <span className="shrink-0">

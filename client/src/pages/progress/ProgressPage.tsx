@@ -54,7 +54,7 @@ export default function ProgressPage() {
               <BarChart data={weeklyActivity}>
                 <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}h`} />
-                <Tooltip cursor={{ fill: 'rgba(255, 255, 255, 0.1)' }} contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.4 }} contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)', borderRadius: '12px' }} />
                 <Bar dataKey="study" stackId="a" fill="#8884d8" radius={[0, 0, 4, 4]} name="Study" />
                 <Bar dataKey="dsa" stackId="a" fill="#82ca9d" radius={[4, 4, 0, 0]} name="DSA" />
               </BarChart>
@@ -70,7 +70,7 @@ export default function ProgressPage() {
                 <Pie data={timeDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                   {timeDistribution.map((entry: any, index: number) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)' }} />
+                <Tooltip contentStyle={{ backgroundColor: 'var(--card)', borderColor: 'var(--border)', color: 'var(--foreground)', borderRadius: '12px' }} />
               </PieChart>
             </ResponsiveContainer>
           </div>

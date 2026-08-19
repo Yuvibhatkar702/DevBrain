@@ -21,43 +21,43 @@
 
 @layer base {
   :root {
-    /* Light theme */
-    --background: #F4F6FA;
-    --foreground: #0D1117;
+    /* Light theme - Soft elevation, clean, borderless */
+    --background: #F6F8FC;
+    --foreground: #0F172A;
     --card: #FFFFFF;
-    --card-foreground: #0D1117;
+    --card-foreground: #0F172A;
     --primary: #6366f1;
     --primary-foreground: #ffffff;
-    --muted: #EEF0F6;
-    --muted-foreground: #6B7280;
-    --border: #E1E5EF;
-    --input: #E1E5EF;
+    --muted: #EEF2F6;
+    --muted-foreground: #64748B;
+    --border: rgba(0, 0, 0, 0.05);
+    --input: #F1F5F9;
     --ring: #6366f1;
-    --radius: 0.75rem;
+    --radius: 1rem;
     --sidebar: #FFFFFF;
-    --sidebar-foreground: #374151;
-    --sidebar-border: #E1E5EF;
+    --sidebar-foreground: #334155;
+    --sidebar-border: rgba(0, 0, 0, 0.04);
     --accent: #6366f1;
     --accent-foreground: #ffffff;
   }
 
   .dark {
-    /* Premium dark study theme */
-    --background: #0C0E12;
-    --foreground: #E8EAF0;
-    --card: #141720;
-    --card-foreground: #E8EAF0;
+    /* Premium dark study theme - Ambient glow, seamless borderless depth */
+    --background: #090B0E;
+    --foreground: #F1F5F9;
+    --card: #11141C;
+    --card-foreground: #F1F5F9;
     --primary: #818cf8;
-    --primary-foreground: #0C0E12;
-    --muted: #1A1D25;
-    --muted-foreground: #8892A0;
-    --border: #1E2330;
-    --input: #1A1D25;
+    --primary-foreground: #090B0E;
+    --muted: #181C26;
+    --muted-foreground: #94A3B8;
+    --border: rgba(255, 255, 255, 0.05);
+    --input: #181C26;
     --ring: #6366f1;
-    --radius: 0.75rem;
-    --sidebar: #0F1117;
-    --sidebar-foreground: #C4CADB;
-    --sidebar-border: #1A1E2E;
+    --radius: 1rem;
+    --sidebar: #0C0E14;
+    --sidebar-foreground: #CBD5E1;
+    --sidebar-border: rgba(255, 255, 255, 0.04);
     --accent: #6366f1;
     --accent-foreground: #ffffff;
   }
@@ -71,7 +71,7 @@
   
   html {
     scroll-behavior: smooth;
-    font-size: 14px; /* Default is 16px. 14px scales down the UI by ~12.5% */
+    font-size: 13px; /* Zoomed out UI by scaling down base REM size */
   }
   
   body {
@@ -118,7 +118,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 8px 10px;
   border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 500;
@@ -159,20 +159,21 @@
 .glass-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  transition: all 0.2s ease;
+  border-radius: 18px;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dark .glass-card {
-  background: rgba(20, 23, 32, 0.8);
-  border: 1px solid rgba(30, 35, 48, 0.8);
-  backdrop-filter: blur(12px);
+  background: rgba(20, 23, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
 }
 
 .glass-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--primary) 20%, transparent);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -4px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 /* ===================== */
@@ -182,15 +183,17 @@
   position: relative;
   overflow: hidden;
   padding: 1.25rem;
-  border-radius: 16px;
+  border-radius: 18px;
   border: 1px solid var(--border);
   background: var(--card);
-  transition: all 0.2s ease;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dark .stat-card {
-  background: linear-gradient(135deg, rgba(20,23,32,0.9) 0%, rgba(15,17,23,0.9) 100%);
-  border: 1px solid rgba(30,35,48,0.9);
+  background: linear-gradient(135deg, rgba(20,23,32,0.95) 0%, rgba(15,17,23,0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
 }
 
 .stat-card::before {
@@ -212,22 +215,28 @@
 .subject-card {
   position: relative;
   padding: 1.25rem;
-  border-radius: 16px;
+  border-radius: 18px;
   border: 1px solid var(--border);
   background: var(--card);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   overflow: hidden;
 }
 
 .dark .subject-card {
-  background: rgba(20,23,32,0.8);
+  background: rgba(20, 23, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
 }
 
 .subject-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 16px 40px -12px rgba(0,0,0,0.4);
-  border-color: color-mix(in srgb, var(--subject-color, var(--primary)) 40%, var(--border));
+  box-shadow: 0 16px 36px -8px rgba(15, 23, 42, 0.08);
+}
+
+.dark .subject-card:hover {
+  box-shadow: 0 16px 40px -12px rgba(0,0,0,0.6);
 }
 
 .subject-card::after {
@@ -240,7 +249,7 @@
   background: var(--subject-color, var(--primary));
   opacity: 0;
   transition: opacity 0.2s ease;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 18px 18px;
 }
 
 .subject-card:hover::after {

@@ -17,6 +17,8 @@ Quill.register('modules/resize', ResizeModule);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { AiChatWidget } from '../../components/AiChatWidget';
+import { useTheme } from '../../contexts/ThemeContext';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const uploadImageToCloudinary = async (file: File): Promise<string> => {
   const formData = new FormData();
@@ -25,7 +27,11 @@ const uploadImageToCloudinary = async (file: File): Promise<string> => {
     const response: any = await api.post('/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
-    return response.url;
+    const url = response.url || '';
+    if (url && url.includes('cloudinary.com') && url.includes('/upload/')) {
+      return url.replace('/upload/', '/upload/f_auto,q_auto,w_1600/');
+    }
+    return url;
   } catch (error) {
     toast.error('Failed to upload image');
     return '';
@@ -160,6 +166,7 @@ export default function SubjectLayoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const { theme } = useTheme();
 
   const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation } = useSubjectData(subjectId);
 
@@ -179,7 +186,7 @@ export default function SubjectLayoutPage() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
 
   const [isSaving, setIsSaving] = useState(false);
@@ -242,6 +249,19 @@ export default function SubjectLayoutPage() {
 
     return () => clearTimeout(timeoutId);
   }, [editedTopic, activeTopic]);
+
+  // Keyboard shortcut: Ctrl+S / Cmd+S for instant manual save
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        flushPendingSave();
+        toast.success("Saved!", { id: "manual-save", duration: 1500 });
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     if (subject) {
@@ -387,9 +407,9 @@ export default function SubjectLayoutPage() {
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
 
       <div
-        className={`w-full md:w-1/3 md:min-w-[280px] md:max-w-[360px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
+        className={`w-full md:w-[320px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
           ? 'translate-x-0 opacity-100 pointer-events-auto'
-          : '-translate-x-full opacity-0 pointer-events-none md:-ml-[360px] md:w-0 border-none'
+          : '-translate-x-full opacity-0 pointer-events-none md:-ml-[320px] md:w-0 border-none'
           }`}
       >
         <div className="p-4 border-b border-border flex items-center justify-between gap-3">
@@ -536,73 +556,81 @@ export default function SubjectLayoutPage() {
                 </div>
               </div>
 
-              {expandedPhases[phase] && (
-                <div className="space-y-0.5 mt-1">
-                  {group.topics.length === 0 && (
-                    <button
-                      onClick={async () => {
-                        const topicTitle = prompt("Enter new topic title:");
-                        if (topicTitle && topicTitle.trim()) {
-                          try {
-                            const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
-                            navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
-                          } catch (err) { }
-                        }
-                      }}
-                      className="w-full mx-3 py-3 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add first topic...
-                    </button>
-                  )}
-                  {group.topics.map((topic) => {
-                    const isActive = activeTopic?.id === topic.id;
-                    const colorClass = subject.color || 'bg-primary';
-                    const textClass = colorClass.replace('bg-', 'text-');
-
-                    return (
-                      <div
-                        key={topic.id}
-                        className={`group/topic w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${isActive ? `bg-muted ${textClass} font-semibold` : 'hover:bg-muted text-foreground'
-                          }`}
-                        onClick={() => handleSelectTopic(topic)}
+              <AnimatePresence initial={false}>
+                {expandedPhases[phase] && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: "easeInOut" }}
+                    className="space-y-0.5 mt-1 overflow-hidden"
+                  >
+                    {group.topics.length === 0 && (
+                      <button
+                        onClick={async () => {
+                          const topicTitle = prompt("Enter new topic title:");
+                          if (topicTitle && topicTitle.trim()) {
+                            try {
+                              const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
+                              navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
+                            } catch (err) { }
+                          }
+                        }}
+                        className="w-full mx-3 py-3 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
                       >
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <button
-                            type="button"
-                            onClick={(e) => handleToggleTopicCompleteInSidebar(topic, e)}
-                            className="mt-0.5 shrink-0 hover:scale-110 transition-transform p-0.5"
-                          >
-                            {topic.completed ? (
-                              <CheckCircle2 className={`h-4 w-4 ${isActive ? textClass : 'text-green-500'}`} />
-                            ) : (
-                              <Circle className={`h-4 w-4 ${isActive ? textClass : 'text-muted-foreground hover:text-foreground'}`} />
-                            )}
-                          </button>
-                          <div className="flex-1 min-w-0">
-                            <p className={`text-sm leading-snug truncate ${isActive ? '' : topic.completed ? 'text-muted-foreground line-through opacity-75' : 'font-medium'}`}>
-                              {topic.title}
-                            </p>
+                        <Plus className="h-3.5 w-3.5" /> Add first topic...
+                      </button>
+                    )}
+                    {group.topics.map((topic) => {
+                      const isActive = activeTopic?.id === topic.id;
+                      const colorClass = subject.color || 'bg-primary';
+                      const textClass = colorClass.replace('bg-', 'text-');
+
+                      return (
+                        <div
+                          key={topic.id}
+                          className={`group/topic w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${isActive ? `bg-muted ${textClass} font-semibold` : 'hover:bg-muted text-foreground'
+                            }`}
+                          onClick={() => handleSelectTopic(topic)}
+                        >
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={(e) => handleToggleTopicCompleteInSidebar(topic, e)}
+                              className="mt-0.5 shrink-0 hover:scale-110 transition-transform p-0.5"
+                            >
+                              {topic.completed ? (
+                                <CheckCircle2 className={`h-4 w-4 ${isActive ? textClass : 'text-green-500'}`} />
+                              ) : (
+                                <Circle className={`h-4 w-4 ${isActive ? textClass : 'text-muted-foreground hover:text-foreground'}`} />
+                              )}
+                            </button>
+                            <div className="flex-1 min-w-0">
+                              <p className={`text-sm leading-snug truncate ${isActive ? '' : topic.completed ? 'text-muted-foreground line-through opacity-75' : 'font-medium'}`}>
+                                {topic.title}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 opacity-0 group-hover/topic:opacity-100 transition-opacity">
+                            <button
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                const newTopicTitle = prompt("Enter new topic title:", topic.title);
+                                if (newTopicTitle && newTopicTitle.trim() && newTopicTitle.trim() !== topic.title) {
+                                  await renameTopicMutation.mutateAsync({ topicId: topic.id, newTitle: newTopicTitle.trim() });
+                                }
+                              }}
+                              className="p-1 hover:bg-primary/10 rounded text-muted-foreground hover:text-primary transition-colors"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1 opacity-0 group-hover/topic:opacity-100 transition-opacity">
-                          <button
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              const newTopicTitle = prompt("Enter new topic title:", topic.title);
-                              if (newTopicTitle && newTopicTitle.trim() && newTopicTitle.trim() !== topic.title) {
-                                await renameTopicMutation.mutateAsync({ topicId: topic.id, newTitle: newTopicTitle.trim() });
-                              }
-                            }}
-                            className="p-1 hover:bg-primary/10 rounded text-muted-foreground hover:text-primary transition-colors"
-                          >
-                            <Pencil className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           ))}
 
@@ -709,21 +737,21 @@ export default function SubjectLayoutPage() {
               document.getElementById('navbar-actions-portal')!
             )}
 
-            <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center bg-card border border-border rounded-xl p-1 shadow-sm">
+            <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center bg-card/90 backdrop-blur-md border border-border/40 rounded-2xl p-1.5 shadow-lg shadow-black/5">
               <button
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${activeTab === 'notes' ? 'bg-muted text-foreground shadow-sm border border-border/50' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'}`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors ${activeTab === 'notes' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
                 onClick={() => setActiveTab('notes')}
               >
                 <BookOpen className="h-3.5 w-3.5" /> Notes
               </button>
               <button
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${activeTab === 'code' ? 'bg-muted text-foreground shadow-sm border border-border/50' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'}`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors ${activeTab === 'code' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
                 onClick={() => setActiveTab('code')}
               >
                 <Code2 className="h-3.5 w-3.5" /> Code
               </button>
               <button
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${activeTab === 'resources' ? 'bg-muted text-foreground shadow-sm border border-border/50' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent'}`}
+                className={`px-3 py-1.5 text-xs font-medium rounded-xl flex items-center gap-1.5 transition-colors ${activeTab === 'resources' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
                 onClick={() => setActiveTab('resources')}
               >
                 <LinkIcon className="h-3.5 w-3.5" /> Links
@@ -732,10 +760,10 @@ export default function SubjectLayoutPage() {
 
             <div className="absolute inset-0 z-10 flex flex-row">
               <div ref={mainContentRef} className="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
-              <div className="w-full max-w-6xl min-h-full flex flex-col pt-2">
+              <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
-                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
-                    <div className="flex-1 bg-card border border-border rounded-xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-14 lg:[&_.ql-editor]:!px-20 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
+                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
+                    <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
 
                       <ReactQuill
                         ref={reactQuillRef}
@@ -752,8 +780,8 @@ export default function SubjectLayoutPage() {
                 )}
 
                 {activeTab === 'code' && (
-                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-6xl mx-auto w-full px-0 md:px-2">
-                    <div className="flex flex-col bg-card border border-border rounded-xl shadow-sm overflow-hidden min-h-[70vh] md:min-h-[80vh]">
+                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
+                    <div className="flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden min-h-[70vh] md:min-h-[80vh]">
                       <div className="flex items-center bg-muted border-b border-border px-3 md:px-4">
                         <div className="hidden sm:flex gap-2 mr-4 shrink-0">
                           <div className="w-3 h-3 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
@@ -839,13 +867,13 @@ export default function SubjectLayoutPage() {
                         </div>
                       </div>
 
-                      <div className="flex-1 relative flex flex-col bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
+                      <div className="flex-1 relative flex flex-col bg-slate-100 dark:bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
 
                         <Editor
-                          key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}`}
+                          key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
                           height="600px"
                           language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
-                          theme="vs-dark"
+                          theme={theme === 'dark' ? 'vs-dark' : 'vs'}
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
                           onChange={(val) => {
                             const newFiles = [...(editedTopic.codeFiles || [])];
