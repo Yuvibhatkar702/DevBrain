@@ -124,7 +124,12 @@ export default function AppShell() {
         {/* User Profile */}
         <div className="relative mt-1" ref={userMenuRef}>
           <button
-            onClick={() => setShowUserMenu(!showUserMenu)}
+            onClick={() => {
+              if (sidebarCollapsed) {
+                setSidebarCollapsed(false);
+              }
+              setShowUserMenu(!showUserMenu);
+            }}
             className={`sidebar-nav-item w-full text-left ${sidebarCollapsed ? '!px-[4px] justify-center' : ''}`}
             title={sidebarCollapsed ? (user?.name || 'Profile') : undefined}
           >
@@ -154,12 +159,16 @@ export default function AppShell() {
 
           {showUserMenu && (
             <div
-              className="absolute bottom-full left-0 mb-2 w-56 rounded-xl shadow-2xl border py-2 z-50"
+              className={`rounded-xl shadow-2xl border py-2 z-50 transition-all ${
+                sidebarCollapsed 
+                  ? 'fixed left-[52px] bottom-14 w-56' 
+                  : 'absolute bottom-full left-0 mb-2 w-56'
+              }`}
               style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
             >
               <div className="px-4 py-2 border-b mb-1" style={{ borderColor: 'var(--border)' }}>
                 <p className="text-sm font-semibold truncate" style={{ color: 'var(--foreground)' }}>
-                  {user?.name}
+                  {user?.name || 'User'}
                 </p>
                 <p className="text-xs truncate" style={{ color: 'var(--muted-foreground)' }}>
                   {user?.email}

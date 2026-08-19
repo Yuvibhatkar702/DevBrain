@@ -30,10 +30,10 @@ const RevisionPage = React.lazy(() => import('./pages/ComingSoonPage'));
 const CalendarPage = React.lazy(() => import('./pages/calendar/CalendarPage'));
 const TodosPage = React.lazy(() => import('./pages/todos/TodosPage'));
 const SearchPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const ProgressPage = React.lazy(() => import('./pages/progress/ProgressPage'));
+const ProgressPage = React.lazy(() => import('./pages/ComingSoonPage'));
 const BookmarksPage = React.lazy(() => import('./pages/bookmarks/BookmarksPage'));
-const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'));
-const ProfilePage = React.lazy(() => import('./pages/profile/ProfilePage'));
+const SettingsPage = React.lazy(() => import('./pages/ComingSoonPage'));
+const ProfilePage = React.lazy(() => import('./pages/ComingSoonPage'));
 
 function LoadingFallback() {
   return (
