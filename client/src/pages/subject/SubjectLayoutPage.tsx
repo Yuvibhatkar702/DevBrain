@@ -240,10 +240,25 @@ export default function SubjectLayoutPage() {
     }
   };
 
-  const currentTopicIndex = subject?.topics?.findIndex(t => t.id === editedTopic?.id) ?? -1;
-  const prevTopic = (subject?.topics && currentTopicIndex > 0) ? subject.topics[currentTopicIndex - 1] : null;
-  const nextTopic = (subject?.topics && currentTopicIndex >= 0 && currentTopicIndex < subject.topics.length - 1)
-    ? subject.topics[currentTopicIndex + 1]
+  const orderedTopics = React.useMemo(() => {
+    if (!subject) return [];
+    const groups = subject.phases.reduce((acc, phase) => {
+      acc[phase.name] = [];
+      return acc;
+    }, {} as Record<string, TopicData[]>);
+
+    subject.topics.forEach(topic => {
+      const phaseName = topic.phase || 'General Topics';
+      if (!groups[phaseName]) groups[phaseName] = [];
+      groups[phaseName].push(topic);
+    });
+    return Object.values(groups).flat();
+  }, [subject]);
+
+  const currentTopicIndex = orderedTopics.findIndex(t => t.id === editedTopic?.id);
+  const prevTopic = currentTopicIndex > 0 ? orderedTopics[currentTopicIndex - 1] : null;
+  const nextTopic = (currentTopicIndex >= 0 && currentTopicIndex < orderedTopics.length - 1)
+    ? orderedTopics[currentTopicIndex + 1]
     : null;
 
   const navigateToTopic = async (targetTopic: TopicData | null) => {
@@ -952,7 +967,7 @@ export default function SubjectLayoutPage() {
               <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
                 {activeTab === 'notes' && (
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
-                    <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative overflow-hidden [&_.ql-toolbar]:hidden md:[&_.ql-toolbar]:flex [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
+                    <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:hidden md:[&_.ql-toolbar]:flex [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
 
                       {/* Mobile Topic Title & Phase Header (in place of the hidden editor toolbar) */}
                       <div className="flex md:hidden flex-col gap-1 p-3.5 sm:p-4 bg-gradient-to-r from-muted/80 to-muted/30 border-b border-border/60">

@@ -27,7 +27,9 @@ topicSchema.index({ user: 1, module: 1, slug: 1 }, { unique: true });
 
 topicSchema.pre('save', function (next) {
   if (this.isModified('title')) {
-    this.slug = slugify(this.title, { lower: true, strict: true, trim: true });
+    if (!this.slug || !this.slug.match(/-\d{4}$/)) {
+      this.slug = slugify(this.title, { lower: true, strict: true, trim: true });
+    }
   }
   next();
 });
