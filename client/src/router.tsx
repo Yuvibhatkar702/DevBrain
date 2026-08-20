@@ -39,7 +39,7 @@ function LoadingFallback() {
   return (
     <div className="flex items-center justify-center h-screen" style={{ background: 'var(--bg-primary)' }}>
       <div className="flex flex-col items-center gap-4">
-        <div className="w-10 h-10 border-4 border-primary-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-foreground border-t-transparent rounded-full animate-spin" />
         <p style={{ color: 'var(--text-secondary)' }} className="text-sm">Loading...</p>
       </div>
     </div>

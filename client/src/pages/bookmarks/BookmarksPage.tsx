@@ -8,7 +8,7 @@ export default function BookmarksPage() {
   const tabs = ['All', 'Resources', 'Topics', 'Questions', 'Notes', 'Projects', 'DSA'];
 
   const bookmarks = [
-    { id: '1', title: 'Two Sum Explanation', type: 'DSA', icon: <Code className="h-5 w-5 text-blue-500" />, date: '2 days ago' },
+    { id: '1', title: 'Two Sum Explanation', type: 'DSA', icon: <Code className="h-5 w-5 text-foreground" />, date: '2 days ago' },
     { id: '2', title: 'React Performance Tips', type: 'Resources', icon: <ExternalLink className="h-5 w-5 text-green-500" />, date: '1 week ago' },
     { id: '3', title: 'System Design Interview Prep', type: 'Notes', icon: <BookOpen className="h-5 w-5 text-orange-500" />, date: '3 weeks ago' },
   ];

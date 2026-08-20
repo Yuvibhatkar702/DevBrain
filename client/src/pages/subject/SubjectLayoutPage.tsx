@@ -554,7 +554,7 @@ export default function SubjectLayoutPage() {
               <div className="space-y-2 w-full">
                 <button
                   onClick={() => setIsBulkImportOpen(true)}
-                  className="w-full py-2.5 px-3 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-md shadow-purple-500/20 transition-all hover:scale-105 active:scale-95"
+                  className="w-full py-2.5 px-3 flex items-center justify-center gap-2 rounded bg-foreground text-background text-xs font-semibold uppercase tracking-wider transition-opacity hover:opacity-80 active:opacity-70"
                 >
                   <UploadCloud className="h-4 w-4" /> Paste & Import Syllabus
                 </button>
@@ -716,7 +716,7 @@ export default function SubjectLayoutPage() {
             <div className="mt-2 mb-6 flex flex-col gap-2">
               <button
                 onClick={() => setIsBulkImportOpen(true)}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg bg-purple-500/10 border border-purple-500/20 text-xs font-semibold text-purple-400 hover:bg-purple-500/20 transition-all shadow-sm"
+                className="w-full py-2 flex items-center justify-center gap-2 rounded bg-muted border border-border text-xs font-semibold text-foreground hover:bg-muted/80 transition-all shadow-sm"
               >
                 <UploadCloud className="h-3.5 w-3.5" /> Paste & Import Syllabus
               </button>
@@ -757,7 +757,7 @@ export default function SubjectLayoutPage() {
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">
         {!editedTopic ? (
           <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4 p-6 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-1 shadow-md shadow-purple-500/10">
+            <div className="w-16 h-16 rounded bg-muted text-muted-foreground flex items-center justify-center mb-1 border border-border">
               <UploadCloud className="h-8 w-8 animate-pulse" />
             </div>
             <div>
@@ -775,7 +775,7 @@ export default function SubjectLayoutPage() {
               <div className="flex flex-col sm:flex-row items-center gap-3 mt-4 w-full max-w-sm">
                 <button
                   onClick={() => setIsBulkImportOpen(true)}
-                  className="w-full sm:w-auto flex-1 py-3 px-5 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold shadow-lg shadow-purple-500/25 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                  className="w-full sm:w-auto flex-1 py-3 px-5 flex items-center justify-center gap-2 rounded bg-foreground hover:bg-foreground/90 text-background text-xs font-semibold tracking-wider uppercase transition-all cursor-pointer"
                 >
                   <UploadCloud className="h-4 w-4" /> Paste & Import Syllabus
                 </button>
@@ -793,9 +793,9 @@ export default function SubjectLayoutPage() {
                       }
                     }
                   }}
-                  className="w-full sm:w-auto py-3 px-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-all cursor-pointer"
+                  className="w-full sm:w-auto py-3 px-4 flex items-center justify-center gap-2 rounded border border-border bg-card hover:bg-muted text-xs font-semibold uppercase tracking-wider text-foreground transition-all cursor-pointer"
                 >
-                  <Plus className="h-4 w-4 text-purple-400" /> Create Phase
+                  <Plus className="h-4 w-4 text-foreground" /> Create Phase
                 </button>
               </div>
             ) : (
@@ -816,14 +816,14 @@ export default function SubjectLayoutPage() {
             {document.getElementById('navbar-left-portal') && createPortal(
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className={`md:hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`md:hidden px-2.5 py-1.5 rounded text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                   isSidebarOpen 
-                    ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30 shadow-sm' 
+                    ? 'bg-foreground text-background border border-foreground shadow-sm' 
                     : 'bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border shadow-sm'
                 }`}
                 title={isSidebarOpen ? "Hide Phases Sidebar" : "Show All Phases & Topics"}
               >
-                <PanelLeft className="h-3.5 w-3.5 text-purple-400" />
+                <PanelLeft className="h-3.5 w-3.5" />
                 <span className="font-semibold text-foreground">Phases</span>
               </button>,
               document.getElementById('navbar-left-portal')!

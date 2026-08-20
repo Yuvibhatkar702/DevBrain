@@ -21,7 +21,7 @@ export default function TodosPage() {
   const getPriorityColor = (p: string) => {
     if (p === 'high') return 'bg-red-500';
     if (p === 'medium') return 'bg-yellow-500';
-    return 'bg-blue-500';
+    return 'bg-foreground';
   };
 
   return (
@@ -34,7 +34,7 @@ export default function TodosPage() {
       <div className="relative">
         <Plus className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <Input 
-          className="pl-10 h-14 text-lg bg-card border-2 shadow-sm rounded-xl" 
+          className="pl-10 h-14 text-lg bg-card border-2 shadow-sm rounded" 
           placeholder="Add a new task... (Press Enter)" 
           value={newTodo}
           onChange={e => setNewTodo(e.target.value)}

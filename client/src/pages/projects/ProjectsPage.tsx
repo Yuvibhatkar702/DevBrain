@@ -24,10 +24,10 @@ export default function ProjectsPage() {
   if (isLoading) {
     return (
       <div className="p-6 space-y-6">
-        <div className="h-10 bg-muted rounded-xl w-48 animate-pulse mb-8" />
+        <div className="h-10 bg-muted rounded w-48 animate-pulse mb-8" />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-64 bg-muted rounded-xl animate-pulse" />
+            <div key={i} className="h-64 bg-muted rounded animate-pulse" />
           ))}
         </div>
       </div>
@@ -53,14 +53,14 @@ export default function ProjectsPage() {
                 <img 
                   src={imageUrl} 
                   alt={`YuviStack Developer Project: ${projectName}`} 
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
+                <div className="absolute inset-0 bg-background/60" />
                 <div className="absolute top-3 right-3">
                   <Badge 
                     variant={project.status?.toLowerCase() === 'completed' ? 'success' : 'warning'} 
-                    className="text-[10px] uppercase tracking-wider backdrop-blur-md bg-black/50 border-white/10"
+                    className="bg-black/80 border-white/10"
                   >
                     {(project.status || 'Planned').replace('_', ' ')}
                   </Badge>

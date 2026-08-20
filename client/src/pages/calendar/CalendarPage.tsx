@@ -52,7 +52,7 @@ export default function CalendarPage() {
         <Button onClick={() => { setSelectedDate(new Date()); setIsModalOpen(true); }}><Plus className="mr-2 h-4 w-4" /> Add Session</Button>
       </div>
 
-      <div className="flex-1 rounded-xl border bg-card overflow-hidden flex flex-col">
+      <div className="flex-1 rounded border bg-card overflow-hidden flex flex-col">
         <div className="grid grid-cols-7 border-b bg-muted/50">
           {days.map(d => (
             <div key={d} className="p-3 text-center text-sm font-semibold text-muted-foreground">{d}</div>

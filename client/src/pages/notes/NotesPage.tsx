@@ -51,7 +51,7 @@ export default function NotesPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-8"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>
+        <div className="flex justify-center py-8"><div className="w-8 h-8 border-4 border-foreground border-t-transparent rounded-full animate-spin"></div></div>
       ) : (
         <>
           {pinnedNotes.length > 0 && (

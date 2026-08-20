@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
@@ -32,7 +32,7 @@ export default function LoginPage() {
     setError('');
     try {
       await login(data);
-      toast.success('Welcome back! 🎉');
+      toast.success('Welcome back.');
       navigate('/');
     } catch (err: any) {
       setError(err.message || 'Invalid email or password');
@@ -45,125 +45,84 @@ export default function LoginPage() {
     <>
       <SEO title="Login" description="Sign in to YuviStack to continue your developer journey." />
       <AuthLayout
-        title="Welcome back 👋"
+        title="Welcome back"
         subtitle="Sign in to continue your learning journey"
       >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {error && (
-          <div
-            className="flex items-center gap-2.5 p-3.5 rounded-xl text-sm"
-            style={{
-              background: 'rgba(239,68,68,0.08)',
-              border: '1px solid rgba(239,68,68,0.25)',
-              color: '#f87171'
-            }}
-          >
-            <span>{error}</span>
-          </div>
-        )}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {error && (
+            <div className="pl-3 py-1 border-l text-sm border-[var(--foreground)] text-[var(--foreground)]">
+              {error}
+            </div>
+          )}
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--foreground)' }}>
-            Email Address
-          </label>
-          <div className="relative">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2 text-[var(--foreground)]">
+              Email Address
+            </label>
             <input
               {...register('email')}
               type="email"
               placeholder="you@example.com"
-              className="input-field w-full h-11 px-4 text-sm"
-              style={{
-                borderRadius: '10px',
-                background: 'var(--input)',
-                border: '1px solid var(--border)',
-                color: 'var(--foreground)',
-              }}
+              className="w-full h-11 px-3 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
             />
+            {errors.email && (
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.email.message}</p>
+            )}
           </div>
-          {errors.email && (
-            <p className="mt-1.5 text-xs text-red-400 font-medium">{errors.email.message}</p>
-          )}
+
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[11px] font-semibold uppercase tracking-widest text-[var(--foreground)]">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-[11px] font-semibold uppercase tracking-widest hover:underline text-[var(--accent)]"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <div className="relative">
+              <input
+                {...register('password')}
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                className="w-full h-11 px-3 pr-10 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+            {errors.password && (
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.password.message}</p>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full h-11 flex items-center justify-center text-[11px] font-semibold uppercase tracking-widest transition-opacity rounded disabled:opacity-50 bg-[var(--foreground)] text-[var(--background)]"
+          >
+            {isSubmitting ? 'Signing In...' : 'Sign In'}
+          </button>
+        </form>
+
+        <div className="mt-8 pt-6 border-t border-[var(--border)] text-center">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">
+            New to YuviStack?{' '}
+          </span>
+          <Link
+            to="/register"
+            className="text-[11px] font-semibold uppercase tracking-widest hover:underline text-[var(--accent)]"
+          >
+            Create an account
+          </Link>
         </div>
-
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--foreground)' }}>
-              Password
-            </label>
-            <Link
-              to="/forgot-password"
-              className="text-xs font-medium hover:underline"
-              style={{ color: 'var(--primary)' }}
-            >
-              Forgot password?
-            </Link>
-          </div>
-          <div className="relative">
-            <input
-              {...register('password')}
-              type={showPassword ? 'text' : 'password'}
-              placeholder="••••••••"
-              className="input-field w-full h-11 px-4 pr-11 text-sm"
-              style={{
-                borderRadius: '10px',
-                background: 'var(--input)',
-                border: '1px solid var(--border)',
-                color: 'var(--foreground)',
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {errors.password && (
-            <p className="mt-1.5 text-xs text-red-400 font-medium">{errors.password.message}</p>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="btn-primary w-full h-11 flex items-center justify-center gap-2 mt-2"
-          style={{
-            borderRadius: '10px',
-            background: 'var(--primary)',
-            color: 'var(--primary-foreground)',
-            fontSize: '0.9rem',
-            fontWeight: 600,
-          }}
-        >
-          {isSubmitting ? (
-            <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <>
-              <span>Sign In</span>
-              <ArrowRight className="h-4 w-4" />
-            </>
-          )}
-        </button>
-      </form>
-
-      {/* Divider */}
-      <div className="flex items-center gap-3 my-6">
-        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-        <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-          New to YuviStack?
-        </span>
-        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-      </div>
-
-      <Link
-        to="/register"
-        className="btn-ghost w-full h-11 flex items-center justify-center"
-        style={{ borderRadius: '10px', fontSize: '0.9rem' }}
-      >
-        Create free account
-      </Link>
-    </AuthLayout>
+      </AuthLayout>
     </>
   );
 }

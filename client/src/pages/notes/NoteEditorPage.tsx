@@ -107,7 +107,7 @@ export default function NoteEditorPage() {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div></div>;
+    return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-foreground border-t-transparent rounded-full animate-spin"></div></div>;
   }
 
   return (

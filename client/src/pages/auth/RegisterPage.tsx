@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
@@ -33,7 +33,7 @@ export default function RegisterPage() {
     setError('');
     try {
       await registerUser(data);
-      toast.success('Account created! Welcome to YuviStack 🎉');
+      toast.success('Account created! Welcome to YuviStack.');
       navigate('/');
     } catch (err: any) {
       setError(err.message || 'Failed to create account');
@@ -47,133 +47,97 @@ export default function RegisterPage() {
       <SEO title="Sign Up" description="Create a YuviStack account and master software engineering roadmaps, notes, and machine coding." />
       <AuthLayout
         title="Create your account"
-        subtitle="Start your learning journey on YuviStack — it's completely free!"
+        subtitle="Start your learning journey on YuviStack — it's completely free."
       >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {error && (
-          <div
-            className="flex items-center gap-2.5 p-3.5 rounded-xl text-sm"
-            style={{
-              background: 'rgba(239,68,68,0.08)',
-              border: '1px solid rgba(239,68,68,0.25)',
-              color: '#f87171'
-            }}
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <p>{error}</p>
-          </div>
-        )}
-
-        {/* Full Name */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-            Full Name
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <User className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {error && (
+            <div className="pl-3 py-1 border-l text-sm border-[var(--foreground)] text-[var(--foreground)]">
+              {error}
             </div>
+          )}
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2 text-[var(--foreground)]">
+              Full Name
+            </label>
             <input
               {...register('name')}
               type="text"
               placeholder="Yuvi Bhatkar"
-              className="study-input pl-10"
               autoComplete="name"
+              className="w-full h-11 px-3 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
             />
+            {errors.name && (
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.name.message}</p>
+            )}
           </div>
-          {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>}
-        </div>
 
-        {/* Email */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-            Email Address
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <Mail className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
-            </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2 text-[var(--foreground)]">
+              Email Address
+            </label>
             <input
               {...register('email')}
               type="email"
               placeholder="you@example.com"
-              className="study-input pl-10"
               autoComplete="email"
+              className="w-full h-11 px-3 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
             />
+            {errors.email && (
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.email.message}</p>
+            )}
           </div>
-          {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>}
-        </div>
 
-        {/* Password */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-            Password
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <Lock className="h-4 w-4" style={{ color: 'var(--muted-foreground)' }} />
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2 text-[var(--foreground)]">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                {...register('password')}
+                type={showPassword ? 'text' : 'password'}
+                placeholder="At least 6 characters"
+                autoComplete="new-password"
+                className="w-full h-11 px-3 pr-10 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
-            <input
-              {...register('password')}
-              type={showPassword ? 'text' : 'password'}
-              placeholder="At least 6 characters"
-              className="study-input pl-10 pr-10"
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center transition-opacity hover:opacity-70"
-              style={{ color: 'var(--muted-foreground)' }}
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+            {errors.password && (
+              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.password.message}</p>
+            )}
           </div>
-          {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
+
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)] leading-relaxed">
+            By creating an account, you agree to our Terms of Service and Privacy Policy.
+          </p>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full h-11 flex items-center justify-center text-[11px] font-semibold uppercase tracking-widest transition-opacity rounded disabled:opacity-50 bg-[var(--foreground)] text-[var(--background)]"
+          >
+            {isSubmitting ? 'Creating account...' : 'Create free account'}
+          </button>
+        </form>
+
+        <div className="mt-8 pt-6 border-t border-[var(--border)] text-center">
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">
+            Already have an account?{' '}
+          </span>
+          <Link
+            to="/login"
+            className="text-[11px] font-semibold uppercase tracking-widest hover:underline text-[var(--accent)]"
+          >
+            Sign in instead
+          </Link>
         </div>
-
-        <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-          By creating an account, you agree to our Terms of Service and Privacy Policy.
-        </p>
-
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="btn-primary w-full h-11"
-          style={{ borderRadius: '10px', fontSize: '0.9rem' }}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Creating account...
-            </>
-          ) : (
-            <>
-              Create free account
-              <ArrowRight className="h-4 w-4" />
-            </>
-          )}
-        </button>
-      </form>
-
-      {/* Divider */}
-      <div className="flex items-center gap-3 my-6">
-        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-        <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>
-          Already have an account?
-        </span>
-        <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
-      </div>
-
-      <Link
-        to="/login"
-        className="btn-ghost w-full h-11 flex items-center justify-center"
-        style={{ borderRadius: '10px', fontSize: '0.9rem' }}
-      >
-        Sign in instead
-      </Link>
-    </AuthLayout>
+      </AuthLayout>
     </>
   );
 }
