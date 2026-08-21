@@ -69,6 +69,7 @@ export class TechnologyService {
       moduleId: t.module,
       title: t.title,
       completed: t.isCompleted,
+      isStarred: t.isStarred || false,
       notes: t.content,
       codeFiles: t.codeExamples,
       references: t.resources

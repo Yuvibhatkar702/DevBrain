@@ -1,10 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Star, BookOpen, ExternalLink, ArrowRight, BookMarked, Zap } from 'lucide-react';
+import { Star, ArrowRight, Zap, BookOpen } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../lib/api';
-import { Card, CardContent } from '@/components/ui';
 
 export default function BookmarksPage() {
   const { data: topics = [], isLoading } = useQuery({
@@ -15,15 +14,33 @@ export default function BookmarksPage() {
     }
   });
 
+  // Group topics by subject (technology)
+  const groupedBySubject = React.useMemo(() => {
+    const groups: Record<string, { subjectName: string; subjectId: string; topics: any[] }> = {};
+    
+    topics.forEach((topic: any) => {
+      const subjectId = topic.module?.technology?._id || 'unknown';
+      const subjectName = topic.module?.technology?.name || 'Unknown Subject';
+      
+      if (!groups[subjectId]) {
+        groups[subjectId] = { subjectName, subjectId, topics: [] };
+      }
+      groups[subjectId].topics.push(topic);
+    });
+
+    return Object.values(groups);
+  }, [topics]);
+
   return (
-    <div className="max-w-5xl mx-auto space-y-10 pb-20">
-      <div className="flex flex-col gap-2 border-b-2 border-foreground pb-6 mb-8 mt-4">
-        <div className="flex items-center gap-3 text-yellow-500 mb-2">
-          <Star className="h-8 w-8 fill-current" />
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight text-foreground uppercase">Fast Revision</h1>
+    <div className="max-w-5xl mx-auto space-y-8 pb-20">
+      {/* Header */}
+      <div className="flex flex-col gap-2 border-b-2 border-foreground pb-6 mb-6 mt-4">
+        <div className="flex items-center gap-3 text-yellow-500 mb-1">
+          <Star className="h-7 w-7 fill-current" />
+          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground uppercase">Fast Revision</h1>
         </div>
-        <p className="text-xl text-muted-foreground font-serif">
-          Your curated list of important, starred topics for quick interview prep.
+        <p className="text-lg text-muted-foreground font-serif">
+          Your starred topics, organized by subject for quick interview prep & revision.
         </p>
       </div>
 
@@ -36,54 +53,66 @@ export default function BookmarksPage() {
           <Star className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
           <h3 className="text-xl font-bold text-foreground">No starred topics yet</h3>
           <p className="text-muted-foreground mt-2 font-serif">
-            Click the star icon on any topic in your subjects to save it here for fast revision.
+            Click the ⭐ star icon on any topic in your subjects to save it here for fast revision.
           </p>
         </div>
       ) : (
-        <div className="grid gap-6">
-          {topics.map((topic: any, idx: number) => {
-            const subjectId = topic.module?.technology?._id;
-            
-            return (
-              <motion.div
-                key={topic._id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.05 }}
-              >
-                <Link to={`/subjects/${subjectId}?topic=${topic._id}`} className="block group">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between p-6 bg-card border border-border hover:border-primary/40 transition-colors shadow-sm gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-primary bg-primary/10 px-2 py-0.5 rounded">
-                          {topic.module?.technology?.name || 'Subject'}
-                        </span>
-                        <span className="text-muted-foreground text-xs">•</span>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                          {topic.module?.title || 'Phase'}
-                        </span>
-                      </div>
-                      <h3 className="text-2xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors">
-                        {topic.title}
-                      </h3>
-                      {topic.isCompleted && (
-                        <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-emerald-500 bg-emerald-500/10 w-fit px-2 py-0.5 rounded-full">
-                          <Zap className="h-3 w-3 fill-current" /> Completed
+        <div className="space-y-10">
+          {groupedBySubject.map((group, groupIdx) => (
+            <motion.div
+              key={group.subjectId}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: groupIdx * 0.1 }}
+            >
+              {/* Subject Header */}
+              <div className="flex items-center gap-3 mb-4 pb-3 border-b border-border">
+                <BookOpen className="h-5 w-5 text-primary" />
+                <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
+                  {group.subjectName}
+                </h2>
+                <span className="text-xs font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                  {group.topics.length} {group.topics.length === 1 ? 'topic' : 'topics'}
+                </span>
+              </div>
+
+              {/* Topic List for this Subject */}
+              <div className="grid gap-3">
+                {group.topics.map((topic: any, idx: number) => (
+                  <Link
+                    key={topic._id}
+                    to={`/subjects/${group.subjectId}?topic=${topic._id}`}
+                    className="block group"
+                  >
+                    <div className="flex items-center justify-between p-4 bg-card border border-border hover:border-primary/40 transition-colors gap-4">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <Star className="h-4 w-4 text-yellow-500 fill-current shrink-0" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                              {topic.module?.title || 'Phase'}
+                            </span>
+                          </div>
+                          <h3 className="text-base md:text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors truncate">
+                            {topic.title}
+                          </h3>
                         </div>
-                      )}
-                    </div>
-                    
-                    <div className="shrink-0 flex items-center justify-end">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground group-hover:text-primary transition-colors">
-                        Revise Now
-                        <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
+                      </div>
+                      
+                      <div className="shrink-0 flex items-center gap-3">
+                        {topic.isCompleted && (
+                          <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <Zap className="h-3 w-3 fill-current" /> Done
+                          </span>
+                        )}
+                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transform group-hover:translate-x-1 transition-all" />
                       </div>
                     </div>
-                  </div>
-                </Link>
-              </motion.div>
-            );
-          })}
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+          ))}
         </div>
       )}
     </div>
