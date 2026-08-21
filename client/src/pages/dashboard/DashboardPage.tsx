@@ -127,16 +127,16 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 overflow-y-auto custom-scrollbar" style={{ background: 'var(--background)' }}>
-      {/* Editorial layout: ample padding, asymmetric structure */}
-      <div className="max-w-7xl mx-auto px-6 py-12 lg:px-16 lg:py-24">
+      {/* Editorial layout: tightened padding for single screen fit */}
+      <div className="max-w-7xl mx-auto px-6 py-6 lg:px-12 lg:py-8">
         
         {/* =========================================
             HERO GREETING
         ========================================= */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-12 mb-16 animate-fade-in-up">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 animate-fade-in-up">
           <div className="max-w-3xl">
             <h1 
-              className="text-5xl md:text-7xl lg:text-[5rem] font-normal leading-tight tracking-tight" 
+              className="text-4xl md:text-5xl lg:text-6xl font-normal leading-tight tracking-tight" 
               style={{ fontFamily: "'Playfair Display', serif", color: 'var(--foreground)' }}
             >
               {greeting}.<br />
@@ -145,7 +145,7 @@ export default function DashboardPage() {
           </div>
           
           {/* Subtle Metadata block aligned to the right/bottom */}
-          <div className="flex flex-col gap-6 lg:text-right shrink-0">
+          <div className="flex flex-col gap-3 lg:text-right shrink-0">
             <div>
               <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-1">Total Study Time</p>
               <p className="text-2xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
@@ -162,12 +162,12 @@ export default function DashboardPage() {
         </div>
 
         {/* THIN HORIZONTAL RULE */}
-        <hr className="border-t border-border my-16" />
+        <hr className="border-t border-border my-8" />
 
         {/* =========================================
             CALENDAR SECTION - Editorial style
         ========================================= */}
-        <div className="grid lg:grid-cols-12 gap-12 mb-20 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+        <div className="grid lg:grid-cols-12 gap-8 mb-8 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           
           <div className="lg:col-span-4 flex flex-col gap-8">
             <div>
@@ -219,15 +219,15 @@ export default function DashboardPage() {
 
             {/* Clean Grid Calendar, no outer borders */}
             <div className="w-full">
-              <div className="grid grid-cols-7 gap-2 sm:gap-4 mb-4">
+              <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2">
                 {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((day) => (
-                  <div key={day} className="text-center text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground border-b border-border pb-2">
+                  <div key={day} className="text-center text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground border-b border-border pb-1">
                     {day}
                   </div>
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 gap-2 sm:gap-4">
+              <div className="grid grid-cols-7 gap-1 sm:gap-2">
                 {Array.from({ length: firstDayOfMonth }).map((_, i) => (
                   <div key={`empty-${i}`} className="aspect-square" />
                 ))}
@@ -262,7 +262,7 @@ export default function DashboardPage() {
               </div>
             </div>
             
-            <div className="mt-8 flex justify-end">
+            <div className="mt-4 flex justify-end">
                <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground">
                  Intensity Legend: Light to Dark
                </p>
@@ -271,13 +271,13 @@ export default function DashboardPage() {
         </div>
 
         {/* THIN HORIZONTAL RULE */}
-        <hr className="border-t border-border my-16" />
+        <hr className="border-t border-border my-8" />
 
         {/* =========================================
             RECENT SUBJECTS
         ========================================= */}
         <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <div className="flex items-center justify-between mb-12">
+          <div className="flex items-center justify-between mb-6">
             <h2 className="text-3xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
               Current Focus
             </h2>
@@ -306,15 +306,15 @@ export default function DashboardPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-8">
               {recentSubjects.map((subject: any) => (
                 <div
                   key={subject._id}
                   className="group cursor-pointer"
                   onClick={() => navigate(`/subjects/${subject._id}`)}
                 >
-                  <div className="h-px w-full bg-border mb-6 transition-colors group-hover:bg-foreground" />
-                  <div className="flex justify-between items-start mb-2">
+                  <div className="h-px w-full bg-border mb-3 transition-colors group-hover:bg-foreground" />
+                  <div className="flex justify-between items-start mb-1">
                     <span className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground">
                       Module Count
                     </span>
@@ -322,10 +322,10 @@ export default function DashboardPage() {
                       {String(subject.moduleCount || subject.modules?.length || 0).padStart(2, '0')}
                     </span>
                   </div>
-                  <h3 className="text-2xl font-normal text-foreground leading-tight group-hover:text-accent transition-colors" style={{ fontFamily: "'Playfair Display', serif" }}>
+                  <h3 className="text-xl font-normal text-foreground leading-tight group-hover:text-accent transition-colors" style={{ fontFamily: "'Playfair Display', serif" }}>
                     {subject.name}
                   </h3>
-                  <div className="mt-6 text-xs text-muted-foreground group-hover:text-foreground transition-colors">
+                  <div className="mt-3 text-xs text-muted-foreground group-hover:text-foreground transition-colors">
                     Continue learning →
                   </div>
                 </div>

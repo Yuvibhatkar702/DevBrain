@@ -14,6 +14,7 @@ export interface TopicData {
   moduleId: string;
   title: string;
   completed: boolean;
+  isStarred?: boolean;
   notes?: string;
   codeFiles?: TopicCodeFile[];
   references?: string[];
@@ -52,6 +53,7 @@ export function useSubjectData(subjectId: string | undefined) {
       const payload = {
         title: topic.title,
         isCompleted: topic.completed,
+        isStarred: topic.isStarred,
         content: topic.notes,
         codeExamples: topic.codeFiles,
         resources: topic.references

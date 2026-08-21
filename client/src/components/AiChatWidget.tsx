@@ -257,11 +257,11 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
       {/* Quick AI Action Chips: Definition, Key Points, Real-Life Example, Interview Q&A + Master Write Complete Note */}
       <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar px-3 pt-2 pb-1.5 bg-white/95 dark:bg-card/95 border-t border-slate-200/60 dark:border-border/30">
         <button
-          onClick={() => handleSendText(`Please write complete, interview-focused study notes for "${topicTitle || 'this topic'}" with:\n- 📌 Definition\n- ⚡ Key Points\n- 💡 Real-Life Example\n- 🎯 Interview Q&A`)}
+          onClick={() => handleSendText(`Please explain "${topicTitle || 'this topic'}" and give an answer that is very easy to understand, as if explaining to a beginner.`)}
           disabled={isLoading}
           className="px-2.5 py-1 rounded-full bg-purple-500/15 hover:bg-purple-500/25 text-purple-600 dark:text-purple-400 border border-purple-500/30 text-[11px] font-bold whitespace-nowrap transition-all shrink-0 hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1 shadow-sm"
         >
-          <FileText className="w-3 h-3 text-purple-500" /> Write Complete Note
+          <FileText className="w-3 h-3 text-purple-500" /> Easy to Understand
         </button>
         <button
           onClick={() => handleSendText(`Please explain the concise, interview-ready Definition and core purpose of "${topicTitle || 'this topic'}" in 2-3 clear sentences.`)}

@@ -19,6 +19,7 @@ const topicSchema = new mongoose.Schema(
     resources: [{ type: String }],
     practiceTasks: [{ type: String }],
     interviewQuestions: [{ type: String }],
+    isStarred: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

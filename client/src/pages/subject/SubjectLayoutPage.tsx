@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -388,6 +388,24 @@ export default function SubjectLayoutPage() {
     }
   };
 
+  const handleToggleTopicStarInSidebar = async (t: TopicData, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newStatus = !t.isStarred;
+    const updatedTopic = { ...t, isStarred: newStatus };
+    if (editedTopic && editedTopic.id === t.id) {
+      setEditedTopic(updatedTopic);
+      setActiveTopic(updatedTopic);
+    }
+    try {
+      await updateTopicMutation.mutateAsync(updatedTopic);
+      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      if (newStatus) toast.success(`"${t.title}" marked as important!`, { icon: '⭐' });
+      else toast(`"${t.title}" removed from important.`, { icon: '☆' });
+    } catch (err) {
+      toast.error("Failed to update star status");
+    }
+  };
+
   const handleToggleComplete = async () => {
     if (editedTopic) {
       const newStatus = !editedTopic.completed;
@@ -689,7 +707,14 @@ export default function SubjectLayoutPage() {
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1 opacity-0 group-hover/topic:opacity-100 transition-opacity">
+                          <div className={`flex items-center gap-1 transition-opacity ${topic.isStarred ? 'opacity-100' : 'opacity-0 group-hover/topic:opacity-100'}`}>
+                            <button
+                              onClick={(e) => handleToggleTopicStarInSidebar(topic, e)}
+                              className={`p-1 rounded transition-colors ${topic.isStarred ? 'text-yellow-500 hover:text-yellow-600 hover:bg-yellow-500/10' : 'text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10'}`}
+                              title={topic.isStarred ? "Remove Star" : "Star Topic (Important)"}
+                            >
+                              <Star className="h-3 w-3" fill={topic.isStarred ? "currentColor" : "none"} />
+                            </button>
                             <button
                               onClick={async (e) => {
                                 e.stopPropagation();
@@ -859,7 +884,7 @@ export default function SubjectLayoutPage() {
                       title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
-                      <span className="hidden xs:inline">Prev</span>
+                      <span className="hidden sm:inline">Prev</span>
                     </button>
                     <span className="text-[11px] font-bold text-muted-foreground px-2 select-none border-x border-border/60">
                       {currentTopicIndex >= 0 ? `${currentTopicIndex + 1} / ${subject.topics.length}` : ''}
@@ -870,11 +895,37 @@ export default function SubjectLayoutPage() {
                       className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-25 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
                       title={nextTopic ? `Next: ${nextTopic.title}` : "Last topic"}
                     >
-                      <span className="hidden xs:inline">Next</span>
+                      <span className="hidden sm:inline">Next</span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
+
+                {/* Star Button */}
+                <button
+                  onClick={async () => {
+                    const newStatus = !editedTopic.isStarred;
+                    const updatedTopic = { ...editedTopic, isStarred: newStatus };
+                    setEditedTopic(updatedTopic);
+                    setActiveTopic(updatedTopic);
+                    try {
+                      await updateTopicMutation.mutateAsync(updatedTopic);
+                      queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+                      if (newStatus) toast.success('Topic marked as important!', { icon: '⭐' });
+                      else toast('Topic removed from important.', { icon: '☆' });
+                    } catch (err) {
+                      toast.error("Failed to update star status");
+                    }
+                  }}
+                  className={`flex items-center justify-center h-8 w-8 rounded-xl transition-all shadow-sm border cursor-pointer shrink-0 ${
+                    editedTopic.isStarred 
+                      ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-500 hover:bg-yellow-500/25' 
+                      : 'bg-card hover:bg-muted border-border text-muted-foreground hover:text-yellow-500'
+                  }`}
+                  title={editedTopic.isStarred ? "Remove Star" : "Star Topic (Important)"}
+                >
+                  <Star className="h-4 w-4" fill={editedTopic.isStarred ? "currentColor" : "none"} />
+                </button>
 
                 {/* Mark Done / Done Button */}
                 <button
@@ -891,7 +942,7 @@ export default function SubjectLayoutPage() {
                   ) : (
                     <Circle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   )}
-                  <span className="hidden xs:inline">{editedTopic.completed ? 'Done' : 'Mark Done'}</span>
+                  <span className="hidden sm:inline">{editedTopic.completed ? 'Done' : 'Mark Done'}</span>
                 </button>
 
                 <button
@@ -913,60 +964,62 @@ export default function SubjectLayoutPage() {
               document.getElementById('navbar-actions-portal')!
             )}
 
-            {/* Floating Navigation & Tab Dock */}
-            <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 sm:gap-1.5 bg-card/95 backdrop-blur-xl border border-border/80 rounded-2xl p-1 sm:p-1.5 shadow-2xl shadow-black/40 max-w-[calc(100vw-24px)]">
-              {/* Previous Topic Button */}
-              <button
-                onClick={() => navigateToTopic(prevTopic)}
-                disabled={!prevTopic}
-                className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 text-foreground hover:bg-muted disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer border border-transparent hover:border-border/60 shrink-0"
-                title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
-              >
-                <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                <span className="hidden xs:inline">Prev</span>
-              </button>
-
-              <div className="h-4 w-px bg-border/80 mx-0.5" />
-
-              {/* Content Tabs */}
-              <button
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'notes' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
-                onClick={() => setActiveTab('notes')}
-              >
-                <BookOpen className="h-3.5 w-3.5" /> Notes
-              </button>
-              <button
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'code' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
-                onClick={() => setActiveTab('code')}
-              >
-                <Code2 className="h-3.5 w-3.5" /> Code
-              </button>
-              <button
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'resources' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
-                onClick={() => setActiveTab('resources')}
-              >
-                <LinkIcon className="h-3.5 w-3.5" /> Links
-              </button>
-
-              <div className="h-4 w-px bg-border/80 mx-0.5" />
-
-              {/* Next Topic Button */}
-              <button
-                onClick={() => navigateToTopic(nextTopic)}
-                disabled={!nextTopic}
-                className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 text-foreground hover:bg-muted disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer border border-transparent hover:border-border/60 shrink-0"
-                title={nextTopic ? `Next: ${nextTopic.title}` : "Last topic"}
-              >
-                <span className="hidden xs:inline">Next</span>
-                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </button>
-            </div>
-
+            {/* Main Content Area Wrapper */}
             <div className="absolute inset-0 z-10 flex flex-row">
-              <div ref={mainContentRef} className="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
-              <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
-                {activeTab === 'notes' && (
-                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
+              <div className="flex-1 flex flex-col relative min-w-0">
+                {/* Floating Navigation & Tab Dock - now scoped to main content */}
+                <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 sm:gap-1.5 bg-card/95 backdrop-blur-xl border border-border/80 rounded-2xl p-1 sm:p-1.5 shadow-2xl shadow-black/40 max-w-[calc(100vw-24px)]">
+                  {/* Previous Topic Button */}
+                  <button
+                    onClick={() => navigateToTopic(prevTopic)}
+                    disabled={!prevTopic}
+                    className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 text-foreground hover:bg-muted disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer border border-transparent hover:border-border/60 shrink-0"
+                    title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span className="hidden sm:inline">Prev</span>
+                  </button>
+
+                  <div className="h-4 w-px bg-border/80 mx-0.5" />
+
+                  {/* Content Tabs */}
+                  <button
+                    className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'notes' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
+                    onClick={() => setActiveTab('notes')}
+                  >
+                    <BookOpen className="h-3.5 w-3.5" /> Notes
+                  </button>
+                  <button
+                    className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'code' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
+                    onClick={() => setActiveTab('code')}
+                  >
+                    <Code2 className="h-3.5 w-3.5" /> Code
+                  </button>
+                  <button
+                    className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl flex items-center gap-1 sm:gap-1.5 transition-all ${activeTab === 'resources' ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
+                    onClick={() => setActiveTab('resources')}
+                  >
+                    <LinkIcon className="h-3.5 w-3.5" /> Links
+                  </button>
+
+                  <div className="h-4 w-px bg-border/80 mx-0.5" />
+
+                  {/* Next Topic Button */}
+                  <button
+                    onClick={() => navigateToTopic(nextTopic)}
+                    disabled={!nextTopic}
+                    className="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-xl flex items-center gap-1 text-foreground hover:bg-muted disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer border border-transparent hover:border-border/60 shrink-0"
+                    title={nextTopic ? `Next: ${nextTopic.title}` : "Last topic"}
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  </button>
+                </div>
+
+                <div ref={mainContentRef} className="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
+                  <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
+                    {activeTab === 'notes' && (
+                      <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
                     <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:hidden md:[&_.ql-toolbar]:flex [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
 
                       {/* Mobile Topic Title & Phase Header (in place of the hidden editor toolbar) */}
@@ -1092,7 +1145,7 @@ export default function SubjectLayoutPage() {
 
                         <Editor
                           key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
-                          height="600px"
+                          height="100%"
                           language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
                           theme={theme === 'dark' ? 'vs-dark' : 'vs'}
                           value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
@@ -1131,7 +1184,7 @@ export default function SubjectLayoutPage() {
                             scrollBeyondLastLine: false,
                             wordWrap: 'on',
                             automaticLayout: true,
-                            padding: { top: 16, bottom: 16 },
+                            padding: { top: 16, bottom: 120 },
                             tabSize: 2,
                             smoothScrolling: true,
                             cursorBlinking: 'smooth',
@@ -1196,6 +1249,7 @@ export default function SubjectLayoutPage() {
                   </div>
                 )}
               </div>
+            </div>
             </div>
               {/* AI Chat Widget (Handles both inline and floating rendering internally) */}
               {editedTopic && (
