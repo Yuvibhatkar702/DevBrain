@@ -391,17 +391,21 @@ export default function SubjectLayoutPage() {
   const handleToggleTopicStarInSidebar = async (t: TopicData, e: React.MouseEvent) => {
     e.stopPropagation();
     const newStatus = !t.isStarred;
-    const updatedTopic = { ...t, isStarred: newStatus };
     if (editedTopic && editedTopic.id === t.id) {
-      setEditedTopic(updatedTopic);
-      setActiveTopic(updatedTopic);
+      setEditedTopic(prev => prev ? { ...prev, isStarred: newStatus } : prev);
+      setActiveTopic(prev => prev ? { ...prev, isStarred: newStatus } : prev);
     }
     try {
-      await updateTopicMutation.mutateAsync(updatedTopic);
+      await api.patch(`/topics/${t.id}`, { isStarred: newStatus });
       queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['starred-topics'] });
       if (newStatus) toast.success(`"${t.title}" marked as important!`, { icon: '⭐' });
       else toast(`"${t.title}" removed from important.`, { icon: '☆' });
     } catch (err) {
+      if (editedTopic && editedTopic.id === t.id) {
+        setEditedTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
+        setActiveTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
+      }
       toast.error("Failed to update star status");
     }
   };
@@ -905,15 +909,20 @@ export default function SubjectLayoutPage() {
                 <button
                   onClick={async () => {
                     const newStatus = !editedTopic.isStarred;
-                    const updatedTopic = { ...editedTopic, isStarred: newStatus };
-                    setEditedTopic(updatedTopic);
-                    setActiveTopic(updatedTopic);
+                    // Update local state immediately for instant UI feedback
+                    setEditedTopic(prev => prev ? { ...prev, isStarred: newStatus } : prev);
+                    setActiveTopic(prev => prev ? { ...prev, isStarred: newStatus } : prev);
                     try {
-                      await updateTopicMutation.mutateAsync(updatedTopic);
+                      // Direct API call for ONLY isStarred — avoids auto-save race condition
+                      await api.patch(`/topics/${editedTopic.id}`, { isStarred: newStatus });
                       queryClient.invalidateQueries({ queryKey: ['subject-full', subjectId] });
+                      queryClient.invalidateQueries({ queryKey: ['starred-topics'] });
                       if (newStatus) toast.success('Topic marked as important!', { icon: '⭐' });
                       else toast('Topic removed from important.', { icon: '☆' });
                     } catch (err) {
+                      // Revert on failure
+                      setEditedTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
+                      setActiveTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
                       toast.error("Failed to update star status");
                     }
                   }}
