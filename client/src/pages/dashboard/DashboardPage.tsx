@@ -127,14 +127,14 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-full bg-background" style={{ animation: 'fadeIn 0.8s ease-out' }}>
-      <div className="px-4 md:px-8 py-4 md:py-6 max-w-7xl mx-auto space-y-6 md:space-y-8">
+      <div className="px-4 md:px-8 py-3 md:py-4 max-w-7xl mx-auto space-y-4">
         
         {/* =========================================
             HEADER & GLOBAL STATS
         ========================================= */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-border">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-border">
           <div>
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tight text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
+            <h1 className="text-3xl md:text-4xl font-normal tracking-tight text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
               {greeting}.
               <br />
               <span className="italic text-muted-foreground">{user?.name?.split(' ')[0] || 'Scholar'}</span>
@@ -142,50 +142,47 @@ export default function DashboardPage() {
           </div>
           
           {/* Subtle Metadata block aligned to the right/bottom */}
-          <div className="flex flex-col gap-3 lg:text-right shrink-0">
+          <div className="flex flex-col gap-2 lg:text-right shrink-0">
             <div>
-              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-1">Total Study Time</p>
-              <p className="text-2xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-                {totalPlatformHours} <span className="text-base italic text-muted-foreground">hours</span>
+              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-0.5">Total Study Time</p>
+              <p className="text-xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
+                {totalPlatformHours} <span className="text-sm italic text-muted-foreground">hours</span>
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-1">Active Streak</p>
-              <p className="text-2xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-                {streak} <span className="text-base italic text-muted-foreground">{streak === 1 ? 'day' : 'days'}</span>
+              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-0.5">Active Streak</p>
+              <p className="text-xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
+                {streak} <span className="text-sm italic text-muted-foreground">{streak === 1 ? 'day' : 'days'}</span>
               </p>
             </div>
           </div>
         </div>
 
-        {/* THIN HORIZONTAL RULE */}
-        <hr className="border-t border-border my-8" />
-
         {/* =========================================
             CALENDAR SECTION - Editorial style
         ========================================= */}
-        <div className="grid lg:grid-cols-12 gap-8 mb-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+        <div className="grid lg:grid-cols-12 gap-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           {/* LEFT: STATS */}
-          <div className="lg:col-span-4 flex flex-col justify-between h-full space-y-6">
-            <div className="mb-2 md:mb-4">
-              <h2 className="text-lg md:text-xl font-bold tracking-[0.2em] uppercase text-foreground mb-2">
+          <div className="lg:col-span-4 flex flex-col justify-between h-full space-y-4">
+            <div>
+              <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-foreground mb-1">
                 Study Velocity
               </h2>
-              <p className="text-[14px] md:text-[15px] text-muted-foreground leading-relaxed max-w-sm">
+              <p className="text-[13px] text-muted-foreground leading-relaxed max-w-sm">
                 A visual record of your daily learning intensity. Consistency over time builds profound mastery.
               </p>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex justify-between border-b border-border pb-2">
+            <div className="space-y-2">
+              <div className="flex justify-between border-b border-border pb-1.5">
                 <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-muted-foreground">Month Consistency</span>
                 <span className="text-sm font-medium text-foreground">{monthConsistency}%</span>
               </div>
-              <div className="flex justify-between border-b border-border pb-2">
+              <div className="flex justify-between border-b border-border pb-1.5">
                 <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-muted-foreground">Daily Average</span>
                 <span className="text-sm font-medium text-foreground">{dailyAvgMinutes} min</span>
               </div>
-              <div className="flex justify-between border-b border-border pb-2">
+              <div className="flex justify-between border-b border-border pb-1.5">
                 <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-muted-foreground">Total This Month</span>
                 <span className="text-sm font-medium text-foreground">{hoursThisMonth} hrs</span>
               </div>
@@ -193,8 +190,8 @@ export default function DashboardPage() {
           </div>
 
           <div className="lg:col-span-8">
-            <div className="flex items-end justify-between mb-4 md:mb-6">
-              <h3 className="text-3xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
+            <div className="flex items-end justify-between mb-3">
+              <h3 className="text-2xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
                 {fullMonthName} {selectedYear}
               </h3>
 
@@ -216,7 +213,7 @@ export default function DashboardPage() {
 
             {/* Clean Grid Calendar, no outer borders */}
             <div className="w-full">
-              <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2">
+              <div className="grid grid-cols-7 gap-1 mb-1">
                 {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((day) => (
                   <div key={day} className="text-center text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground border-b border-border pb-1">
                     {day}
@@ -224,9 +221,9 @@ export default function DashboardPage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 gap-1 sm:gap-2">
+              <div className="grid grid-cols-7 gap-1">
                 {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-                  <div key={`empty-${i}`} className="h-10 sm:h-12 md:h-14 lg:h-16 w-full" />
+                  <div key={`empty-${i}`} className="h-8 md:h-9 lg:h-10 w-full" />
                 ))}
 
                 {Array.from({ length: daysInSelectedMonth }, (_, i) => {
@@ -240,7 +237,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={day}
-                      className="h-10 sm:h-12 md:h-14 lg:h-16 w-full flex items-center justify-center transition-opacity hover:opacity-70 group cursor-default"
+                      className="h-8 md:h-9 lg:h-10 w-full flex items-center justify-center transition-opacity hover:opacity-70 group cursor-default"
                       style={{
                         background: bgColor,
                         border: isToday && isInactive ? '1px solid var(--foreground)' : (isInactive ? '1px solid var(--border)' : 'none')
@@ -248,7 +245,7 @@ export default function DashboardPage() {
                       title={`${format(date, 'MMM d')}: ${minutes > 0 ? `${minutes} min` : 'No activity'}`}
                     >
                       <span
-                        className="text-[12px] font-medium"
+                        className="text-[11px] font-medium"
                         style={{ color: isInactive ? 'var(--muted-foreground)' : (isDark ? '#1A1816' : '#FDFBF7') }}
                       >
                         {day}
@@ -258,24 +255,18 @@ export default function DashboardPage() {
                 })}
               </div>
             </div>
-            
-            <div className="mt-4 flex justify-end">
-               <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground">
-                 Intensity Legend: Light to Dark
-               </p>
-            </div>
           </div>
         </div>
 
         {/* THIN HORIZONTAL RULE */}
-        <hr className="border-t border-border my-4 md:my-6" />
+        <hr className="border-t border-border my-3" />
 
         {/* =========================================
             RECENT SUBJECTS
         ========================================= */}
         <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-3xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-2xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
               Current Focus
             </h2>
             <button 

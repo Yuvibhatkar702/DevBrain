@@ -9,8 +9,8 @@ export default function BookmarksPage() {
   const { data: topics = [], isLoading } = useQuery({
     queryKey: ['starred-topics'],
     queryFn: async () => {
-      const res = await api.get('/topics/starred');
-      return res.data?.data || [];
+      const res: any = await api.get('/topics/starred');
+      return res.data || [];
     }
   });
 
