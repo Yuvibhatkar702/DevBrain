@@ -16,6 +16,12 @@ export const findRecent = async (req: Request, res: Response, next: NextFunction
     res.json(ApiResponse.success(data, 'Success'));
   } catch (error) { next(error); }
 };
+export const findStarred = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await service.findStarred(req.user!._id);
+    res.json(ApiResponse.success(data, 'Success'));
+  } catch (error) { next(error); }
+};
 export const findById = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = await service.findById(req.user!._id, req.params.id);

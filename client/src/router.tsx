@@ -26,7 +26,7 @@ const NotesPage = React.lazy(() => import('./pages/notes/NotesPage'));
 const NoteEditorPage = React.lazy(() => import('./pages/notes/NoteEditorPage'));
 const ProjectsPage = React.lazy(() => import('./pages/projects/ProjectsPage'));
 const ProjectDetailPage = React.lazy(() => import('./pages/projects/ProjectDetailPage'));
-const RevisionPage = React.lazy(() => import('./pages/ComingSoonPage'));
+const RevisionPage = React.lazy(() => import('./pages/bookmarks/BookmarksPage'));
 const CalendarPage = React.lazy(() => import('./pages/calendar/CalendarPage'));
 const TodosPage = React.lazy(() => import('./pages/todos/TodosPage'));
 const SearchPage = React.lazy(() => import('./pages/ComingSoonPage'));

@@ -33,6 +33,7 @@ export class TopicService {
   async addCodeExample(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.addCodeExample(id, data); }
   async removeCodeExample(userId: string, id: string, exampleId: string) { await this.findById(userId, id); return this.repo.removeCodeExample(id, exampleId); }
   async findRecentlyOpened(userId: string, limit: number) { return this.repo.findRecentlyOpened(userId, limit); }
+  async findStarred(userId: string) { return this.repo.findStarred(userId); }
 
   async chatWithTutor(userId: string, id: string, chatHistory: any[]) {
     const topic: any = await this.findById(userId, id);

@@ -126,21 +126,18 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto custom-scrollbar" style={{ background: 'var(--background)' }}>
-      {/* Editorial layout: tightened padding for single screen fit */}
-      <div className="max-w-7xl mx-auto px-6 py-6 lg:px-12 lg:py-8">
+    <div className="min-h-full bg-background" style={{ animation: 'fadeIn 0.8s ease-out' }}>
+      <div className="px-4 md:px-8 py-4 md:py-6 max-w-7xl mx-auto space-y-6 md:space-y-8">
         
         {/* =========================================
-            HERO GREETING
+            HEADER & GLOBAL STATS
         ========================================= */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 animate-fade-in-up">
-          <div className="max-w-3xl">
-            <h1 
-              className="text-4xl md:text-5xl lg:text-6xl font-normal leading-tight tracking-tight" 
-              style={{ fontFamily: "'Playfair Display', serif", color: 'var(--foreground)' }}
-            >
-              {greeting}.<br />
-              <span className="italic text-muted-foreground">{user?.name?.split(' ')[0] || 'User'}</span>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-border">
+          <div>
+            <h1 className="text-4xl md:text-5xl font-normal tracking-tight text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
+              {greeting}.
+              <br />
+              <span className="italic text-muted-foreground">{user?.name?.split(' ')[0] || 'Scholar'}</span>
             </h1>
           </div>
           
@@ -167,14 +164,14 @@ export default function DashboardPage() {
         {/* =========================================
             CALENDAR SECTION - Editorial style
         ========================================= */}
-        <div className="grid lg:grid-cols-12 gap-8 mb-8 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-          
-          <div className="lg:col-span-4 flex flex-col gap-8">
-            <div>
-              <h2 className="text-sm font-semibold tracking-[0.15em] uppercase text-foreground mb-4">
+        <div className="grid lg:grid-cols-12 gap-8 mb-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          {/* LEFT: STATS */}
+          <div className="lg:col-span-4 flex flex-col justify-between h-full space-y-6">
+            <div className="mb-2 md:mb-4">
+              <h2 className="text-lg md:text-xl font-bold tracking-[0.2em] uppercase text-foreground mb-2">
                 Study Velocity
               </h2>
-              <p className="text-[15px] text-muted-foreground leading-relaxed max-w-sm">
+              <p className="text-[14px] md:text-[15px] text-muted-foreground leading-relaxed max-w-sm">
                 A visual record of your daily learning intensity. Consistency over time builds profound mastery.
               </p>
             </div>
@@ -196,7 +193,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="lg:col-span-8">
-            <div className="flex items-end justify-between mb-8">
+            <div className="flex items-end justify-between mb-4 md:mb-6">
               <h3 className="text-3xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
                 {fullMonthName} {selectedYear}
               </h3>
@@ -229,7 +226,7 @@ export default function DashboardPage() {
 
               <div className="grid grid-cols-7 gap-1 sm:gap-2">
                 {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-                  <div key={`empty-${i}`} className="aspect-square" />
+                  <div key={`empty-${i}`} className="h-10 sm:h-12 md:h-14 lg:h-16 w-full" />
                 ))}
 
                 {Array.from({ length: daysInSelectedMonth }, (_, i) => {
@@ -243,7 +240,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={day}
-                      className="aspect-square flex items-center justify-center transition-opacity hover:opacity-70 group cursor-default"
+                      className="h-10 sm:h-12 md:h-14 lg:h-16 w-full flex items-center justify-center transition-opacity hover:opacity-70 group cursor-default"
                       style={{
                         background: bgColor,
                         border: isToday && isInactive ? '1px solid var(--foreground)' : (isInactive ? '1px solid var(--border)' : 'none')
@@ -271,13 +268,13 @@ export default function DashboardPage() {
         </div>
 
         {/* THIN HORIZONTAL RULE */}
-        <hr className="border-t border-border my-8" />
+        <hr className="border-t border-border my-4 md:my-6" />
 
         {/* =========================================
             RECENT SUBJECTS
         ========================================= */}
         <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <h2 className="text-3xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
               Current Focus
             </h2>

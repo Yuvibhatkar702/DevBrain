@@ -55,4 +55,18 @@ export class TopicRepository {
       .populate('module', 'title technology')
       .exec();
   }
+
+  async findStarred(userId: string) {
+    return Topic.find({ user: userId, isStarred: true })
+      .sort({ updatedAt: -1 })
+      .populate({
+        path: 'module',
+        select: 'title technology',
+        populate: {
+          path: 'technology',
+          select: 'name color iconType slug'
+        }
+      })
+      .exec();
+  }
 }

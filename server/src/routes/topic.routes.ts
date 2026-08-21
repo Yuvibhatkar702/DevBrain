@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth';
 const router = Router();
 router.use(authenticate);
 router.get('/recent', controller.findRecent);
+router.get('/starred', controller.findStarred);
 router.get('/module/:moduleId', controller.findAll);
 router.get('/:id', controller.findById);
 router.post('/module/:moduleId', controller.create);
