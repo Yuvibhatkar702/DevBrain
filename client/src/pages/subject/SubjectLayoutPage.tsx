@@ -19,6 +19,7 @@ import { useSubjectData, type TopicData } from './useSubjectData';
 import { BulkImportModal } from './BulkImportModal';
 import { AiChatWidget } from '../../components/AiChatWidget';
 import { markdownToCleanHtml } from '../../lib/helpers';
+import { registerPasteSanitizer, cleanDeltaAttributes } from '@/lib/pasteSanitizer';
 import { useTheme } from '../../contexts/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -95,6 +96,12 @@ if (typeof document !== 'undefined') {
 }
 
 const quillModules = {
+  clipboard: {
+    matchVisual: false,
+    matchers: [
+      [typeof Node !== 'undefined' ? Node.ELEMENT_NODE : 1, cleanDeltaAttributes]
+    ]
+  },
   resize: {
     locale: {},
     showSize: true,
@@ -214,9 +221,12 @@ export default function SubjectLayoutPage() {
 
   useEffect(() => {
     if (reactQuillRef.current) {
-      (window as any).QuillInstance = reactQuillRef.current.getEditor();
+      const quill = reactQuillRef.current.getEditor();
+      (window as any).QuillInstance = quill;
+      const cleanup = registerPasteSanitizer(quill);
+      return () => cleanup();
     }
-  }, [editedTopic, activeTab]);
+  }, [editedTopic?.id, activeTab]);
 
   useEffect(() => { activeTopicRef.current = activeTopic; }, [activeTopic]);
 
@@ -603,17 +613,21 @@ export default function SubjectLayoutPage() {
 
           {Object.entries(groupedTopics).map(([phase, group]) => (
             <div key={phase} className="mb-4">
-              <div className="w-full flex items-center justify-between px-3 py-2 sticky top-0 bg-background z-10 group">
+              <div className="w-full flex items-start justify-between px-3 py-2.5 sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border/40 z-10 group">
                 <button
                   onClick={() => setExpandedPhases(prev => ({ ...prev, [phase]: !prev[phase] }))}
-                  className="flex-1 flex items-center gap-2 hover:text-foreground text-left"
+                  className="flex-1 min-w-0 flex items-start gap-2 hover:text-foreground text-left py-0.5"
                 >
-                  {expandedPhases[phase] ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-                  <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider group-hover:text-foreground transition-colors">
+                  {expandedPhases[phase] ? (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                  )}
+                  <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider group-hover:text-foreground transition-colors break-words leading-relaxed min-w-0">
                     {phase}
                   </h3>
                 </button>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0 pt-0.5">
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
