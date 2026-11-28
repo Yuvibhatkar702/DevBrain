@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as controller from '../controllers/topic.controller';
 import { authenticate } from '../middleware/auth';
+import { aiLimiter } from '../middleware/rateLimiter';
 const router = Router();
 router.use(authenticate);
 router.get('/recent', controller.findRecent);
@@ -12,5 +13,5 @@ router.patch('/:id', controller.update);
 router.delete('/:id', controller.remove);
 router.post('/:id/code-examples', controller.addCodeExample);
 router.delete('/:id/code-examples/:exampleId', controller.removeCodeExample);
-router.post('/:id/chat', controller.chatWithTutor);
+router.post('/:id/chat', aiLimiter, controller.chatWithTutor);
 export default router;

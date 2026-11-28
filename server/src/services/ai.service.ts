@@ -1,4 +1,5 @@
 import { ApiError } from '../utils/ApiError.js';
+import { env } from '../config/env.js';
 import https from 'https';
 
 export interface ChatTutorContext {
@@ -10,7 +11,13 @@ export interface ChatTutorContext {
 }
 
 export class AiService {
-  private static MISTRAL_API_KEY = "HgmHxLG5xLUeqsyS7tSgddynPsZBmONm";
+  private static getApiKey(): string {
+    const key = env.AI_API_KEY || process.env.MISTRAL_API_KEY || '';
+    if (!key) {
+      throw new ApiError(503, 'DEVI AI Tutor is not configured on the server. Please set AI_API_KEY.');
+    }
+    return key;
+  }
 
   static async chatWithTutor(params: ChatTutorContext | string, maybeContextNotes?: string, maybeChatHistory?: any[]): Promise<string> {
     let topicTitle = '';
@@ -93,7 +100,7 @@ INDIVIDUAL SECTION PROMPTS:
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.MISTRAL_API_KEY}`,
+          'Authorization': `Bearer ${this.getApiKey()}`,
           'Content-Length': Buffer.byteLength(postData)
         }
       }, (res) => {

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -180,7 +180,7 @@ export default function SubjectLayoutPage() {
   const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
 
   const searchParams = new URLSearchParams(location.search);
-  const topicId = searchParams.get('topic');
+  const topicId = searchParams.get('topic') || searchParams.get('topicId');
 
   const [activeTopic, setActiveTopic] = useState<TopicData | null>(null);
   const [editedTopic, setEditedTopic] = useState<TopicData | null>(null);
@@ -188,6 +188,76 @@ export default function SubjectLayoutPage() {
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [isOutputOpen, setIsOutputOpen] = useState(false);
+  const [codeOutput, setCodeOutput] = useState<Array<{ type: 'log' | 'error'; text: string }>>([]);
+  const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
+
+  const runCurrentCode = () => {
+    const activeFile = editedTopic?.codeFiles?.[activeFileIndex];
+    if (!activeFile) return;
+    const lang = getLanguageFromFileName(activeFile.name);
+    const code = activeFile.content || '';
+    setIsOutputOpen(true);
+
+    if (lang === 'html') {
+      setHtmlPreview(code);
+      setCodeOutput([]);
+      return;
+    }
+
+    setHtmlPreview(null);
+    if (lang !== 'javascript') {
+      setCodeOutput([{ type: 'error', text: `In-browser runner supports JavaScript (.js) and HTML (.html) files. Rename or add a .js file to execute.` }]);
+      return;
+    }
+
+    const logs: Array<{ type: 'log' | 'error'; text: string }> = [];
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-scripts');
+    iframe.style.display = 'none';
+
+    const cleanup = () => {
+      window.removeEventListener('message', onMsg);
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+
+    const onMsg = (ev: MessageEvent) => {
+      if (ev.source !== iframe.contentWindow) return;
+      if (ev.data?.__ys_done) {
+        setCodeOutput(logs.length > 0 ? logs : [{ type: 'log', text: '(Code executed with no console output)' }]);
+        cleanup();
+      } else if (ev.data?.__ys_log) {
+        logs.push({ type: ev.data.level === 'error' ? 'error' : 'log', text: ev.data.text });
+      }
+    };
+
+    window.addEventListener('message', onMsg);
+    const safeCode = code.replace(/<\/script>/gi, '<\\/script>');
+    iframe.srcdoc = `<script>
+      const send = (level, args) => {
+        const text = args.map(a => {
+          if (typeof a === 'object') { try { return JSON.stringify(a, null, 2); } catch { return String(a); } }
+          return String(a);
+        }).join(' ');
+        parent.postMessage({ __ys_log: true, level, text }, '*');
+      };
+      console.log = (...a) => send('log', a);
+      console.info = (...a) => send('log', a);
+      console.warn = (...a) => send('log', a);
+      console.error = (...a) => send('error', a);
+      try {
+        ${safeCode}
+      } catch (err) {
+        send('error', [err && err.message ? err.message : String(err)]);
+      } finally {
+        parent.postMessage({ __ys_done: true }, '*');
+      }
+    <\/script>`;
+    document.body.appendChild(iframe);
+    setTimeout(() => {
+      cleanup();
+    }, 3000);
+  };
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -1161,6 +1231,15 @@ export default function SubjectLayoutPage() {
                             <Plus className="h-4 w-4" />
                             <span className="font-medium text-xs">Add File</span>
                           </button>
+
+                          <button
+                            onClick={runCurrentCode}
+                            className="ml-auto px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1.5 transition-colors shrink-0"
+                            title="Run JS / Preview HTML in sandbox"
+                          >
+                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <span>Run</span>
+                          </button>
                         </div>
                       </div>
 
@@ -1216,6 +1295,40 @@ export default function SubjectLayoutPage() {
                             fixedOverflowWidgets: true,
                           }}
                         />
+
+                        {isOutputOpen && (
+                          <div className="border-t border-border bg-zinc-950 text-zinc-100 p-3 max-h-56 overflow-auto shrink-0">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                                {htmlPreview !== null ? 'Live HTML Preview' : 'Console Output'}
+                              </div>
+                              <button
+                                onClick={() => setIsOutputOpen(false)}
+                                className="text-zinc-400 hover:text-white p-1"
+                                title="Close Output"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            {htmlPreview !== null ? (
+                              <iframe
+                                title="HTML Preview"
+                                sandbox="allow-scripts"
+                                srcDoc={htmlPreview}
+                                className="w-full h-40 bg-white rounded border border-zinc-800"
+                              />
+                            ) : (
+                              <div className="font-mono text-xs space-y-1">
+                                {codeOutput.map((line, idx) => (
+                                  <div key={idx} className={line.type === 'error' ? 'text-red-400' : 'text-emerald-300'}>
+                                    {line.text}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

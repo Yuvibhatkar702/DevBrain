@@ -40,6 +40,11 @@ export const changePasswordSchema = z.object({
 export const updateProfileSchema = z.object({
   body: z.object({
     name: z.string().min(2).optional(),
-    avatar: z.string().url().optional(),
+    avatar: z.string().url().optional().or(z.literal('')),
+    settings: z.object({
+      theme: z.enum(['light', 'dark']).optional(),
+      language: z.string().optional(),
+      notifications: z.boolean().optional(),
+    }).optional(),
   }),
 });

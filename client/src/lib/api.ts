@@ -1,5 +1,21 @@
 import axios from 'axios';
 
+const ACCESS_TOKEN_KEY = 'ys_access_token';
+const REFRESH_TOKEN_KEY = 'ys_refresh_token';
+
+export const tokenStorage = {
+  getAccessToken: () => localStorage.getItem(ACCESS_TOKEN_KEY),
+  getRefreshToken: () => localStorage.getItem(REFRESH_TOKEN_KEY),
+  setTokens: (accessToken?: string, refreshToken?: string) => {
+    if (accessToken) localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  },
+  clear: () => {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+  },
+};
+
 const getBaseUrl = () => {
   const url = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
   const cleanUrl = url.replace(/\/+$/, '');
@@ -12,6 +28,15 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+// Attach Bearer token fallback for browsers/in-app webviews that block third-party cookies
+api.interceptors.request.use((config) => {
+  const token = tokenStorage.getAccessToken();
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 // Track if we're currently refreshing to avoid infinite loops
@@ -50,11 +75,24 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        await axios.post(`${getBaseUrl()}/auth/refresh`, {}, { withCredentials: true });
+        const storedRefresh = tokenStorage.getRefreshToken();
+        const refreshRes = await axios.post(
+          `${getBaseUrl()}/auth/refresh`,
+          storedRefresh ? { refreshToken: storedRefresh } : {},
+          { withCredentials: true }
+        );
+        const refreshedData = refreshRes.data?.data;
+        if (refreshedData?.accessToken) {
+          tokenStorage.setTokens(refreshedData.accessToken, refreshedData.refreshToken);
+        }
         processQueue(null);
-        // Retry the original request with new cookies
+        // Retry the original request with updated tokens/cookies
+        if (originalRequest.headers) {
+          delete originalRequest.headers.Authorization;
+        }
         return api(originalRequest);
       } catch (refreshError) {
+        tokenStorage.clear();
         processQueue(refreshError);
         // Redirect to login if refresh fails and we aren't already there
         if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {

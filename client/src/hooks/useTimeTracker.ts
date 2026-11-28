@@ -1,12 +1,21 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import api from '../lib/api';
 
+const IDLE_THRESHOLD_MS = 3 * 60 * 1000; // Pause tracking after 3 minutes of inactivity
+
 export function useTimeTracker() {
+  const lastActivityRef = useRef<number>(Date.now());
+
   useEffect(() => {
-    let intervalId: ReturnType<typeof setInterval>;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
+
+    const markActive = () => {
+      lastActivityRef.current = Date.now();
+    };
 
     const pingTime = async () => {
-      if (document.visibilityState === 'visible') {
+      const isActiveRecently = Date.now() - lastActivityRef.current < IDLE_THRESHOLD_MS;
+      if (document.visibilityState === 'visible' && isActiveRecently) {
         try {
           await api.post('/study-sessions/ping', { durationMinutes: 1 });
         } catch (error) {
@@ -15,25 +24,32 @@ export function useTimeTracker() {
       }
     };
 
+    const startTimer = () => {
+      if (intervalId) clearInterval(intervalId);
+      intervalId = setInterval(pingTime, 60000);
+    };
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        // Start tracking
-        intervalId = setInterval(pingTime, 60000);
-      } else {
-        // Pause tracking when tab is hidden
+        markActive();
+        startTimer();
+      } else if (intervalId) {
         clearInterval(intervalId);
+        intervalId = undefined;
       }
     };
 
-    // Initial setup
     if (document.visibilityState === 'visible') {
-      intervalId = setInterval(pingTime, 60000);
+      startTimer();
     }
 
+    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'] as const;
+    events.forEach(ev => window.addEventListener(ev, markActive, { passive: true }));
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      clearInterval(intervalId);
+      if (intervalId) clearInterval(intervalId);
+      events.forEach(ev => window.removeEventListener(ev, markActive));
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);

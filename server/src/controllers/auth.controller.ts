@@ -37,7 +37,7 @@ export class AuthController {
 
   async refreshToken(req: Request, res: Response, next: NextFunction) {
     try {
-      const token = req.cookies?.refreshToken;
+      const token = req.cookies?.refreshToken || req.body?.refreshToken;
       if (!token) {
         return res.status(401).json({ success: false, message: 'No refresh token' });
       }
@@ -52,7 +52,7 @@ export class AuthController {
       const newRefreshToken = generateRefreshToken(user.id);
       setTokenCookies(res, newAccessToken, newRefreshToken);
 
-      res.json(ApiResponse.success({ accessToken: newAccessToken }, 'Token refreshed'));
+      res.json(ApiResponse.success({ accessToken: newAccessToken, refreshToken: newRefreshToken }, 'Token refreshed'));
     } catch (err) {
       clearTokenCookies(res);
       res.status(401).json({ success: false, message: 'Invalid refresh token' });
@@ -63,6 +63,47 @@ export class AuthController {
     try {
       clearTokenCookies(res);
       res.json(ApiResponse.success(null, 'Logged out successfully'));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async updateProfile(req: Request, res: Response, next: NextFunction) {
+    try {
+      const user = await authService.updateProfile(req.user!._id.toString(), req.body);
+      res.json(ApiResponse.success(user, 'Profile updated successfully'));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async changePassword(req: Request, res: Response, next: NextFunction) {
+    try {
+      await authService.changePassword(
+        req.user!._id.toString(),
+        req.body.currentPassword,
+        req.body.newPassword
+      );
+      res.json(ApiResponse.success(null, 'Password changed successfully'));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async exportData(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await authService.exportUserData(req.user!._id.toString());
+      res.json(ApiResponse.success(data, 'Data exported successfully'));
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async deleteAccount(req: Request, res: Response, next: NextFunction) {
+    try {
+      await authService.deleteAccount(req.user!._id.toString());
+      clearTokenCookies(res);
+      res.json(ApiResponse.success(null, 'Account deleted successfully'));
     } catch (err) {
       next(err);
     }

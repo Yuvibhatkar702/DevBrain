@@ -11,9 +11,20 @@ declare global {
   }
 }
 
+function extractAccessToken(req: Request): string | undefined {
+  if (req.cookies?.accessToken) {
+    return req.cookies.accessToken;
+  }
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return undefined;
+}
+
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const token = req.cookies?.accessToken;
+    const token = extractAccessToken(req);
     if (!token) {
       return next(ApiError.unauthorized('Not authorized, no token'));
     }
@@ -34,7 +45,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
 export const optionalAuth = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const token = req.cookies?.accessToken;
+    const token = extractAccessToken(req);
     if (token) {
       const decoded = verifyAccessToken(token);
       const user = await User.findById(decoded.userId).select('-password');

@@ -4,6 +4,7 @@ import { useAuth } from './contexts/AuthContext';
 
 // Layout
 const AppShell = React.lazy(() => import('./components/layout/AppShell'));
+const LandingPage = React.lazy(() => import('./pages/LandingPage'));
 
 // Auth Pages
 const LoginPage = React.lazy(() => import('./pages/auth/LoginPage'));
@@ -17,23 +18,23 @@ const TechnologiesPage = React.lazy(() => import('./pages/technologies/Technolog
 const TechnologyDetailPage = React.lazy(() => import('./pages/technologies/TechnologyDetailPage'));
 const ModuleDetailPage = React.lazy(() => import('./pages/modules/ModuleDetailPage'));
 const SubjectLayoutPage = React.lazy(() => import('./pages/subject/SubjectLayoutPage'));
-const ResourcesPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const DsaDashboardPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const DsaProblemPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const InterviewDashboardPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const InterviewQuestionPage = React.lazy(() => import('./pages/ComingSoonPage'));
+const ResourcesPage = React.lazy(() => import('./pages/resources/ResourcesPage'));
+const DsaDashboardPage = React.lazy(() => import('./pages/dsa/DsaDashboardPage'));
+const DsaProblemPage = React.lazy(() => import('./pages/dsa/DsaProblemPage'));
+const InterviewDashboardPage = React.lazy(() => import('./pages/interview/InterviewDashboardPage'));
+const InterviewQuestionPage = React.lazy(() => import('./pages/interview/InterviewQuestionPage'));
 const NotesPage = React.lazy(() => import('./pages/notes/NotesPage'));
 const NoteEditorPage = React.lazy(() => import('./pages/notes/NoteEditorPage'));
 const ProjectsPage = React.lazy(() => import('./pages/projects/ProjectsPage'));
 const ProjectDetailPage = React.lazy(() => import('./pages/projects/ProjectDetailPage'));
-const RevisionPage = React.lazy(() => import('./pages/bookmarks/BookmarksPage'));
+const RevisionPage = React.lazy(() => import('./pages/revision/RevisionPage'));
 const CalendarPage = React.lazy(() => import('./pages/calendar/CalendarPage'));
 const TodosPage = React.lazy(() => import('./pages/todos/TodosPage'));
-const SearchPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const ProgressPage = React.lazy(() => import('./pages/ComingSoonPage'));
+const SearchPage = React.lazy(() => import('./pages/search/SearchPage'));
+const ProgressPage = React.lazy(() => import('./pages/progress/ProgressPage'));
 const BookmarksPage = React.lazy(() => import('./pages/bookmarks/BookmarksPage'));
-const SettingsPage = React.lazy(() => import('./pages/ComingSoonPage'));
-const ProfilePage = React.lazy(() => import('./pages/ComingSoonPage'));
+const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'));
+const ProfilePage = React.lazy(() => import('./pages/profile/ProfilePage'));
 
 function LoadingFallback() {
   return (
@@ -74,6 +75,20 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function HomeGate() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <LoadingFallback />;
+  }
+
+  if (!isAuthenticated) {
+    return <LandingPage />;
+  }
+
+  return <AppShell />;
+}
+
 export function AppRouter() {
   return (
     <Suspense fallback={<LoadingFallback />}>
@@ -84,31 +99,31 @@ export function AppRouter() {
         <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
         <Route path="/reset-password/:token" element={<PublicRoute><ResetPasswordPage /></PublicRoute>} />
 
-        {/* Protected Routes - wrapped in AppShell */}
-        <Route path="/" element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+        {/* Root shows LandingPage for guests, AppShell + Dashboard for signed-in users */}
+        <Route path="/" element={<HomeGate />}>
           <Route index element={<DashboardPage />} />
-          <Route path="technologies" element={<TechnologiesPage />} />
-          <Route path="technologies/:id" element={<TechnologyDetailPage />} />
-          <Route path="technologies/:techId/modules/:moduleId" element={<ModuleDetailPage />} />
-          <Route path="subjects/:subjectId" element={<SubjectLayoutPage />} />
-          <Route path="resources" element={<ResourcesPage />} />
-          <Route path="dsa" element={<DsaDashboardPage />} />
-          <Route path="dsa/:id" element={<DsaProblemPage />} />
-          <Route path="interview" element={<InterviewDashboardPage />} />
-          <Route path="interview/:id" element={<InterviewQuestionPage />} />
-          <Route path="notes" element={<NotesPage />} />
-          <Route path="notes/new" element={<NoteEditorPage />} />
-          <Route path="notes/:id" element={<NoteEditorPage />} />
-          <Route path="projects" element={<ProjectsPage />} />
-          <Route path="projects/:id" element={<ProjectDetailPage />} />
-          <Route path="revision" element={<RevisionPage />} />
-          <Route path="calendar" element={<CalendarPage />} />
-          <Route path="todos" element={<TodosPage />} />
-          <Route path="search" element={<SearchPage />} />
-          <Route path="progress" element={<ProgressPage />} />
-          <Route path="bookmarks" element={<BookmarksPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="profile" element={<ProfilePage />} />
+          <Route path="technologies" element={<ProtectedRoute><TechnologiesPage /></ProtectedRoute>} />
+          <Route path="technologies/:id" element={<ProtectedRoute><TechnologyDetailPage /></ProtectedRoute>} />
+          <Route path="technologies/:techId/modules/:moduleId" element={<ProtectedRoute><ModuleDetailPage /></ProtectedRoute>} />
+          <Route path="subjects/:subjectId" element={<ProtectedRoute><SubjectLayoutPage /></ProtectedRoute>} />
+          <Route path="resources" element={<ProtectedRoute><ResourcesPage /></ProtectedRoute>} />
+          <Route path="dsa" element={<ProtectedRoute><DsaDashboardPage /></ProtectedRoute>} />
+          <Route path="dsa/:id" element={<ProtectedRoute><DsaProblemPage /></ProtectedRoute>} />
+          <Route path="interview" element={<ProtectedRoute><InterviewDashboardPage /></ProtectedRoute>} />
+          <Route path="interview/:id" element={<ProtectedRoute><InterviewQuestionPage /></ProtectedRoute>} />
+          <Route path="notes" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />
+          <Route path="notes/new" element={<ProtectedRoute><NoteEditorPage /></ProtectedRoute>} />
+          <Route path="notes/:id" element={<ProtectedRoute><NoteEditorPage /></ProtectedRoute>} />
+          <Route path="projects" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
+          <Route path="projects/:id" element={<ProtectedRoute><ProjectDetailPage /></ProtectedRoute>} />
+          <Route path="revision" element={<ProtectedRoute><RevisionPage /></ProtectedRoute>} />
+          <Route path="calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
+          <Route path="todos" element={<ProtectedRoute><TodosPage /></ProtectedRoute>} />
+          <Route path="search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
+          <Route path="progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
+          <Route path="bookmarks" element={<ProtectedRoute><BookmarksPage /></ProtectedRoute>} />
+          <Route path="settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+          <Route path="profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         </Route>
 
         {/* Fallback */}

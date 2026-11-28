@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 import { DIFFICULTY_OPTIONS, PRIORITY_OPTIONS, RESOURCE_TYPES } from '../../lib/constants';
 import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 
 const schema = z.object({
@@ -58,21 +58,25 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
     if (!url) return;
     try {
       setIsDetecting(true);
-      // Simulate API call to detect type and fetch title
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      if (url.includes('youtube.com') || url.includes('youtu.be')) {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, '');
+      if (host.includes('youtube.com') || host.includes('youtu.be')) {
         setValue('type', 'video');
-        setValue('title', 'Detected YouTube Video');
-      } else if (url.includes('github.com')) {
+        setValue('title', 'YouTube Tutorial');
+      } else if (host.includes('github.com')) {
         setValue('type', 'github');
-        setValue('title', 'Detected GitHub Repo');
+        const repoPart = parsed.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
+        setValue('title', repoPart ? `GitHub: ${repoPart}` : 'GitHub Repository');
+      } else if (host.includes('react.dev') || host.includes('developer.mozilla.org') || host.includes('docs')) {
+        setValue('type', 'documentation');
+        setValue('title', `Docs (${host})`);
       } else {
         setValue('type', 'article');
-        setValue('title', 'Detected Article');
+        setValue('title', `Article on ${host}`);
       }
       toast.success('Resource details auto-filled');
     } catch (error) {
-      toast.error('Failed to detect resource details');
+      toast.error('Please enter a valid URL first');
     } finally {
       setIsDetecting(false);
     }
@@ -80,9 +84,19 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
 
   const queryClient = useQueryClient();
 
+  const { data: technologies = [] } = useQuery({
+    queryKey: ['technologies'],
+    queryFn: async () => ((await api.get('/technologies')) as any).data || [],
+    enabled: isOpen,
+  });
+
   const createMutation = useMutation({
     mutationFn: async (data: FormValues) => {
-      const payload = { ...data };
+      const payload = {
+        ...data,
+        technology: data.technologyId || undefined,
+        tags: data.tags ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+      };
       const res = await api.post('/resources', payload);
       return res.data;
     },
@@ -164,7 +178,10 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
           <div className="space-y-4">
             <Select 
               label="Technology (Optional)" 
-              options={[{value: '1', label: 'React'}, {value: '2', label: 'TypeScript'}]}
+              options={[
+                { value: '', label: 'None' },
+                ...technologies.map((t: any) => ({ value: t._id, label: t.name })),
+              ]}
               {...register('technologyId')} 
               error={errors.technologyId?.message} 
             />

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller.js';
 import { validate } from '../middleware/validate.js';
-import { registerSchema, loginSchema } from '../validators/auth.validator.js';
+import { registerSchema, loginSchema, changePasswordSchema, updateProfileSchema } from '../validators/auth.validator.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -13,5 +13,9 @@ router.post('/login', authLimiter, validate(loginSchema), authController.login.b
 router.post('/refresh', authController.refreshToken.bind(authController));
 router.post('/logout', authenticate, authController.logout.bind(authController));
 router.get('/me', authenticate, authController.getMe.bind(authController));
+router.patch('/profile', authenticate, validate(updateProfileSchema), authController.updateProfile.bind(authController));
+router.patch('/password', authenticate, validate(changePasswordSchema), authController.changePassword.bind(authController));
+router.get('/export', authenticate, authController.exportData.bind(authController));
+router.delete('/account', authenticate, authController.deleteAccount.bind(authController));
 
 export default router;

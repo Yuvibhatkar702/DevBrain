@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import api from '../lib/api';
+import api, { tokenStorage } from '../lib/api';
 
 export const AuthContext = createContext<any>(null);
 
@@ -30,6 +30,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = async (credentials: any) => {
     const data: any = await api.post('/auth/login', credentials);
+    tokenStorage.setTokens(data.data.accessToken, data.data.refreshToken);
     setUser(data.data.user);
     setIsAuthenticated(true);
     return data.data;
@@ -37,6 +38,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const register = async (userData: any) => {
     const data: any = await api.post('/auth/register', userData);
+    tokenStorage.setTokens(data.data.accessToken, data.data.refreshToken);
     setUser(data.data.user);
     setIsAuthenticated(true);
     return data.data;
@@ -48,13 +50,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (err) {
       console.error(err);
     } finally {
+      tokenStorage.clear();
       setUser(null);
       setIsAuthenticated(false);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, isLoading, login, register, logout, checkAuth }}>
+    <AuthContext.Provider value={{ user, setUser, isAuthenticated, isLoading, login, register, logout, checkAuth }}>
       {children}
     </AuthContext.Provider>
   );
