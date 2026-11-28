@@ -30,7 +30,7 @@ export default function CalendarPage() {
   const suffixDays = Array.from({ length: remainingCells }, () => null);
   const allCells = [...cells, ...suffixDays];
 
-  const { data: sessions = [], isLoading } = useQuery({
+  const { data: sessions = [] } = useQuery({
     queryKey: ['study-sessions', format(currentDate, 'yyyy-MM')],
     queryFn: async () => {
       const res = await api.get('/study-sessions');

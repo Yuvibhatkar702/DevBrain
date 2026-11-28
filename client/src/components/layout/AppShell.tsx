@@ -4,7 +4,7 @@ import {
   Sun, Moon, LogOut, LayoutDashboard, BookOpen, Code2,
   Mic2, FileText, FolderKanban, Globe, CheckSquare, Calendar,
   Bookmark, TrendingUp, Search, Settings, User, ChevronLeft,
-  ChevronRight, X, Menu, Sparkles
+  ChevronRight, X, Menu, Sparkles, Trophy, FileUp
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -23,10 +23,12 @@ const navItems: NavItem[] = [
   { to: '/technologies', icon: <BookOpen className="h-4 w-4" />, label: 'Subjects' },
   { to: '/dsa', icon: <Code2 className="h-4 w-4" />, label: 'DSA' },
   { to: '/interview', icon: <Mic2 className="h-4 w-4" />, label: 'Interview Prep' },
+  { to: '/smart-notes', icon: <FileUp className="h-4 w-4" />, label: 'Smart Notes' },
   { to: '/projects', icon: <FolderKanban className="h-4 w-4" />, label: 'Projects' },
   { to: '/resources', icon: <Globe className="h-4 w-4" />, label: 'Resources' },
   { to: '/todos', icon: <CheckSquare className="h-4 w-4" />, label: 'Todos' },
   { to: '/progress', icon: <TrendingUp className="h-4 w-4" />, label: 'Progress' },
+  { to: '/achievements', icon: <Trophy className="h-4 w-4" />, label: 'Leaderboard' },
   { to: '/revision', icon: <Sparkles className="h-4 w-4" />, label: 'Revision' },
   { to: '/search', icon: <Search className="h-4 w-4" />, label: 'Search' },
 ];

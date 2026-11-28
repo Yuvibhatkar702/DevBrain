@@ -20,6 +20,14 @@ const userSchema = new mongoose.Schema(
       longest: { type: Number, default: 0 },
       lastActiveDate: { type: Date },
     },
+    xp: { type: Number, default: 0, index: true },
+    leaderboardOptIn: { type: Boolean, default: true },
+    unlockedAchievements: [
+      {
+        id: { type: String, required: true },
+        unlockedAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

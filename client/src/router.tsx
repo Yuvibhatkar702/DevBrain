@@ -25,6 +25,7 @@ const InterviewDashboardPage = React.lazy(() => import('./pages/interview/Interv
 const InterviewQuestionPage = React.lazy(() => import('./pages/interview/InterviewQuestionPage'));
 const NotesPage = React.lazy(() => import('./pages/notes/NotesPage'));
 const NoteEditorPage = React.lazy(() => import('./pages/notes/NoteEditorPage'));
+const SmartNotesPage = React.lazy(() => import('./pages/notes/SmartNotesPage'));
 const ProjectsPage = React.lazy(() => import('./pages/projects/ProjectsPage'));
 const ProjectDetailPage = React.lazy(() => import('./pages/projects/ProjectDetailPage'));
 const RevisionPage = React.lazy(() => import('./pages/revision/RevisionPage'));
@@ -33,6 +34,7 @@ const TodosPage = React.lazy(() => import('./pages/todos/TodosPage'));
 const SearchPage = React.lazy(() => import('./pages/search/SearchPage'));
 const ProgressPage = React.lazy(() => import('./pages/progress/ProgressPage'));
 const BookmarksPage = React.lazy(() => import('./pages/bookmarks/BookmarksPage'));
+const GamificationPage = React.lazy(() => import('./pages/gamification/GamificationPage'));
 const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'));
 const ProfilePage = React.lazy(() => import('./pages/profile/ProfilePage'));
 
@@ -114,6 +116,7 @@ export function AppRouter() {
           <Route path="notes" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />
           <Route path="notes/new" element={<ProtectedRoute><NoteEditorPage /></ProtectedRoute>} />
           <Route path="notes/:id" element={<ProtectedRoute><NoteEditorPage /></ProtectedRoute>} />
+          <Route path="smart-notes" element={<ProtectedRoute><SmartNotesPage /></ProtectedRoute>} />
           <Route path="projects" element={<ProtectedRoute><ProjectsPage /></ProtectedRoute>} />
           <Route path="projects/:id" element={<ProtectedRoute><ProjectDetailPage /></ProtectedRoute>} />
           <Route path="revision" element={<ProtectedRoute><RevisionPage /></ProtectedRoute>} />
@@ -122,6 +125,7 @@ export function AppRouter() {
           <Route path="search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
           <Route path="progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
           <Route path="bookmarks" element={<ProtectedRoute><BookmarksPage /></ProtectedRoute>} />
+          <Route path="achievements" element={<ProtectedRoute><GamificationPage /></ProtectedRoute>} />
           <Route path="settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
           <Route path="profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         </Route>

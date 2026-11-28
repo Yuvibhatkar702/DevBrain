@@ -15,6 +15,8 @@ import studySessionRoutes from './study-session.routes';
 import progressRoutes from './progress.routes';
 import searchRoutes from './search.routes';
 import uploadRoutes from './upload.routes';
+import aiRoutes from './ai.routes';
+import gamificationRoutes from './gamification.routes';
 
 import mongoose from 'mongoose';
 import { authenticate } from '../middleware/auth.js';
@@ -37,6 +39,8 @@ router.use('/study-sessions', studySessionRoutes);
 router.use('/progress', progressRoutes);
 router.use('/search', searchRoutes);
 router.use('/upload', uploadRoutes);
+router.use('/ai', aiRoutes);
+router.use('/gamification', gamificationRoutes);
 
 router.get('/diagnostics', authenticate, async (req, res) => {
   try {

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal, Brain } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -18,6 +18,7 @@ import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { BulkImportModal } from './BulkImportModal';
 import { AiChatWidget } from '../../components/AiChatWidget';
+import { TopicQuizModal } from '../../components/TopicQuizModal';
 import { markdownToCleanHtml } from '../../lib/helpers';
 import { registerPasteSanitizer, cleanDeltaAttributes } from '@/lib/pasteSanitizer';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -188,6 +189,7 @@ export default function SubjectLayoutPage() {
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [isOutputOpen, setIsOutputOpen] = useState(false);
   const [codeOutput, setCodeOutput] = useState<Array<{ type: 'log' | 'error'; text: string }>>([]);
   const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
@@ -232,7 +234,7 @@ export default function SubjectLayoutPage() {
     };
 
     window.addEventListener('message', onMsg);
-    const safeCode = code.replace(/<\/script>/gi, '<\\/script>');
+    const safeCode = code.replace(/<\/script>/gi, '<' + '/script>');
     iframe.srcdoc = `<script>
       const send = (level, args) => {
         const text = args.map(a => {
@@ -252,7 +254,7 @@ export default function SubjectLayoutPage() {
       } finally {
         parent.postMessage({ __ys_done: true }, '*');
       }
-    <\/script>`;
+    <${'/'}script>`;
     document.body.appendChild(iframe);
     setTimeout(() => {
       cleanup();
@@ -989,6 +991,16 @@ export default function SubjectLayoutPage() {
                   </div>
                 )}
 
+                {/* Quiz Me Button */}
+                <button
+                  onClick={() => setIsQuizOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl font-semibold text-xs transition-all shadow-sm border bg-card hover:bg-muted border-border text-foreground hover:border-primary/40 cursor-pointer shrink-0"
+                  title="Test yourself with 5 AI MCQs on this topic"
+                >
+                  <Brain className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span className="hidden sm:inline">Quiz Me</span>
+                </button>
+
                 {/* Star Button */}
                 <button
                   onClick={async () => {
@@ -1413,6 +1425,17 @@ export default function SubjectLayoutPage() {
         isLoading={bulkImportSyllabusMutation.isPending}
         subjectName={subject?.name}
       />
+
+      {/* Topic Active Recall Quiz Modal */}
+      {editedTopic && (
+        <TopicQuizModal
+          isOpen={isQuizOpen}
+          onClose={() => setIsQuizOpen(false)}
+          topicTitle={editedTopic.title}
+          subjectName={subject?.name}
+          notes={editedTopic.notes}
+        />
+      )}
     </div>
   );
 }

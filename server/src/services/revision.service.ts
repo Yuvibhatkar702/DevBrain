@@ -1,6 +1,7 @@
 import Revision from '../models/Revision.js';
 import { RevisionRepository } from '../repositories/revision.repository';
 import { ApiError } from '../utils/ApiError.js';
+import { GamificationService } from './gamification.service.js';
 
 export class RevisionService {
   private repo = new RevisionRepository();
@@ -10,7 +11,9 @@ export class RevisionService {
   async complete(userId: string, id: string) {
     const rev = await Revision.findById(id);
     if (!rev || rev.user.toString() !== userId.toString()) throw new ApiError(404, 'Revision item not found');
-    return this.repo.complete(id);
+    const done = await this.repo.complete(id);
+    await GamificationService.awardXp(userId.toString(), 20);
+    return done;
   }
   async delete(userId: string, id: string) {
     const rev = await Revision.findById(id);

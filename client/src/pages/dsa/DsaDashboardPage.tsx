@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Code2, CheckCircle, Database, GitMerge } from 'lucide-react';
+import { Plus, CheckCircle, Database } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, CardContent, Badge, Input } from '@/components/ui';
 import DsaProblemFormModal from './DsaProblemFormModal';

@@ -1,6 +1,7 @@
 import { TopicRepository } from '../repositories/topic.repository';
 import { ApiError } from '../utils/ApiError';
 import { AiService } from './ai.service.js';
+import { GamificationService } from './gamification.service.js';
 import Module from '../models/Module.js';
 import Technology from '../models/Technology.js';
 
@@ -27,7 +28,11 @@ export class TopicService {
       const mod: any = await Module.findById(topic.module);
       if (mod) await Technology.findByIdAndUpdate(mod.technology, { updatedAt: new Date() });
     } catch {}
-    return this.repo.update(id, data);
+    const updated = await this.repo.update(id, data);
+    if (data.isCompleted === true && !topic.isCompleted) {
+      await GamificationService.awardXp(userId.toString(), 25);
+    }
+    return updated;
   }
   async delete(userId: string, id: string) { await this.findById(userId, id); return this.repo.delete(id); }
   async addCodeExample(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.addCodeExample(id, data); }

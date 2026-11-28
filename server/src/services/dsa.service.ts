@@ -1,5 +1,6 @@
 import { DsaRepository } from '../repositories/dsa.repository';
 import { ApiError } from '../utils/ApiError';
+import { GamificationService } from './gamification.service.js';
 
 export class DsaService {
   private repo = new DsaRepository();
@@ -9,8 +10,21 @@ export class DsaService {
     if (!doc || doc.user.toString() !== userId.toString()) throw new ApiError(404, 'Not found');
     return doc;
   }
-  async create(userId: string, data: any) { return this.repo.create({ ...data, user: userId }); }
-  async update(userId: string, id: string, data: any) { await this.findById(userId, id); return this.repo.update(id, data); }
+  async create(userId: string, data: any) {
+    const created = await this.repo.create({ ...data, user: userId });
+    if (data.status === 'solved') {
+      await GamificationService.awardXp(userId.toString(), 40);
+    }
+    return created;
+  }
+  async update(userId: string, id: string, data: any) {
+    const existing = await this.findById(userId, id);
+    const updated = await this.repo.update(id, data);
+    if (data.status === 'solved' && existing.status !== 'solved') {
+      await GamificationService.awardXp(userId.toString(), 40);
+    }
+    return updated;
+  }
   async delete(userId: string, id: string) { await this.findById(userId, id); return this.repo.delete(id); }
   async getStats(userId: string) {
     const raw: any[] = await this.repo.getStats(userId);

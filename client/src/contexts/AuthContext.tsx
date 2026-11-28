@@ -16,7 +16,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const data: any = await api.get('/auth/me');
       setUser(data.data);
       setIsAuthenticated(true);
-    } catch (err) {
+    } catch {
       setUser(null);
       setIsAuthenticated(false);
     } finally {
