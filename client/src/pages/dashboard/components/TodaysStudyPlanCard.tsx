@@ -179,7 +179,7 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
             <button
               type="button"
               onClick={() => setIsAdding((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-foreground text-background hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer"
             >
               {isAdding ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               <span>{isAdding ? 'Close' : 'Add Task'}</span>

@@ -15,7 +15,7 @@
 .cover-index span { display: flex; align-items: center; gap: .8rem; }
 .cover-index svg { width: 1rem; }
 .account-form { align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--card); padding: clamp(1.5rem,4vw,3.6rem); }
-.account-form h1, .desk-main h1:not(.text-base) { font: 500 clamp(2.1rem,3.5vw,3.1rem)/1.1 Georgia,serif; letter-spacing: -.05em; text-transform: none; }
+:where(.account-form h1, .desk-main h1:not(.text-base):not(.font-sans)) { font: 500 clamp(2.1rem,3.5vw,3.1rem)/1.1 Georgia,serif; letter-spacing: -.05em; text-transform: none; }
 .account-subtitle { color: var(--muted-foreground); margin: .65rem 0 1.6rem; }
 .account-label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; }
 .account-input { width: 100%; background: var(--input); padding: .75rem 2.6rem; border: 1px solid var(--border); border-radius: .7rem; }
