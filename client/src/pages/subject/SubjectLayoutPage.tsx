@@ -14,13 +14,18 @@ if (typeof window !== 'undefined') {
   (window as any).Quill = Quill;
 }
 Quill.register('modules/resize', ResizeModule);
+
+const notebookFonts = ['inter', 'roboto', 'poppins', 'montserrat', 'lora'];
+const fontFormat = Quill.import('formats/font') as { whitelist: string[] };
+fontFormat.whitelist = [...fontFormat.whitelist, ...notebookFonts];
+Quill.register('formats/font', fontFormat, true);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { BulkImportModal } from './BulkImportModal';
 import { AiChatWidget } from '../../components/AiChatWidget';
 import { TopicQuizModal } from '../../components/TopicQuizModal';
 import { markdownToCleanHtml } from '../../lib/helpers';
-import { registerPasteSanitizer, cleanDeltaAttributes } from '@/lib/pasteSanitizer';
+import { registerPasteSanitizer } from '@/lib/pasteSanitizer';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useDialog } from '../../contexts/DialogContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -98,12 +103,6 @@ if (typeof document !== 'undefined') {
 }
 
 const quillModules = {
-  clipboard: {
-    matchVisual: false,
-    matchers: [
-      [typeof Node !== 'undefined' ? Node.ELEMENT_NODE : 1, cleanDeltaAttributes]
-    ]
-  },
   resize: {
     locale: {},
     showSize: true,
@@ -118,7 +117,7 @@ const quillModules = {
   },
   toolbar: {
     container: [
-      [{ 'header': [1, 2, 3, false] }],
+      [{ 'header': [1, 2, 3, false] }, { font: [false, ...notebookFonts] }],
       ['bold', 'italic', 'underline', 'strike'],
       [{ 'color': THEME_COLORS }, { 'background': THEME_COLORS }],
       [{ 'align': [] }],

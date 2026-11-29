@@ -187,17 +187,11 @@ export function cleanDeltaAttributes(_node: any, delta: any) {
 
 /**
  * Registers the paste sanitizer on an active Quill editor instance.
- * Sets up both Delta attribute cleaning and native clipboard HTML sanitization.
+ * Cleans native paste events without changing saved editor content.
  */
 export function registerPasteSanitizer(quill: any): () => void {
   if (!quill || !quill.clipboard) return () => {};
 
-  // 1. Add Delta matcher for all elements (Node.ELEMENT_NODE = 1)
-  if (typeof Node !== 'undefined' && Node.ELEMENT_NODE) {
-    quill.clipboard.addMatcher(Node.ELEMENT_NODE, cleanDeltaAttributes);
-  }
-
-  // 2. Intercept native paste event on editor root for deep HTML sanitization
   const handlePaste = (e: ClipboardEvent) => {
     const clipboardData = e.clipboardData;
     if (!clipboardData) return;

@@ -80,3 +80,18 @@
 .topic-console { background:#192129; color:#e4eee9; border-block:1px solid #344650; padding:.8rem 1rem; max-height:13rem; overflow:auto; }
 .topic-code-editor { height:clamp(18rem,54dvh,40rem); position:relative; min-width:0; }
 .notebook-links-heading { display:flex; align-items:center; gap:.7rem; border-bottom:1px solid var(--border); padding-bottom:.75rem; margin-bottom:1rem; color:var(--primary); }
+
+.topic-notebook .ql-snow .ql-picker.ql-font { width: 8rem; }
+.topic-notebook .ql-snow .ql-font [data-value=""]::before,
+.topic-notebook .ql-snow .ql-font .ql-picker-label:not([data-value])::before,
+.topic-notebook .ql-snow .ql-font .ql-picker-item:not([data-value])::before { content: "Handwriting"; }
+.topic-notebook .ql-font-inter, .topic-notebook .ql-snow .ql-font [data-value="inter"] { font-family: "Inter", sans-serif; }
+.topic-notebook .ql-snow .ql-font [data-value="inter"]::before { content: "Inter"; }
+.topic-notebook .ql-font-roboto, .topic-notebook .ql-snow .ql-font [data-value="roboto"] { font-family: "Roboto", sans-serif; }
+.topic-notebook .ql-snow .ql-font [data-value="roboto"]::before { content: "Roboto"; }
+.topic-notebook .ql-font-poppins, .topic-notebook .ql-snow .ql-font [data-value="poppins"] { font-family: "Poppins", sans-serif; }
+.topic-notebook .ql-snow .ql-font [data-value="poppins"]::before { content: "Poppins"; }
+.topic-notebook .ql-font-montserrat, .topic-notebook .ql-snow .ql-font [data-value="montserrat"] { font-family: "Montserrat", sans-serif; }
+.topic-notebook .ql-snow .ql-font [data-value="montserrat"]::before { content: "Montserrat"; }
+.topic-notebook .ql-font-lora, .topic-notebook .ql-snow .ql-font [data-value="lora"] { font-family: "Lora", serif; }
+.topic-notebook .ql-snow .ql-font [data-value="lora"]::before { content: "Lora"; }
