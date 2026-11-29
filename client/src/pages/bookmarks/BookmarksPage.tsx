@@ -32,12 +32,12 @@ export default function BookmarksPage() {
   }, [topics]);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 pb-20">
+    <div className="desk-page max-w-5xl mx-auto space-y-8 pb-20">
       {/* Header */}
       <div className="flex flex-col gap-2 border-b-2 border-foreground pb-6 mb-6 mt-4">
         <div className="flex items-center gap-3 text-yellow-500 mb-1">
           <Star className="h-7 w-7 fill-current" />
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground uppercase">Fast Revision</h1>
+          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground uppercase">Starred topics</h1>
         </div>
         <p className="text-lg text-muted-foreground font-serif">
           Your starred topics, organized by subject for quick interview prep & revision.

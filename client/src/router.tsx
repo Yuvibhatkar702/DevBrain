@@ -13,6 +13,8 @@ const ForgotPasswordPage = React.lazy(() => import('./pages/auth/ForgotPasswordP
 const ResetPasswordPage = React.lazy(() => import('./pages/auth/ResetPasswordPage'));
 
 // Main Pages
+const CodeLabPage = React.lazy(() => import('./pages/lab/CodeLabPage'));
+const TutorPage = React.lazy(() => import('./pages/tutor/TutorPage'));
 const DashboardPage = React.lazy(() => import('./pages/dashboard/DashboardPage'));
 const TechnologiesPage = React.lazy(() => import('./pages/technologies/TechnologiesPage'));
 const TechnologyDetailPage = React.lazy(() => import('./pages/technologies/TechnologyDetailPage'));
@@ -96,6 +98,7 @@ export function AppRouter() {
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
         {/* Public Auth Routes */}
+        <Route path="/try-code" element={<CodeLabPage />} />
         <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
@@ -104,6 +107,8 @@ export function AppRouter() {
         {/* Root shows LandingPage for guests, AppShell + Dashboard for signed-in users */}
         <Route path="/" element={<HomeGate />}>
           <Route index element={<DashboardPage />} />
+          <Route path="lab" element={<ProtectedRoute><CodeLabPage /></ProtectedRoute>} />
+          <Route path="tutor" element={<ProtectedRoute><TutorPage /></ProtectedRoute>} />
           <Route path="technologies" element={<ProtectedRoute><TechnologiesPage /></ProtectedRoute>} />
           <Route path="technologies/:id" element={<ProtectedRoute><TechnologyDetailPage /></ProtectedRoute>} />
           <Route path="technologies/:techId/modules/:moduleId" element={<ProtectedRoute><ModuleDetailPage /></ProtectedRoute>} />

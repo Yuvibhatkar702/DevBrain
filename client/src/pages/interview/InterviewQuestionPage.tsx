@@ -72,7 +72,7 @@ export default function InterviewQuestionPage() {
   }
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex h-[calc(100vh-4rem)] flex-col space-y-4 p-6 max-w-5xl mx-auto">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="desk-page flex h-[calc(100vh-4rem)] flex-col space-y-4 p-6 max-w-5xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-wrap">
           <Link to="/interview" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="h-5 w-5" /></Link>

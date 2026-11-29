@@ -6,7 +6,9 @@ export const createTodoSchema = z.object({
     description: z.string().optional(),
     priority: z.enum(['low', 'medium', 'high']).optional(),
     deadline: z.string().datetime().optional(),
+    scheduledDate: z.string().datetime().optional(),
     technology: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID').optional(),
+    topic: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID').optional(),
     reminder: z.string().datetime().optional(),
   }),
 });

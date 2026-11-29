@@ -1,0 +1,51 @@
+/* Paper surfaces and ink colours shared by the study desk and account pages. */
+.account-desk {
+  min-height: 100dvh; background-color: var(--background); padding: 1.35rem 5vw 3rem;
+  background-image: radial-gradient(var(--border) .8px, transparent .8px); background-size: 15px 15px;
+}
+.account-desk > header { max-width: 1180px; margin: auto; }
+.account-spread { width: min(960px, 100%); margin: clamp(2rem, 7vh, 5rem) auto; display: grid; grid-template-columns: .96fr 1.04fr; border: 1px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: 0 24px 70px -34px #23163860; }
+.account-cover { position: relative; overflow: hidden; padding: 3rem 2.6rem 2.6rem 3.9rem; display: flex; flex-direction: column; justify-content: space-between; min-height: 460px; color: #f8f4ed; background-color: #34304a; background-image: linear-gradient(90deg,#fff1 1px,transparent 1px),linear-gradient(#fff1 1px,transparent 1px); background-size: 28px 28px; }
+.cover-binding { position: absolute; inset: 0 auto 0 13px; width: 7px; border-inline: 1px solid #a494bb; background: #242036; }
+.cover-title svg { margin-bottom: 2.7rem; color: #e6c89d; }
+.cover-title p, .nav-section { font-size: .75rem; text-transform: uppercase; letter-spacing: .13em; font-weight: 700; }
+.cover-title h2 { font: 500 clamp(3.3rem,6vw,5.25rem)/1 Georgia,serif; letter-spacing: -.065em; margin: 1rem 0 2rem; }
+.cover-title em { color: #dbcaf4; }
+.cover-index { border-top: 1px solid #ffffff48; padding-top: 1.2rem; display: grid; gap: .55rem; }
+.cover-index span { display: flex; align-items: center; gap: .8rem; }
+.cover-index svg { width: 1rem; }
+.account-form { align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--card); padding: clamp(1.5rem,4vw,3.6rem); }
+.account-form h1, .desk-main h1:not(.text-base) { font: 500 clamp(2.1rem,3.5vw,3.1rem)/1.1 Georgia,serif; letter-spacing: -.05em; text-transform: none; }
+.account-subtitle { color: var(--muted-foreground); margin: .65rem 0 1.6rem; }
+.account-label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; }
+.account-input { width: 100%; background: var(--input); padding: .75rem 2.6rem; border: 1px solid var(--border); border-radius: .7rem; }
+.account-submit { width: 100%; padding: .82rem; background: var(--primary); color: var(--primary-foreground); border-radius: .75rem; font-weight: 650; cursor: pointer; }
+.account-submit:disabled { opacity: .6; }
+.account-desk :focus-visible,.desk-shell :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.desk-shell { height: 100dvh; }
+.desk-shell > aside { border-right: 1px solid var(--sidebar-border); }
+.nav-section { color: var(--muted-foreground); margin: 1rem .75rem .25rem; font-size: .66rem; }
+.nav-section:first-child { margin-top: 0; }
+.desk-main { overflow: auto; min-width: 0; scrollbar-gutter: stable; }
+.desk-main > .desk-page { flex: 0 0 auto; width: 100%; max-width: 76rem; margin-inline: auto; padding: clamp(1.2rem,3.2vw,3rem); }
+.desk-page > h1:first-child, .desk-page > .desk-heading { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+.desk-heading { flex-wrap: wrap; gap: .8rem; }
+.desk-main .workspace-card { background: var(--card); box-shadow: 0 3px 12px -9px #2d23494d; }
+.desk-main .workspace-card:focus-within { border-color: var(--ring); }
+.desk-main .library-cover { border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: .85rem; padding: 1.4rem; background: var(--card); min-height: 10rem; }
+.desk-main .library-cover:hover { background: var(--muted); }
+.desk-main .paper-editor { width: min(100%,56rem); background: var(--card); border-inline: 1px solid var(--border); margin-inline: auto; padding: clamp(1rem,3vw,2.5rem); }
+.paper-editor textarea { font: 1rem/1.9 Georgia,serif; color: var(--foreground); background-image: repeating-linear-gradient(transparent 0 1.84rem,var(--border) 1.85rem,transparent 1.9rem); min-height: 16rem; }
+.desk-shortcuts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; }
+.desk-shortcuts a { display: flex; align-items: center; gap: .8rem; background: var(--card); border: 1px solid var(--border); border-radius: .9rem; padding: 1rem; font-weight: 600; }
+.desk-shortcuts svg { color: var(--primary); flex-shrink:0; }
+.desk-shortcuts a:hover { border-color: var(--primary); }
+.desk-welcome { background-color: #302947; background-image: radial-gradient(ellipse at 95% 0,#55456d,transparent 55%),repeating-linear-gradient(90deg,transparent 0 29px,#ffffff07 30px); }
+.lab-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(16rem,1fr); gap:1rem; }
+.lab-editor { background:#23212c; color:#f2edfb; border-radius:1rem; padding:1.1rem; }
+.lab-editor textarea { width:100%; min-height:22rem; font: .95rem/1.65 Consolas,monospace; resize:vertical; tab-size:2; }
+.lab-output { white-space:pre-wrap; overflow-wrap:anywhere; max-height:25rem; overflow:auto; }
+.tutor-reply :is(p,ul,ol,h2,h3) { margin-block:.7rem; }.tutor-reply ul { list-style:disc; padding-left:1.5rem; }.tutor-reply ol { list-style:decimal; padding-left:1.5rem; }
+@media(max-width:900px){.desk-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));}.lab-grid{grid-template-columns:1fr;}}
+@media(max-width:700px){.account-spread{grid-template-columns:1fr;max-width:32rem;margin:1.5rem auto;}.account-cover{min-height:0;padding:1.15rem 1.8rem 1.15rem 2.7rem;}.cover-title{display:flex;align-items:center;gap:.8rem;}.cover-title svg{margin:0;width:1.4rem;}.cover-title h2,.cover-index{display:none;}.desk-shortcuts a{padding:.75rem;font-size:.875rem;}}
+@media(prefers-reduced-motion:reduce){.desk-shell *, .account-desk *{scroll-behavior:auto;animation-duration:.01ms;transition-duration:.01ms;}}

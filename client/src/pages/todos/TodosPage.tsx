@@ -25,9 +25,9 @@ export default function TodosPage() {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page space-y-6 p-6">
       <SEO title="Tasks & Todos" description="Track your coding tasks, study plans, and development goals." />
-      <div className="flex items-center justify-between">
+      <div className="desk-heading flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Tasks</h1>
       </div>
 

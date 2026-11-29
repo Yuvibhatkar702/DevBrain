@@ -15,6 +15,7 @@ import studySessionRoutes from './study-session.routes';
 import progressRoutes from './progress.routes';
 import searchRoutes from './search.routes';
 import uploadRoutes from './upload.routes';
+import billingRoutes from './billing.routes.js';
 import aiRoutes from './ai.routes';
 import gamificationRoutes from './gamification.routes';
 
@@ -23,6 +24,7 @@ import { authenticate } from '../middleware/auth.js';
 
 const router = Router();
 
+router.use('/billing', billingRoutes);
 router.use('/auth', authRoutes);
 router.use('/technologies', technologyRoutes);
 router.use('/modules', moduleRoutes);

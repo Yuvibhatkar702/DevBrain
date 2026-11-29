@@ -1,3 +1,4 @@
+import BillingPanel from './BillingPanel';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Moon, Sun, Download, Trash2, KeyRound } from 'lucide-react';
@@ -6,11 +7,13 @@ import toast from 'react-hot-toast';
 import { Button, Card, CardContent, Input } from '@/components/ui';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDialog } from '@/contexts/DialogContext';
 import api from '@/lib/api';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { user, setUser, logout } = useAuth();
+  const { showConfirm } = useDialog();
   const [notifications, setNotifications] = useState<boolean>(user?.settings?.notifications ?? true);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -69,7 +72,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-8 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page max-w-4xl mx-auto space-y-8 p-6">
       <h1 className="text-3xl font-bold tracking-tight font-serif">Settings</h1>
 
       <div className="space-y-4">
@@ -170,6 +173,7 @@ export default function SettingsPage() {
         </Card>
       </div>
 
+      <BillingPanel />
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-red-500">Danger Zone</h2>
         <Card className="border-red-500/50 bg-red-500/5">
@@ -181,8 +185,14 @@ export default function SettingsPage() {
             <Button
               variant="danger"
               isLoading={deleteMutation.isPending}
-              onClick={() => {
-                if (window.confirm('Are you sure you want to permanently delete your account and all data? This cannot be undone.')) {
+              onClick={async () => {
+                const confirmed = await showConfirm({
+                  title: 'Delete Account',
+                  message: 'Are you sure you want to permanently delete your account and all data? This cannot be undone.',
+                  confirmText: 'Delete Account',
+                  variant: 'danger',
+                });
+                if (confirmed) {
                   deleteMutation.mutate();
                 }
               }}

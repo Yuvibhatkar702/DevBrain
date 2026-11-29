@@ -17,7 +17,7 @@ export const tokenStorage = {
 };
 
 const getBaseUrl = () => {
-  const url = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const url = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '/api' : 'http://localhost:5000/api');
   const cleanUrl = url.replace(/\/+$/, '');
   return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
 };
@@ -95,7 +95,7 @@ api.interceptors.response.use(
         tokenStorage.clear();
         processQueue(refreshError);
         // Redirect to login if refresh fails and we aren't already there
-        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+        if (!['/', '/try-code', '/forgot-password', '/login', '/register'].includes(window.location.pathname) && !window.location.pathname.startsWith('/reset-password/')) {
           window.location.href = '/login';
         }
         return Promise.reject(refreshError);

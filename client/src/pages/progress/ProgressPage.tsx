@@ -36,7 +36,7 @@ export default function ProgressPage() {
   } = progressData || {};
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page space-y-6 p-6">
       <h1 className="text-3xl font-bold tracking-tight">Progress Dashboard</h1>
 
       <div className="grid gap-4 md:grid-cols-4">

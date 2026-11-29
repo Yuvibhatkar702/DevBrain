@@ -149,8 +149,8 @@ export class TechnologyService {
             content: `<h2>${t}</h2><p>Notes, concepts, and interview key takeaways for <strong>${t}</strong>.</p><p>Use DEVI AI Tutor for instant interactive code walkthroughs!</p>`,
             codeExamples: [
               {
-                name: 'Example.tsx',
-                content: `import React from 'react';\n\n// ${t} Demo\nexport default function Demo() {\n  return (\n    <div className="p-4 rounded-xl border border-slate-700 bg-slate-900 text-white">\n      <h3 className="font-bold">${t}</h3>\n    </div>\n  );\n}`
+                name: 'index.js',
+                content: `// ${t}\nconsole.log('${t.replace(/'/g, "\\'")}');\n`
               }
             ]
           };

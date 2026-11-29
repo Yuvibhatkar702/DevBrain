@@ -40,7 +40,7 @@ export default function CalendarPage() {
   });
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="h-full space-y-6 p-6 flex flex-col">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page h-full space-y-6 p-6 flex flex-col">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <h1 className="text-3xl font-bold tracking-tight">{format(currentDate, 'MMMM yyyy')}</h1>

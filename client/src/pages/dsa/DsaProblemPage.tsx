@@ -98,7 +98,7 @@ export default function DsaProblemPage() {
   }
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col space-y-5 p-6 max-w-5xl mx-auto">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="desk-page flex flex-col space-y-5 p-6 max-w-5xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-wrap">
           <Link to="/dsa" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="h-5 w-5" /></Link>

@@ -2,7 +2,7 @@ import Note from '../models/Note.js';
 
 export class NoteRepository {
   async findAll(userId: string, filters: any, pagination: any) {
-    return Note.find({ user: userId, ...filters })
+    return Note.find({ ...(typeof filters.tags === 'string' ? { tags: filters.tags } : {}), user: userId })
       .sort({ isPinned: -1, updatedAt: -1 })
       .skip(pagination.skip)
       .limit(pagination.limit)
