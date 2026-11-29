@@ -1,158 +1,114 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Pin, Star, Trash2 } from 'lucide-react';
-import { Link, useParams, useNavigate } from 'react-router';
-import { Button } from '@/components/ui';
-import api from '../../lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Pin, Trash2 } from 'lucide-react';
+import { Button, Card } from '@/components/ui';
+import { useQueryClient } from '@tanstack/react-query';
+import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import { useDialog } from '@/contexts/DialogContext';
+
+type Flashcard = { front: string; back: string };
+type Draft = { title: string; content: string; tags: string; isPinned: boolean; flashcards: Flashcard[] };
+const blank: Draft = { title: '', content: '', tags: '', isPinned: false, flashcards: [] };
 
 export default function NoteEditorPage() {
   const { id } = useParams();
+  return <Notebook key={id || 'new'} id={id} />;
+}
+
+function Notebook({ id }: { id?: string }) {
   const navigate = useNavigate();
-  const isNew = id === 'new';
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [tags, setTags] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [isPinned, setIsPinned] = useState(false);
-  const [isLoading, setIsLoading] = useState(!isNew);
-  
-  const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isInitialLoad = useRef(true);
-  const savedNoteId = useRef<string | null>(isNew ? null : (id || null));
+  const queries = useQueryClient();
+  const { showConfirm } = useDialog();
+  const [draft, setDraft] = useState<Draft>(blank);
+  const [loading, setLoading] = useState(!!id);
+  const [status, setStatus] = useState(id ? 'Saved' : 'New note');
+  const [page, setPage] = useState<'write'|'recall'>('write');
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [front, setFront] = useState('');
+  const [back, setBack] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const noteId = useRef(id);
+  const latest = useRef(blank);
+  const persisted = useRef(blank);
+  const queue = useRef(Promise.resolve());
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mounted = useRef(true);
+  const removing = useRef(false);
 
-  useEffect(() => {
-    if (!isNew && id) {
-      fetchNote();
-    }
-  }, [id]);
-
-  const fetchNote = async () => {
-    try {
-      setIsLoading(true);
-      const res: any = await api.get(`/notes/${id}`);
-      setTitle(res.data.title || '');
-      setContent(res.data.content || '');
-      setTags(res.data.tags?.join(', ') || '');
-      setIsPinned(res.data.isPinned || false);
-      isInitialLoad.current = false;
-    } catch (err) {
-      toast.error('Failed to load note');
-      navigate('/notes');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isLoading || isInitialLoad.current) return;
-    
-    if (saveTimeout.current) {
-      clearTimeout(saveTimeout.current);
-    }
-
-    saveTimeout.current = setTimeout(() => {
-      saveNote();
-    }, 1500);
-
-    return () => {
-      if (saveTimeout.current) clearTimeout(saveTimeout.current);
-    };
-  }, [title, content, isPinned, tags]);
-
-  // When changing from new note to edit mode, flip initialLoad to false so saving starts
-  useEffect(() => {
-    if (isNew) {
-      isInitialLoad.current = false;
-    }
-  }, []);
-
-  const saveNote = async () => {
-    if (!title && !content) return;
-    try {
-      setIsSaving(true);
-      const payload = {
-        title: title || 'Untitled',
-        content,
-        tags: tags.split(',').map(t => t.trim()).filter(Boolean),
-        isPinned
-      };
-
-      if (savedNoteId.current) {
-        await api.put(`/notes/${savedNoteId.current}`, payload);
-      } else {
-        const res: any = await api.post('/notes', payload);
-        savedNoteId.current = res.data._id;
-        // Optional: you could navigate to the real ID here without full reload
-        window.history.replaceState(null, '', `/notes/${res.data._id}`);
+  function save() {
+    clearTimeout(timer.current);
+    queue.current = queue.current.then(async () => {
+      const snapshot = latest.current;
+      if (removing.current || snapshot === persisted.current) return;
+      if (mounted.current) setStatus('Saving…');
+      const data = { ...snapshot, title: snapshot.title.trim() || 'Untitled note', tags: snapshot.tags.split(',').map(t=>t.trim()).filter(Boolean) };
+      if (noteId.current) await api.patch('/notes/' + noteId.current, data);
+      else {
+        const response = await api.post('/notes', data);
+        noteId.current = response.data._id;
+        if (mounted.current && location.pathname === '/notes/new') window.history.replaceState(window.history.state, '', '/notes/' + noteId.current);
       }
-    } catch (err) {
-      toast.error('Failed to save note');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!savedNoteId.current) return;
-    if (confirm('Are you sure you want to delete this note?')) {
-      try {
-        await api.delete(`/notes/${savedNoteId.current}`);
-        toast.success('Note deleted');
-        navigate('/notes');
-      } catch (err) {
-        toast.error('Failed to delete note');
-      }
-    }
-  };
-
-  if (isLoading) {
-    return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-foreground border-t-transparent rounded-full animate-spin"></div></div>;
+      persisted.current = snapshot;
+      void queries.invalidateQueries({queryKey:['tutor-notes']});
+      void queries.invalidateQueries({queryKey:['notes-for-rev']});
+      if (mounted.current) setStatus(snapshot === latest.current ? 'Saved' : 'Unsaved changes');
+    }).catch(() => {
+      if (mounted.current) setStatus('Could not save. Retry below.');
+      toast.error('Could not save your note.');
+    });
+    return queue.current;
   }
-
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex h-[calc(100vh-4rem)] flex-col space-y-4 p-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/notes" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="h-5 w-5" /></Link>
-          <div className="text-sm text-muted-foreground">{isSaving ? 'Saving...' : 'Saved'}</div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setIsPinned(!isPinned)}>
-            <Pin className={`h-4 w-4 ${isPinned ? 'fill-current' : ''}`} />
-          </Button>
-          {savedNoteId.current && (
-            <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-500/10" onClick={handleDelete}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <input
-        type="text"
-        placeholder="Note Title"
-        className="bg-transparent text-4xl font-bold focus:outline-none"
-        value={title}
-        onChange={e => setTitle(e.target.value)}
-      />
-
-      <div className="flex gap-2 border-b border-border-color pb-4">
-        <input 
-          type="text" 
-          placeholder="Add tags (comma separated)..." 
-          className="bg-transparent text-sm text-muted-foreground focus:outline-none w-full" 
-          value={tags}
-          onChange={e => setTags(e.target.value)}
-        />
-      </div>
-
-      <textarea
-        className="flex-1 resize-none bg-transparent font-mono text-sm focus:outline-none"
-        placeholder="Start writing..."
-        value={content}
-        onChange={e => setContent(e.target.value)}
-      />
-    </motion.div>
-  );
+  function change(update: Partial<Draft>) {
+    latest.current = { ...latest.current, ...update };
+    setDraft(latest.current); setStatus('Unsaved changes');
+    clearTimeout(timer.current); timer.current = setTimeout(save, 800);
+  }
+  useEffect(() => {
+    mounted.current = true;
+    let active = true;
+    if (id) api.get('/notes/' + id).then(({data}) => {
+      if (!active) return;
+      const loaded = { ...blank, title:data.title, content:data.content || '', tags:(data.tags || []).join(', '), isPinned:!!data.isPinned, flashcards:data.flashcards || [] };
+      latest.current = persisted.current = loaded;
+      setDraft(loaded); setLoading(false);
+    }).catch(() => { if (active) { toast.error('Could not open note.'); navigate('/notes'); } });
+    return () => { active = false; mounted.current = false; clearTimeout(timer.current); void save(); };
+  }, [id]);
+  async function remove() {
+    if (!noteId.current) return;
+    const confirmed = await showConfirm({
+      title: 'Delete Note',
+      message: 'Delete this note and its recall cards?',
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+    removing.current = true; setDeleting(true); clearTimeout(timer.current); await queue.current;
+    try { await api.delete('/notes/' + noteId.current); navigate('/notes'); }
+    catch { removing.current = false; setDeleting(false); toast.error('Could not delete note.'); }
+  }
+  if (loading) return <p className="p-6">Opening notebook…</p>;
+  const card = draft.flashcards[index];
+  return <section className="paper-editor space-y-5 min-h-full">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <Link to="/notes" className="inline-flex gap-2 items-center text-primary"><ArrowLeft size={16}/>Notebooks</Link>
+      <div className="flex items-center gap-1"><span className="text-xs text-muted-foreground" role="status">{status}</span>
+        <Button size="sm" variant="ghost" aria-label="Pin note" aria-pressed={draft.isPinned} onClick={()=>change({isPinned:!draft.isPinned})}><Pin size={16} fill={draft.isPinned ? 'currentColor':'none'}/></Button>
+        {noteId.current && <Button size="sm" variant="ghost" aria-label="Delete note" disabled={deleting} onClick={remove}><Trash2 size={16}/></Button>}
+        <Button size="sm" disabled={deleting || persisted.current === latest.current} onClick={save}>Save</Button></div>
+    </header>
+    <input className="w-full text-4xl font-serif bg-transparent" aria-label="Note title" placeholder="Untitled note" value={draft.title} onChange={e=>change({title:e.target.value})}/>
+    <input className="study-input" aria-label="Tags" placeholder="Tags, separated by commas" value={draft.tags} onChange={e=>change({tags:e.target.value})}/>
+    <div className="flex gap-2 border-b border-border pb-3"><Button size="sm" variant={page==='write'?'primary':'ghost'} onClick={()=>setPage('write')}>Write</Button><Button size="sm" variant={page==='recall'?'primary':'ghost'} onClick={()=>setPage('recall')}>Recall cards ({draft.flashcards.length})</Button></div>
+    {page === 'write' ? <textarea className="w-full min-h-72" aria-label="Note content" placeholder="Write a definition, work through a problem, or summarize a lecture…" value={draft.content} onChange={e=>change({content:e.target.value})}/> :
+      <div className="space-y-4">{card && <Card className="p-6 space-y-3"><p className="text-sm text-muted-foreground">Card {index+1} of {draft.flashcards.length}</p><h2 className="text-xl">{card.front}</h2>{flipped && <p>{card.back}</p>}
+        <div className="flex flex-wrap gap-2"><Button size="sm" onClick={()=>setFlipped(!flipped)}>{flipped ? 'Hide answer':'Reveal answer'}</Button><Button size="sm" variant="outline" onClick={()=>{setIndex((index+1)%draft.flashcards.length);setFlipped(false);}}>Next card</Button>
+        <Button size="sm" variant="ghost" onClick={()=>{change({flashcards:draft.flashcards.filter((_,i)=>i!==index)});setIndex(0);setFlipped(false);}}>Remove card</Button></div></Card>}
+      <form className="space-y-3" onSubmit={e=>{e.preventDefault();if(!front.trim()||!back.trim())return;change({flashcards:[...draft.flashcards,{front:front.trim(),back:back.trim()}]});setIndex(draft.flashcards.length);setFlipped(false);setFront('');setBack('');}}>
+        <h2>Add a recall card</h2><label className="block">Question<input className="study-input" value={front} onChange={e=>setFront(e.target.value)} required /></label>
+        <label className="block">Answer<input className="study-input" value={back} onChange={e=>setBack(e.target.value)} required /></label><Button type="submit">Add card</Button>
+      </form></div>}
+  </section>;
 }

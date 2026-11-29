@@ -17,21 +17,26 @@ interface NavItem {
   icon: React.ReactNode;
   label: string;
   end?: boolean;
+  section?: string;
 }
 
 const navItems: NavItem[] = [
-  { to: '/', icon: <LayoutDashboard className="h-4 w-4" />, label: 'Dashboard', end: true },
-  { to: '/technologies', icon: <BookOpen className="h-4 w-4" />, label: 'Subjects' },
-  { to: '/dsa', icon: <Code2 className="h-4 w-4" />, label: 'DSA' },
-  { to: '/interview', icon: <Mic2 className="h-4 w-4" />, label: 'Interview Prep' },
-  { to: '/smart-notes', icon: <FileUp className="h-4 w-4" />, label: 'Smart Notes' },
-  { to: '/projects', icon: <FolderKanban className="h-4 w-4" />, label: 'Projects' },
-  { to: '/resources', icon: <Globe className="h-4 w-4" />, label: 'Resources' },
-  { to: '/todos', icon: <CheckSquare className="h-4 w-4" />, label: 'Todos' },
-  { to: '/progress', icon: <TrendingUp className="h-4 w-4" />, label: 'Progress' },
-  { to: '/achievements', icon: <Trophy className="h-4 w-4" />, label: 'Leaderboard' },
-  { to: '/revision', icon: <Sparkles className="h-4 w-4" />, label: 'Revision' },
-  { to: '/search', icon: <Search className="h-4 w-4" />, label: 'Search' },
+  { to: '/', icon: <LayoutDashboard size={17} />, label: 'Overview', end: true, section: 'Study desk' },
+  { to: '/technologies', icon: <BookOpen size={17} />, label: 'Subjects' },
+  { to: '/notes', icon: <FileText size={17} />, label: 'Notebooks' },
+  { to: '/smart-notes', icon: <FileUp size={17} />, label: 'Smart notes' },
+  { to: '/tutor', icon: <Sparkles size={17} />, label: 'AI study tutor' },
+  { to: '/resources', icon: <Globe size={17} />, label: 'Resource library' },
+  { to: '/revision', icon: <Sparkles size={17} />, label: 'Revision queue', section: 'Review & plan' },
+  { to: '/bookmarks', icon: <Bookmark size={17} />, label: 'Starred topics' },
+  { to: '/todos', icon: <CheckSquare size={17} />, label: 'Tasks' },
+  { to: '/calendar', icon: <Calendar size={17} />, label: 'Study calendar' },
+  { to: '/progress', icon: <TrendingUp size={17} />, label: 'Progress' },
+  { to: '/achievements', icon: <Trophy size={17} />, label: 'Achievements' },
+  { to: '/lab', icon: <Code2 size={17} />, label: 'Code lab', section: 'Engineering' },
+  { to: '/dsa', icon: <Code2 size={17} />, label: 'DSA problems' },
+  { to: '/interview', icon: <Mic2 size={17} />, label: 'Interview practice' },
+  { to: '/projects', icon: <FolderKanban size={17} />, label: 'Projects' },
 ];
 
 const bottomNavItems: NavItem[] = [
@@ -46,7 +51,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -76,7 +81,7 @@ export default function AppShell() {
     }
   };
 
-  const sidebarWidth = sidebarCollapsed ? '48px' : '200px';
+  const sidebarWidth = sidebarCollapsed ? '48px' : '216px';
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
     const isCollapsed = isMobile ? false : sidebarCollapsed;
@@ -87,12 +92,15 @@ export default function AppShell() {
         className={`h-14 shrink-0 flex items-center border-b ${isCollapsed ? 'px-0 justify-center' : 'px-3 justify-between'}`}
         style={{ borderColor: 'var(--sidebar-border)' }}
       >
+        {!isCollapsed && <span className="text-sm font-semibold tracking-wide whitespace-nowrap">My workspace</span>}
         <div id="sidebar-top-action-portal" className="flex items-center justify-center w-full" />
       </div>
 
       {/* Nav Items */}
       <nav className={`flex-1 overflow-y-auto custom-scrollbar py-4 flex flex-col gap-0.5 ${isCollapsed ? 'px-1' : 'px-2'}`}>
         {navItems.map((item) => (
+          <React.Fragment key={item.to}>
+          {item.section && !isCollapsed && <div className="nav-section">{item.section}</div>}
           <NavLink
             key={item.to}
             to={item.to}
@@ -100,6 +108,7 @@ export default function AppShell() {
             className={({ isActive }) =>
               `sidebar-nav-item ${isCollapsed ? '!px-[10px] justify-center' : ''} ${isActive ? 'active' : ''}`
             }
+            aria-label={item.label}
             title={isCollapsed ? item.label : undefined}
           >
             <span className="nav-icon shrink-0 opacity-60">{item.icon}</span>
@@ -107,6 +116,7 @@ export default function AppShell() {
               <span className="truncate text-[13px]">{item.label}</span>
             )}
           </NavLink>
+          </React.Fragment>
         ))}
       </nav>
 
@@ -119,6 +129,7 @@ export default function AppShell() {
             className={({ isActive }) =>
               `sidebar-nav-item ${isCollapsed ? '!px-[10px] justify-center' : ''} ${isActive ? 'active' : ''}`
             }
+            aria-label={item.label}
             title={isCollapsed ? item.label : undefined}
           >
             <span className="nav-icon shrink-0 opacity-60">{item.icon}</span>
@@ -225,7 +236,7 @@ export default function AppShell() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden" style={{ background: 'var(--background)' }}>
+    <div className="desk-shell flex w-full overflow-hidden" style={{ background: 'var(--background)' }}>
       {/* Desktop Sidebar */}
       <aside
         className="hidden lg:flex flex-col h-full shrink-0 transition-all duration-300 ease-in-out"
@@ -269,12 +280,12 @@ export default function AppShell() {
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
+      <div className="min-w-0 flex-1 flex flex-col h-full overflow-hidden">
         {/* Top bar — BITC clean light header */}
         <header
           className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30 border-b shadow-xs"
           style={{
-            background: theme === 'light' ? '#f5f5f5' : 'var(--sidebar)',
+            background: 'var(--card)',
             borderColor: 'var(--border)'
           }}
         >
@@ -295,7 +306,7 @@ export default function AppShell() {
               onClick={() => navigate('/')}
               title="YuviStack — Home"
             >
-              <BrandLogo size="sm" showTagline darkBg={theme === 'dark'} />
+              <BrandLogo size="sm" showTagline={false} darkBg={theme === 'dark'} />
             </div>
 
             {/* Page title portal area */}
@@ -308,6 +319,7 @@ export default function AppShell() {
           {/* Right actions */}
           <div className="flex items-center gap-2">
             <div id="navbar-actions-portal" className="flex items-center gap-2" />
+            <NavLink to="/search" aria-label="Search workspace" className="p-2 rounded-lg hover:bg-muted"><Search size={18} /></NavLink>
             <button
               onClick={toggleTheme}
               className="p-1.5 transition-colors"
@@ -323,7 +335,7 @@ export default function AppShell() {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-hidden relative z-0 flex flex-col">
+        <main className="desk-main flex-1 relative z-0 flex flex-col">
           <Outlet />
         </main>
       </div>

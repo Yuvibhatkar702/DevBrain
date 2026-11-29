@@ -22,6 +22,7 @@ import { TopicQuizModal } from '../../components/TopicQuizModal';
 import { markdownToCleanHtml } from '../../lib/helpers';
 import { registerPasteSanitizer, cleanDeltaAttributes } from '@/lib/pasteSanitizer';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useDialog } from '../../contexts/DialogContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const uploadImageToCloudinary = async (file: File): Promise<string> => {
@@ -177,6 +178,7 @@ export default function SubjectLayoutPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { theme } = useTheme();
+  const { showConfirm, showPrompt } = useDialog();
 
   const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
 
@@ -194,71 +196,39 @@ export default function SubjectLayoutPage() {
   const [codeOutput, setCodeOutput] = useState<Array<{ type: 'log' | 'error'; text: string }>>([]);
   const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
 
-  const runCurrentCode = () => {
-    const activeFile = editedTopic?.codeFiles?.[activeFileIndex];
-    if (!activeFile) return;
-    const lang = getLanguageFromFileName(activeFile.name);
-    const code = activeFile.content || '';
+  const activeRun = useRef<AbortController | null>(null);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    setRunning(false);
+    setIsOutputOpen(false);
+    return () => activeRun.current?.abort();
+  }, [activeFileIndex, editedTopic?.id]);
+
+  const runCurrentCode = async () => {
+    const file = editedTopic?.codeFiles?.[activeFileIndex];
+    if (!file) return;
+    activeRun.current?.abort();
+    const controller = new AbortController();
+    activeRun.current = controller;
+    const lang = getLanguageFromFileName(file.name);
     setIsOutputOpen(true);
-
-    if (lang === 'html') {
-      setHtmlPreview(code);
-      setCodeOutput([]);
+    setHtmlPreview(lang === 'html' ? file.content : null);
+    if (lang === 'html') { setCodeOutput([]); return; }
+    if (lang !== 'python' && lang !== 'javascript') {
+      setCodeOutput([{ type:'error', text:'Run a .py, .js, or .html file. Other file types can be edited here.' }]);
       return;
     }
-
-    setHtmlPreview(null);
-    if (lang !== 'javascript') {
-      setCodeOutput([{ type: 'error', text: `In-browser runner supports JavaScript (.js) and HTML (.html) files. Rename or add a .js file to execute.` }]);
-      return;
+    setRunning(true);
+    setCodeOutput([{ type:'log', text:'Running…' }]);
+    try {
+      const { runProgram } = await import('../lab/runner');
+      const output = await runProgram(lang === 'python' ? 'Python' : 'JavaScript', file.content, '', controller.signal);
+      if (!controller.signal.aborted) setCodeOutput([{type:'log', text:output}]);
+    } catch (error) {
+      if (!controller.signal.aborted) setCodeOutput([{type:'error', text:String(error)}]);
+    } finally {
+      if (controller === activeRun.current) setRunning(false);
     }
-
-    const logs: Array<{ type: 'log' | 'error'; text: string }> = [];
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('sandbox', 'allow-scripts');
-    iframe.style.display = 'none';
-
-    const cleanup = () => {
-      window.removeEventListener('message', onMsg);
-      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    };
-
-    const onMsg = (ev: MessageEvent) => {
-      if (ev.source !== iframe.contentWindow) return;
-      if (ev.data?.__ys_done) {
-        setCodeOutput(logs.length > 0 ? logs : [{ type: 'log', text: '(Code executed with no console output)' }]);
-        cleanup();
-      } else if (ev.data?.__ys_log) {
-        logs.push({ type: ev.data.level === 'error' ? 'error' : 'log', text: ev.data.text });
-      }
-    };
-
-    window.addEventListener('message', onMsg);
-    const safeCode = code.replace(/<\/script>/gi, '<' + '/script>');
-    iframe.srcdoc = `<script>
-      const send = (level, args) => {
-        const text = args.map(a => {
-          if (typeof a === 'object') { try { return JSON.stringify(a, null, 2); } catch { return String(a); } }
-          return String(a);
-        }).join(' ');
-        parent.postMessage({ __ys_log: true, level, text }, '*');
-      };
-      console.log = (...a) => send('log', a);
-      console.info = (...a) => send('log', a);
-      console.warn = (...a) => send('log', a);
-      console.error = (...a) => send('error', a);
-      try {
-        ${safeCode}
-      } catch (err) {
-        send('error', [err && err.message ? err.message : String(err)]);
-      } finally {
-        parent.postMessage({ __ys_done: true }, '*');
-      }
-    <${'/'}script>`;
-    document.body.appendChild(iframe);
-    setTimeout(() => {
-      cleanup();
-    }, 3000);
   };
 
   useEffect(() => {
@@ -384,7 +354,7 @@ export default function SubjectLayoutPage() {
 
   useEffect(() => {
     if (subject) {
-      let targetTopic = subject.topics.find(t => t.id === topicId);
+      let targetTopic = subject.topics.find(t => t.id === topicId) || subject.topics.find(t => t.moduleId === searchParams.get('module'));
       
       if (!targetTopic) {
         // Try to restore from local storage
@@ -512,7 +482,13 @@ export default function SubjectLayoutPage() {
 
   const handleDeleteTopic = async () => {
     if (activeTopic) {
-      if (confirm(`Are you sure you want to delete the topic "${activeTopic.title}"? This cannot be undone.`)) {
+      const confirmed = await showConfirm({
+        title: 'Delete Topic',
+        message: `Are you sure you want to delete the topic "${activeTopic.title}"? This cannot be undone.`,
+        confirmText: 'Delete',
+        variant: 'danger',
+      });
+      if (confirmed) {
         try {
           await deleteTopicMutation.mutateAsync(activeTopic.id);
           navigate(`/subjects/${subjectId}`, { replace: true });
@@ -598,7 +574,12 @@ export default function SubjectLayoutPage() {
                 <h2 className="font-bold text-foreground text-sm truncate" title={subject.name}>{subject.name}</h2>
                 <button
                   onClick={async () => {
-                    const newName = prompt("Enter new subject name:", subject.name);
+                    const newName = await showPrompt({
+                      title: 'Rename Subject',
+                      message: 'Enter new subject name:',
+                      defaultValue: subject.name,
+                      confirmText: 'Rename',
+                    });
                     if (newName && newName.trim() && newName.trim() !== subject.name) {
                       await renameSubjectMutation.mutateAsync(newName.trim());
                     }
@@ -610,7 +591,13 @@ export default function SubjectLayoutPage() {
                 </button>
                 <button
                   onClick={async () => {
-                    if (confirm(`Are you sure you want to delete "${subject.name}"? This cannot be undone.`)) {
+                    const confirmed = await showConfirm({
+                      title: 'Delete Subject',
+                      message: `Are you sure you want to delete "${subject.name}"? This cannot be undone.`,
+                      confirmText: 'Delete',
+                      variant: 'danger',
+                    });
+                    if (confirmed) {
                       try { await deleteSubjectMutation.mutateAsync(); } catch (err) { }
                     }
                   }}
@@ -664,7 +651,12 @@ export default function SubjectLayoutPage() {
                 </button>
                 <button
                   onClick={async () => {
-                    const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                    const phaseName = await showPrompt({
+                      title: 'Create Phase',
+                      message: 'Enter phase name (e.g., Basics, Advanced):',
+                      placeholder: 'Basics',
+                      confirmText: 'Create',
+                    });
                     if (phaseName && phaseName.trim()) {
                       try {
                         await createPhaseMutation.mutateAsync(phaseName.trim());
@@ -703,7 +695,12 @@ export default function SubjectLayoutPage() {
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      const newPhaseName = prompt("Enter new phase name:", phase);
+                      const newPhaseName = await showPrompt({
+                        title: 'Rename Phase',
+                        message: 'Enter new phase name:',
+                        defaultValue: phase,
+                        confirmText: 'Rename',
+                      });
                       if (newPhaseName && newPhaseName.trim() && newPhaseName.trim() !== phase) {
                         await renamePhaseMutation.mutateAsync({ moduleId: group.moduleId, newTitle: newPhaseName.trim() });
                       }
@@ -715,7 +712,13 @@ export default function SubjectLayoutPage() {
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      if (confirm(`Are you sure you want to delete the phase "${phase}" and ALL its topics? This cannot be undone.`)) {
+                      const confirmed = await showConfirm({
+                        title: 'Delete Phase',
+                        message: `Are you sure you want to delete the phase "${phase}" and ALL its topics? This cannot be undone.`,
+                        confirmText: 'Delete',
+                        variant: 'danger',
+                      });
+                      if (confirmed) {
                         try { await deletePhaseMutation.mutateAsync(group.moduleId); } catch (err) { }
                       }
                     }}
@@ -726,7 +729,12 @@ export default function SubjectLayoutPage() {
                   <button
                     onClick={async (e) => {
                       e.stopPropagation();
-                      const topicTitle = prompt("Enter new topic title:");
+                      const topicTitle = await showPrompt({
+                        title: 'New Topic',
+                        message: 'Enter new topic title:',
+                        placeholder: 'e.g. Binary Search',
+                        confirmText: 'Create',
+                      });
                       if (topicTitle && topicTitle.trim()) {
                         try {
                           const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
@@ -754,7 +762,12 @@ export default function SubjectLayoutPage() {
                     {group.topics.length === 0 && (
                       <button
                         onClick={async () => {
-                          const topicTitle = prompt("Enter new topic title:");
+                          const topicTitle = await showPrompt({
+                            title: 'New Topic',
+                            message: 'Enter new topic title:',
+                            placeholder: 'e.g. Binary Search',
+                            confirmText: 'Create',
+                          });
                           if (topicTitle && topicTitle.trim()) {
                             try {
                               const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
@@ -808,7 +821,12 @@ export default function SubjectLayoutPage() {
                             <button
                               onClick={async (e) => {
                                 e.stopPropagation();
-                                const newTopicTitle = prompt("Enter new topic title:", topic.title);
+                                const newTopicTitle = await showPrompt({
+                                  title: 'Rename Topic',
+                                  message: 'Enter new topic title:',
+                                  defaultValue: topic.title,
+                                  confirmText: 'Rename',
+                                });
                                 if (newTopicTitle && newTopicTitle.trim() && newTopicTitle.trim() !== topic.title) {
                                   await renameTopicMutation.mutateAsync({ topicId: topic.id, newTitle: newTopicTitle.trim() });
                                 }
@@ -837,7 +855,12 @@ export default function SubjectLayoutPage() {
               </button>
               <button
                 onClick={async () => {
-                  const phaseName = prompt("Enter new phase name:");
+                  const phaseName = await showPrompt({
+                    title: 'New Phase',
+                    message: 'Enter new phase name:',
+                    placeholder: 'e.g. Advanced Topics',
+                    confirmText: 'Create',
+                  });
                   if (phaseName && phaseName.trim()) {
                     try {
                       await createPhaseMutation.mutateAsync(phaseName.trim());
@@ -896,7 +919,12 @@ export default function SubjectLayoutPage() {
                 </button>
                 <button
                   onClick={async () => {
-                    const phaseName = prompt("Enter phase name (e.g., Basics, Advanced):");
+                    const phaseName = await showPrompt({
+                      title: 'Create Phase',
+                      message: 'Enter phase name (e.g., Basics, Advanced):',
+                      placeholder: 'Basics',
+                      confirmText: 'Create',
+                    });
                     if (phaseName && phaseName.trim()) {
                       try {
                         await createPhaseMutation.mutateAsync(phaseName.trim());
@@ -1125,30 +1153,16 @@ export default function SubjectLayoutPage() {
                   <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
                     {activeTab === 'notes' && (
                       <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
-                    <div className="flex-1 bg-card border border-border/40 rounded-2xl shadow-sm min-h-[70vh] md:min-h-[80vh] flex flex-col relative [&_.ql-toolbar]:hidden md:[&_.ql-toolbar]:flex [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-20 [&_.ql-toolbar]:bg-muted/95 [&_.ql-toolbar]:backdrop-blur-sm [&_.ql-toolbar]:shadow-sm [&_.ql-toolbar]:!border-none [&_.ql-toolbar]:rounded-t-2xl [&_.ql-toolbar]:px-2 md:[&_.ql-toolbar]:px-4 [&_.ql-toolbar]:py-2 md:[&_.ql-toolbar]:py-3 [&_.ql-toolbar]:flex-wrap [&_.ql-toolbar]:justify-center [&_.ql-toolbar]:gap-1 md:[&_.ql-toolbar]:gap-2 [&_.ql-toolbar]:items-center [&_.ql-container]:!border-none [&_.ql-editor]:text-foreground [&_.ql-editor]:text-[15px] md:[&_.ql-editor]:text-[16px] [&_.ql-editor]:leading-relaxed [&_.ql-editor]:!px-4 sm:[&_.ql-editor]:!px-8 md:[&_.ql-editor]:!px-10 lg:[&_.ql-editor]:!px-14 [&_.ql-editor]:!py-6 md:[&_.ql-editor]:!py-10 [&_.ql-editor]:min-h-[500px] md:[&_.ql-editor]:min-h-[650px] lg:[&_.ql-editor]:min-h-[750px]">
-
-                      {/* Mobile Topic Title & Phase Header (in place of the hidden editor toolbar) */}
-                      <div className="flex md:hidden flex-col gap-1 p-3.5 sm:p-4 bg-gradient-to-r from-muted/80 to-muted/30 border-b border-border/60">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold tracking-widest text-primary uppercase bg-primary/10 px-2 py-0.5 rounded-md truncate max-w-[200px]">
-                            {editedTopic.phase || 'TOPIC'}
-                          </span>
-                          {editedTopic.completed && (
-                            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-                              <CheckCircle2 className="h-3 w-3" /> Done
-                            </span>
-                          )}
-                        </div>
-                        <h1 className="text-base font-bold text-foreground leading-snug">
-                          {editedTopic.title}
-                        </h1>
-                      </div>
-
+                    <div className="topic-notebook">
+                      <header className="notebook-heading">
+                        <span>{editedTopic.phase || subject.name}</span>
+                        <h2>{editedTopic.title}</h2>
+                      </header>
                       <ReactQuill
                         ref={reactQuillRef}
                         key={editedTopic.id}
                         theme="snow"
-                        readOnly={isMobile}
+                        placeholder="Start writing your notes…"
                         value={editedTopic.notes || ''}
                         onChange={(content) => setEditedTopic({ ...editedTopic, notes: content })}
                         modules={quillModules}
@@ -1160,7 +1174,7 @@ export default function SubjectLayoutPage() {
 
                 {activeTab === 'code' && (
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
-                    <div className="flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden min-h-[70vh] md:min-h-[80vh]">
+                    <div className="topic-code-panel flex flex-col bg-card border border-border rounded-2xl overflow-hidden">
                       <div className="flex items-center bg-muted border-b border-border px-3 md:px-4">
                         <div className="hidden sm:flex gap-2 mr-4 shrink-0">
                           <div className="w-3 h-3 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
@@ -1181,9 +1195,14 @@ export default function SubjectLayoutPage() {
                               <FileCode className={`h-4 w-4 ${activeFileIndex === idx ? 'text-primary' : 'text-muted-foreground/70'}`} />
                               <span
                                 className="text-xs md:text-sm tracking-wide cursor-text"
-                                onDoubleClick={(e) => {
+                                onDoubleClick={async (e) => {
                                   e.stopPropagation();
-                                  const newName = prompt("Rename file:", file.name);
+                                  const newName = await showPrompt({
+                                    title: 'Rename File',
+                                    message: 'Enter a new file name:',
+                                    defaultValue: file.name,
+                                    confirmText: 'Rename',
+                                  });
                                   if (newName && newName.trim() !== "" && newName !== file.name) {
                                     const newFiles = [...(editedTopic.codeFiles || [])];
                                     newFiles[idx] = { ...file, name: newName.trim() };
@@ -1194,9 +1213,14 @@ export default function SubjectLayoutPage() {
                                 {file.name}
                               </span>
                               <button
-                                onClick={(e) => {
+                                onClick={async (e) => {
                                   e.stopPropagation();
-                                  const newName = prompt("Rename file:", file.name);
+                                  const newName = await showPrompt({
+                                    title: 'Rename File',
+                                    message: 'Enter a new file name:',
+                                    defaultValue: file.name,
+                                    confirmText: 'Rename',
+                                  });
                                   if (newName && newName.trim() !== "" && newName !== file.name) {
                                     const newFiles = [...(editedTopic.codeFiles || [])];
                                     newFiles[idx] = { ...file, name: newName.trim() };
@@ -1230,11 +1254,16 @@ export default function SubjectLayoutPage() {
 
                           <button
                             className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 ml-2 rounded-lg hover:bg-muted/50 transition-colors shrink-0"
-                            onClick={() => {
-                              const name = prompt("Enter file name (e.g., utils.js)", `File${(editedTopic.codeFiles?.length || 0) + 1}.js`);
-                              if (name) {
+                            onClick={async () => {
+                              const name = await showPrompt({
+                                title: 'New File',
+                                message: 'Enter file name (e.g., utils.js):',
+                                defaultValue: `File${(editedTopic.codeFiles?.length || 0) + 1}.js`,
+                                confirmText: 'Create',
+                              });
+                              if (name && name.trim()) {
                                 const newFiles = [...(editedTopic.codeFiles || [])];
-                                newFiles.push({ name, content: '' });
+                                newFiles.push({ name: name.trim(), content: '' });
                                 setEditedTopic({ ...editedTopic, codeFiles: newFiles });
                                 setActiveFileIndex(newFiles.length - 1);
                               }
@@ -1245,18 +1274,50 @@ export default function SubjectLayoutPage() {
                           </button>
 
                           <button
-                            onClick={runCurrentCode}
+                            onClick={running ? () => { activeRun.current?.abort(); setRunning(false); setCodeOutput([{type:"log",text:"Execution stopped."}]); } : runCurrentCode}
                             className="ml-auto px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1.5 transition-colors shrink-0"
-                            title="Run JS / Preview HTML in sandbox"
+                            title="Run Python, JavaScript, or HTML"
                           >
                             <Play className="h-3.5 w-3.5 fill-current" />
-                            <span>Run</span>
+                            <span>{running ? 'Stop' : 'Run'}</span>
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex-1 relative flex flex-col bg-slate-100 dark:bg-[#1e1e1e] overflow-hidden min-h-[500px] md:min-h-[650px] lg:min-h-[750px]">
-
+                        {isOutputOpen && (
+                          <div className="topic-console">
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                                {htmlPreview !== null ? 'Live HTML Preview' : 'Console Output'}
+                              </div>
+                              <button
+                                onClick={() => setIsOutputOpen(false)}
+                                className="text-zinc-400 hover:text-white p-1"
+                                title="Close Output"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            {htmlPreview !== null ? (
+                              <iframe
+                                title="HTML Preview"
+                                sandbox="allow-scripts"
+                                srcDoc={htmlPreview}
+                                className="w-full h-40 bg-white rounded border border-zinc-800"
+                              />
+                            ) : (
+                              <div role="log" aria-live="polite" className="font-mono text-sm whitespace-pre-wrap break-words">
+                                {codeOutput.map((line, idx) => (
+                                  <div key={idx} className={line.type === 'error' ? 'text-red-400' : 'text-emerald-300'}>
+                                    {line.text}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      <div className="topic-code-editor">
                         <Editor
                           key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
                           height="100%"
@@ -1266,7 +1327,7 @@ export default function SubjectLayoutPage() {
                           onChange={(val) => {
                             const newFiles = [...(editedTopic.codeFiles || [])];
                             if (newFiles[activeFileIndex]) {
-                              newFiles[activeFileIndex].content = val || '';
+                              newFiles[activeFileIndex] = { ...newFiles[activeFileIndex], content: val || '' };
                               setEditedTopic({ ...editedTopic, codeFiles: newFiles });
                             }
                           }}
@@ -1290,7 +1351,7 @@ export default function SubjectLayoutPage() {
                             }
                           }}
                           options={{
-                            readOnly: isMobile,
+                            readOnly: false,
                             domReadOnly: isMobile,
                             fontSize: 14,
                             fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
@@ -1308,39 +1369,7 @@ export default function SubjectLayoutPage() {
                           }}
                         />
 
-                        {isOutputOpen && (
-                          <div className="border-t border-border bg-zinc-950 text-zinc-100 p-3 max-h-56 overflow-auto shrink-0">
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
-                                {htmlPreview !== null ? 'Live HTML Preview' : 'Console Output'}
-                              </div>
-                              <button
-                                onClick={() => setIsOutputOpen(false)}
-                                className="text-zinc-400 hover:text-white p-1"
-                                title="Close Output"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                            {htmlPreview !== null ? (
-                              <iframe
-                                title="HTML Preview"
-                                sandbox="allow-scripts"
-                                srcDoc={htmlPreview}
-                                className="w-full h-40 bg-white rounded border border-zinc-800"
-                              />
-                            ) : (
-                              <div className="font-mono text-xs space-y-1">
-                                {codeOutput.map((line, idx) => (
-                                  <div key={idx} className={line.type === 'error' ? 'text-red-400' : 'text-emerald-300'}>
-                                    {line.text}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
+
                       </div>
                     </div>
                   </div>
@@ -1349,7 +1378,7 @@ export default function SubjectLayoutPage() {
                 {activeTab === 'resources' && (
                   <div className="flex-1 flex flex-col gap-4 pt-2 md:pt-4 px-0 md:px-4">
                     <div className="space-y-3 bg-card border border-border rounded-xl p-4 md:p-6 shadow-sm">
-                      <h3 className="text-sm font-semibold mb-4">Learning Resources</h3>
+                      <header className="notebook-links-heading"><LinkIcon size={18}/><h3>Reference links</h3></header>
                       <div className="space-y-3">
                         {(editedTopic.references || []).map((ref, idx) => (
                           <div

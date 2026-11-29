@@ -11,12 +11,12 @@ export const Button = React.forwardRef<
   }
 >(({ className = '', variant = 'primary', size = 'md', isLoading, children, ...props }, ref) => {
   const baseStyles =
-    'inline-flex items-center justify-center rounded-full font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background text-sm cursor-pointer';
+    'inline-flex items-center justify-center rounded-xl font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background text-sm cursor-pointer';
   const variants = {
     primary:
-      'bg-gradient-to-r from-[#ffcc00] to-[#ff9900] hover:from-[#ff9900] hover:to-[#ffcc00] text-[#1e293b] shadow-md shadow-orange-500/20 hover:-translate-y-0.5',
-    secondary: 'bg-muted text-[#475569] dark:text-slate-200 hover:bg-muted/80',
-    outline: 'border-2 border-border text-[#475569] dark:text-slate-200 hover:bg-muted/60 bg-transparent',
+      'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
+    secondary: 'bg-muted text-foreground hover:bg-muted/80',
+    outline: 'border-2 border-border text-foreground hover:bg-muted/60 bg-transparent',
     ghost: 'hover:bg-muted text-muted-foreground hover:text-foreground',
     danger: 'bg-red-500 text-white hover:bg-red-600 shadow-sm',
   };
@@ -42,7 +42,7 @@ Button.displayName = 'Button';
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }>(
   ({ className = '', label, error, ...props }, ref) => (
     <div className="w-full">
-      {label && <label className="block text-xs font-semibold text-[#475569] dark:text-slate-300 mb-1.5">{label}</label>}
+      {label && <label className="block text-xs font-semibold text-foreground mb-1.5">{label}</label>}
       <input
         ref={ref}
         className={`flex h-10 w-full rounded-xl border ${error ? 'border-red-500' : 'border-border'} bg-card px-3.5 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
@@ -57,7 +57,7 @@ Input.displayName = 'Input';
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }>(
   ({ className = '', label, error, ...props }, ref) => (
     <div className="w-full">
-      {label && <label className="block text-xs font-semibold text-[#475569] dark:text-slate-300 mb-1.5">{label}</label>}
+      {label && <label className="block text-xs font-semibold text-foreground mb-1.5">{label}</label>}
       <textarea
         ref={ref}
         className={`flex min-h-[80px] w-full rounded-xl border ${error ? 'border-red-500' : 'border-border'} bg-card px-3.5 py-2.5 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
@@ -72,7 +72,7 @@ Textarea.displayName = 'Textarea';
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string; options?: {label: string, value: string}[] }>(
   ({ className = '', label, error, options, ...props }, ref) => (
     <div className="w-full">
-      {label && <label className="block text-xs font-semibold text-[#475569] dark:text-slate-300 mb-1.5">{label}</label>}
+      {label && <label className="block text-xs font-semibold text-foreground mb-1.5">{label}</label>}
       <select
         ref={ref}
         className={`flex h-10 w-full rounded-xl border ${error ? 'border-red-500' : 'border-border'} bg-card px-3.5 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
@@ -88,7 +88,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
 Select.displayName = 'Select';
 
 export const Card = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={`rounded-2xl border border-border bg-card text-card-foreground shadow-sm ${className}`} {...props}>{children}</div>
+  <div className={`workspace-card rounded-2xl border border-border bg-card text-card-foreground shadow-sm ${className}`} {...props}>{children}</div>
 );
 
 export const CardHeader = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -105,10 +105,10 @@ export const CardContent = ({ className = '', children, ...props }: React.HTMLAt
 
 export const Badge = ({ className = '', variant = 'default', children, ...props }: React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' | 'warning' }) => {
   const variants = {
-    default: 'border-transparent bg-[#34529e] text-white',
-    secondary: 'border-transparent bg-muted text-[#475569] dark:text-slate-200',
+    default: 'border-transparent bg-primary text-primary-foreground',
+    secondary: 'border-transparent bg-muted text-foreground',
     destructive: 'border-transparent bg-red-500 text-white',
-    outline: 'border-border text-[#475569] dark:text-slate-300 bg-transparent',
+    outline: 'border-border text-foreground bg-transparent',
     success: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
     warning: 'border-[#ffd7a8] bg-[#fff7ed] text-[#f05100] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
   };
@@ -123,10 +123,10 @@ export const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; o
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-xl">
+      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} role="dialog" aria-modal="true" aria-label={title} className="w-full max-h-[90dvh] overflow-y-auto max-w-lg rounded-2xl border border-border bg-card p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-full p-1.5 hover:bg-muted text-muted-foreground">✕</button>
+          <button aria-label="Close dialog" onClick={onClose} className="rounded-full p-1.5 hover:bg-muted text-muted-foreground">✕</button>
         </div>
         {children}
       </motion.div>

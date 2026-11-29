@@ -8,7 +8,7 @@ export default function ProjectDetailPage() {
   const { id } = useParams();
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 p-6">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="desk-page space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link to="/projects" className="text-muted-foreground hover:text-foreground"><ArrowLeft className="h-5 w-5" /></Link>

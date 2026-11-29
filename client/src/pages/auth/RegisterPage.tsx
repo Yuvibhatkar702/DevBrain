@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
@@ -52,59 +52,66 @@ export default function RegisterPage() {
       <SEO title="Sign Up" description="Create a YuviStack account and master software engineering roadmaps, notes, and machine coding." />
       <AuthLayout
         title="Create your account"
-        subtitle="Start your learning journey on YuviStack — it's completely free."
+        subtitle="Save your notes, track practice, and return to your subjects."
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
-            <div className="px-3.5 py-2.5 border-l-2 border-red-500 bg-red-50 text-red-700 text-xs font-medium rounded-r-lg">
+            <div role="alert" className="px-3.5 py-2.5 border-l-2 border-red-500 bg-red-50 text-red-700 text-xs font-medium rounded-r-lg">
               {error}
             </div>
           )}
 
           <div>
+            <label className="account-label" htmlFor="account-name">Full name</label>
             <div className="relative">
               <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
+                id="account-name" aria-invalid={!!errors.name} aria-describedby={errors.name ? "error-name" : undefined}
                 {...register('name')}
                 type="text"
                 placeholder="Full Name"
                 autoComplete="name"
-                className="w-full h-11 pl-10 pr-3.5 text-sm bg-white outline-none transition-colors border border-slate-200 rounded-xl focus:border-[#f59e0b] focus:ring-2 focus:ring-amber-500/15 text-[#0f172b] placeholder:text-slate-400"
+                className="account-input"
               />
             </div>
             {errors.name && (
-              <p className="mt-1 text-xs font-medium text-red-500">{errors.name.message}</p>
+              <p id="error-name" className="mt-1 text-xs font-medium text-red-500">{errors.name.message}</p>
             )}
           </div>
 
           <div>
+            <label className="account-label" htmlFor="account-email">Email address</label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
+                id="account-email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "error-email" : undefined}
                 {...register('email')}
                 type="email"
-                placeholder="Email Address"
+                placeholder="you@example.com"
                 autoComplete="email"
-                className="w-full h-11 pl-10 pr-3.5 text-sm bg-white outline-none transition-colors border border-slate-200 rounded-xl focus:border-[#f59e0b] focus:ring-2 focus:ring-amber-500/15 text-[#0f172b] placeholder:text-slate-400"
+                className="account-input"
               />
             </div>
             {errors.email && (
-              <p className="mt-1 text-xs font-medium text-red-500">{errors.email.message}</p>
+              <p id="error-email" className="mt-1 text-xs font-medium text-red-500">{errors.email.message}</p>
             )}
           </div>
 
           <div>
+            <label className="account-label" htmlFor="account-password">Password</label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
+                id="account-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? "error-password" : undefined}
                 {...register('password')}
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Password (min. 6 characters)"
                 autoComplete="new-password"
-                className="w-full h-11 pl-10 pr-10 text-sm bg-white outline-none transition-colors border border-slate-200 rounded-xl focus:border-[#f59e0b] focus:ring-2 focus:ring-amber-500/15 text-[#0f172b] placeholder:text-slate-400"
+                className="account-input"
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors text-slate-400 hover:text-[#0f172b]"
               >
@@ -112,37 +119,37 @@ export default function RegisterPage() {
               </button>
             </div>
             {errors.password && (
-              <p className="mt-1 text-xs font-medium text-red-500">{errors.password.message}</p>
+              <p id="error-password" className="mt-1 text-xs font-medium text-red-500">{errors.password.message}</p>
             )}
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer select-none pt-0.5">
+          <label className="flex items-center gap-2.5 text-xs text-muted-foreground cursor-pointer select-none pt-0.5">
             <input
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 accent-[#f97316]"
+              className="h-4 w-4 rounded border-slate-300 accent-primary"
             />
             <span>
-              I agree to the <span className="text-[#f97316] font-medium">Terms of Service</span> and{' '}
-              <span className="text-[#f97316] font-medium">Privacy Policy</span>.
+              I agree to the <span className="text-primary font-medium">Terms of Service</span> and{' '}
+              <span className="text-primary font-medium">Privacy Policy</span>.
             </span>
           </label>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-11 flex items-center justify-center gap-2 text-sm font-bold rounded-full disabled:opacity-50 bg-gradient-to-r from-[#ffb703] to-[#f97316] hover:from-[#f97316] hover:to-[#ffb703] text-white shadow-md shadow-orange-500/25 transition-all cursor-pointer"
+            className="account-submit"
           >
-            {isSubmitting ? 'Creating account...' : <>Create Free Account <ArrowRight className="h-4 w-4" /></>}
+            {isSubmitting ? 'Creating account...' : 'Create my account'}
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-500">
+        <div className="mt-6 pt-5 border-t border-border text-center text-xs text-muted-foreground">
           Already have an account?{' '}
           <Link
             to="/login"
-            className="font-bold text-[#f97316] hover:underline"
+            className="font-bold text-primary hover:underline"
           >
             Sign In Instead
           </Link>

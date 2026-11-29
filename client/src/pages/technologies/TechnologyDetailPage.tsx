@@ -1,1 +1,6 @@
-import React from 'react'; export default function TechnologyDetailPage() { return <div>Tech Detail</div>; }
+import { Navigate, useParams } from 'react-router-dom';
+
+export default function TechnologyDetailPage() {
+  const { id } = useParams();
+  return <Navigate to={`/subjects/${id}`} replace />;
+}

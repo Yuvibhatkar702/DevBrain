@@ -58,7 +58,7 @@ export default function ProfilePage() {
   ];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-8 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page max-w-4xl mx-auto space-y-8 p-6">
       <Card className="overflow-hidden border shadow-sm relative">
         <div className="h-28 bg-muted/60 absolute top-0 left-0 w-full" />
         <CardContent className="p-8 pt-16 relative z-10 flex flex-col md:flex-row gap-6 items-start md:items-end">

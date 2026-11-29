@@ -55,7 +55,7 @@ export default function GamificationPage() {
   const unlockedCount = achievements.filter((a: any) => a.unlocked).length;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-8 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page max-w-6xl mx-auto space-y-8 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-serif">XP, Achievements & Leaderboard</h1>

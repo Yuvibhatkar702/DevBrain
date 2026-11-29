@@ -35,9 +35,9 @@ export default function ProjectsPage() {
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page space-y-6 p-6">
       <SEO title="Projects Portfolio" description="Manage and showcase your development projects, technical stacks, and GitHub repositories." />
-      <div className="flex items-center justify-between">
+      <div className="desk-heading flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Projects</h1>
         <Button onClick={() => setIsModalOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Project</Button>
       </div>

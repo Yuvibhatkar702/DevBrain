@@ -33,8 +33,8 @@ export default function DsaDashboardPage() {
   const filteredProblems = problems.filter((p: any) => p.title.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page space-y-6 p-6">
+      <div className="desk-heading flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">DSA Dashboard</h1>
         <Button onClick={() => setIsModalOpen(true)}><Plus className="mr-2 h-4 w-4" /> Add Problem</Button>
       </div>

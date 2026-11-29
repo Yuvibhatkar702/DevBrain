@@ -65,7 +65,8 @@ export default function SmartNotesPage() {
       return api.post('/notes', {
         title: result.title,
         content,
-        tags: ['smart-notes', 'pdf'],
+        tags: ['smart-notes'],
+        flashcards: result.flashcards,
       });
     },
     onSuccess: () => {
@@ -96,7 +97,7 @@ export default function SmartNotesPage() {
   const activeCard = result?.flashcards?.[cardIndex];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-5xl mx-auto space-y-6 p-6">
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="desk-page max-w-5xl mx-auto space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight font-serif">PDF to Smart Notes</h1>

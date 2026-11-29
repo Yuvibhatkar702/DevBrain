@@ -6,6 +6,7 @@ router.use(authenticate);
 router.get('/', controller.findAll);
 router.get('/:id', controller.findById);
 router.post('/', controller.create);
+router.post('/carry-forward', controller.carryForward);
 router.patch('/:id', controller.update);
 router.patch('/:id/toggle', controller.toggleComplete);
 router.delete('/:id', controller.remove);

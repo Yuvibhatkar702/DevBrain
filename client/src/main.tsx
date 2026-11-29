@@ -7,8 +7,10 @@ import { HelmetProvider } from 'react-helmet-async';
 import App from './App';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { DialogProvider } from './contexts/DialogContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/index.css';
+import './styles/workspace.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,8 +30,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <QueryClientProvider client={queryClient}>
             <ThemeProvider>
               <AuthProvider>
-                <App />
-                <Toaster
+                <DialogProvider>
+                  <App />
+                  <Toaster
                   position="bottom-right"
                   toastOptions={{
                     duration: 3000,
@@ -45,6 +48,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                     },
                   }}
                 />
+                </DialogProvider>
               </AuthProvider>
             </ThemeProvider>
           </QueryClientProvider>

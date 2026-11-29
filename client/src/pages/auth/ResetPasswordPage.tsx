@@ -1,1 +1,5 @@
-import React from 'react'; export default function ResetPasswordPage() { return <div>Reset Password</div>; }
+import { Navigate } from 'react-router-dom';
+
+export default function ResetPasswordPage() {
+  return <Navigate to="/forgot-password" replace />;
+}
