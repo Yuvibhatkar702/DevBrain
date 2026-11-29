@@ -137,10 +137,10 @@ export default function TechnologiesPage() {
                           deleteTechnologyMutation.mutate(s._id);
                         }
                       }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-[var(--muted-foreground)] hover:text-foreground"
-                      title="Delete"
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                      title="Delete Subject"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                   

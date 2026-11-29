@@ -1,9 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import api from '../../lib/api';
 import { format, subDays, isSameDay, parseISO, getDaysInMonth } from 'date-fns';
+import { ArrowRight, Flame, Clock, BookOpen, Trophy, ChevronLeft, ChevronRight } from 'lucide-react';
+import api from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -11,7 +11,6 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { theme } = useTheme();
-  // We're forcing a light/warm aesthetic for this editorial redesign
   const isDark = theme === 'dark';
 
   const { data: studySessions = [], isLoading } = useQuery({
@@ -30,6 +29,11 @@ export default function DashboardPage() {
     }
   });
 
+  const { data: gamification } = useQuery({
+    queryKey: ['gamification-overview'],
+    queryFn: async () => ((await api.get('/gamification/overview')) as any).data,
+  });
+
   const recentSubjects = useMemo(() => {
     return [...subjects]
       .sort((a: any, b: any) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
@@ -40,9 +44,7 @@ export default function DashboardPage() {
   const currentYear = new Date().getFullYear();
   const [selectedMonth, setSelectedMonth] = useState<number>(currentMonthIdx);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
-  
-  const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  const monthName = MONTHS[selectedMonth];
+
   const fullMonthName = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][selectedMonth];
 
   const getDayActivity = (date: Date) => {
@@ -103,11 +105,11 @@ export default function DashboardPage() {
   const hoursThisMonth = (minutesThisMonth / 60).toFixed(1);
 
   const getHeatColor = (minutes: number) => {
-    if (minutes === 0) return 'transparent'; // No background for 0 minutes to blend into page
-    if (minutes < 30) return isDark ? '#4A3D2E' : '#E8DED1';
-    if (minutes < 60) return isDark ? '#6B5A42' : '#D5C5B1';
-    if (minutes < 120) return isDark ? '#8B7355' : '#BAA68F';
-    return isDark ? '#B8A48A' : '#8B7355';
+    if (minutes === 0) return 'transparent';
+    if (minutes < 30) return isDark ? '#78350f' : '#fef3c7';
+    if (minutes < 60) return isDark ? '#b45309' : '#fde68a';
+    if (minutes < 120) return isDark ? '#d97706' : '#fbbf24';
+    return '#ff9900';
   };
 
   const hour = new Date().getHours();
@@ -115,206 +117,160 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto p-8 lg:p-16 space-y-12 bg-background">
-        <div className="animate-pulse space-y-8">
-          <div className="h-16 w-3/4 max-w-2xl bg-muted" />
-          <div className="h-px w-full bg-border" />
-          <div className="h-64 bg-muted" />
+      <div className="flex-1 overflow-y-auto p-6 lg:p-10 space-y-6 bg-background max-w-7xl mx-auto w-full">
+        <div className="animate-pulse space-y-6">
+          <div className="h-14 w-1/2 bg-muted rounded-xl" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map(i => <div key={i} className="h-24 bg-muted rounded-2xl" />)}
+          </div>
+          <div className="h-64 bg-muted rounded-2xl" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-full bg-background" style={{ animation: 'fadeIn 0.8s ease-out' }}>
-      <div className="px-4 md:px-8 py-3 md:py-4 max-w-7xl mx-auto space-y-4">
-        
-        {/* =========================================
-            HEADER & GLOBAL STATS
-        ========================================= */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-border">
+    <div className="flex-1 overflow-y-auto bg-background">
+      <div className="px-4 sm:px-8 py-6 max-w-7xl mx-auto space-y-7">
+        {/* GREETING & RESUME ACTION */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-normal tracking-tight text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-              {greeting}.
-              <br />
-              <span className="italic text-muted-foreground">{user?.name?.split(' ')[0] || 'Scholar'}</span>
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-card-foreground">
+              {greeting},{' '}
+              <span className="bitc-gradient-text">{user?.name?.split(' ')[0] || 'Scholar'}</span>
             </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Pick up right where you left off.
+            </p>
           </div>
-          
-          {/* Subtle Metadata block aligned to the right/bottom */}
-          <div className="flex flex-col gap-2 lg:text-right shrink-0">
-            <div>
-              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-0.5">Total Study Time</p>
-              <p className="text-xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-                {totalPlatformHours} <span className="text-sm italic text-muted-foreground">hours</span>
-              </p>
+
+          <div className="flex flex-wrap gap-2.5">
+            {recentSubjects[0] ? (
+              <button
+                onClick={() => navigate(`/subjects/${recentSubjects[0]._id}`)}
+                className="bitc-gradient-btn px-6 py-3 text-sm font-medium inline-flex items-center gap-2 shadow-md shadow-orange-500/20 cursor-pointer"
+              >
+                Resume {recentSubjects[0].name} <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate('/technologies')}
+                className="bitc-gradient-btn px-6 py-3 text-sm font-medium inline-flex items-center gap-2 shadow-md shadow-orange-500/20 cursor-pointer"
+              >
+                Start Studying <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 4 CORE METRIC CARDS */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-[#eff6ff] border border-[#dbeafe] text-[#34529e] flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground mb-0.5">Active Streak</p>
-              <p className="text-xl font-light text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-                {streak} <span className="text-sm italic text-muted-foreground">{streak === 1 ? 'day' : 'days'}</span>
-              </p>
+              <div className="text-2xl font-bold text-card-foreground">{totalPlatformHours}h</div>
+              <div className="text-xs text-muted-foreground">Total Study Time</div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-[#fff7ed] border border-[#ffd7a8] text-[#f05100] flex items-center justify-center shrink-0">
+              <Flame className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-card-foreground">{streak} {streak === 1 ? 'Day' : 'Days'}</div>
+              <div className="text-xs text-muted-foreground">Active Streak</div>
+            </div>
+          </div>
+
+          <div
+            onClick={() => navigate('/achievements')}
+            className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-center gap-3.5 cursor-pointer hover:border-[#ff9900] transition-colors"
+          >
+            <div className="h-10 w-10 rounded-xl bg-[#fff7ed] border border-[#ffd7a8] text-[#f05100] flex items-center justify-center shrink-0">
+              <Trophy className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-card-foreground">Lvl {gamification?.level ?? 1}</div>
+              <div className="text-xs text-muted-foreground">{gamification?.xp ?? 0} XP Earned</div>
+            </div>
+          </div>
+
+          <div
+            onClick={() => navigate('/technologies')}
+            className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-center gap-3.5 cursor-pointer hover:border-[#34529e] transition-colors"
+          >
+            <div className="h-10 w-10 rounded-xl bg-[#eff6ff] border border-[#dbeafe] text-[#34529e] flex items-center justify-center shrink-0">
+              <BookOpen className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-card-foreground">{subjects.length}</div>
+              <div className="text-xs text-muted-foreground">Active Subjects</div>
             </div>
           </div>
         </div>
 
-        {/* =========================================
-            CALENDAR SECTION - Editorial style
-        ========================================= */}
-        <div className="grid lg:grid-cols-12 gap-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-          {/* LEFT: STATS */}
-          <div className="lg:col-span-4 flex flex-col justify-between h-full space-y-4">
-            <div>
-              <h2 className="text-sm font-bold tracking-[0.2em] uppercase text-foreground mb-1">
-                Study Velocity
-              </h2>
-              <p className="text-[13px] text-muted-foreground leading-relaxed max-w-sm">
-                A visual record of your daily learning intensity. Consistency over time builds profound mastery.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between border-b border-border pb-1.5">
-                <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-muted-foreground">Month Consistency</span>
-                <span className="text-sm font-medium text-foreground">{monthConsistency}%</span>
-              </div>
-              <div className="flex justify-between border-b border-border pb-1.5">
-                <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-muted-foreground">Daily Average</span>
-                <span className="text-sm font-medium text-foreground">{dailyAvgMinutes} min</span>
-              </div>
-              <div className="flex justify-between border-b border-border pb-1.5">
-                <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-muted-foreground">Total This Month</span>
-                <span className="text-sm font-medium text-foreground">{hoursThisMonth} hrs</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-8">
-            <div className="flex items-end justify-between mb-3">
-              <h3 className="text-2xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-                {fullMonthName} {selectedYear}
-              </h3>
-
-              <div className="flex items-center gap-6">
-                <button 
-                  onClick={handlePrevMonth} 
-                  className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Previous
-                </button>
-                <button 
-                  onClick={handleNextMonth} 
-                  className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-
-            {/* Clean Grid Calendar, no outer borders */}
-            <div className="w-full">
-              <div className="grid grid-cols-7 gap-1 mb-1">
-                {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((day) => (
-                  <div key={day} className="text-center text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground border-b border-border pb-1">
-                    {day}
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-7 gap-1">
-                {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-                  <div key={`empty-${i}`} className="h-8 md:h-9 lg:h-10 w-full" />
-                ))}
-
-                {Array.from({ length: daysInSelectedMonth }, (_, i) => {
-                  const day = i + 1;
-                  const date = new Date(selectedYear, selectedMonth, day);
-                  const { minutes } = getDayActivity(date);
-                  const isToday = isSameDay(date, new Date());
-                  const bgColor = getHeatColor(minutes);
-                  const isInactive = minutes === 0;
-                  
-                  return (
-                    <div
-                      key={day}
-                      className="h-8 md:h-9 lg:h-10 w-full flex items-center justify-center transition-opacity hover:opacity-70 group cursor-default"
-                      style={{
-                        background: bgColor,
-                        border: isToday && isInactive ? '1px solid var(--foreground)' : (isInactive ? '1px solid var(--border)' : 'none')
-                      }}
-                      title={`${format(date, 'MMM d')}: ${minutes > 0 ? `${minutes} min` : 'No activity'}`}
-                    >
-                      <span
-                        className="text-[11px] font-medium"
-                        style={{ color: isInactive ? 'var(--muted-foreground)' : (isDark ? '#1A1816' : '#FDFBF7') }}
-                      >
-                        {day}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* THIN HORIZONTAL RULE */}
-        <hr className="border-t border-border my-3" />
-
-        {/* =========================================
-            RECENT SUBJECTS
-        ========================================= */}
-        <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-2xl font-normal text-foreground" style={{ fontFamily: "'Playfair Display', serif" }}>
-              Current Focus
+        {/* MY SUBJECTS */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-card-foreground">
+              My <span className="bitc-gradient-text">Subjects</span>
             </h2>
-            <button 
+            <button
               onClick={() => navigate('/technologies')}
-              className="text-[10px] font-semibold tracking-[0.15em] uppercase text-foreground border-b border-foreground hover:text-accent hover:border-accent transition-colors pb-1"
+              className="px-4 py-1.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              View Complete Index
+              View All Subjects →
             </button>
           </div>
-          
+
           {isLoadingSubjects ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {[1, 2, 3].map((_, i) => (
-                <div key={i} className="h-32 bg-muted animate-pulse" />
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[1, 2, 3].map((_, i) => <div key={i} className="h-40 bg-muted rounded-2xl animate-pulse" />)}
             </div>
           ) : recentSubjects.length === 0 ? (
-            <div className="py-16 text-center border-y border-border">
-              <p className="text-sm font-medium text-muted-foreground mb-4">You have not commenced any subjects yet.</p>
-              <button 
+            <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
+              <p className="text-sm text-muted-foreground">You haven't created any subjects yet.</p>
+              <button
                 onClick={() => navigate('/technologies')}
-                className="text-xs font-semibold uppercase tracking-widest text-foreground hover:text-accent transition-colors underline underline-offset-4"
+                className="bitc-gradient-btn px-6 py-2.5 text-xs font-medium cursor-pointer"
               >
-                Begin a new subject
+                Create Your First Subject
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {recentSubjects.map((subject: any) => (
                 <div
                   key={subject._id}
-                  className="group cursor-pointer"
                   onClick={() => navigate(`/subjects/${subject._id}`)}
+                  className="rounded-2xl border border-border bg-card p-5 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-4"
                 >
-                  <div className="h-px w-full bg-border mb-3 transition-colors group-hover:bg-foreground" />
-                  <div className="flex justify-between items-start mb-1">
-                    <span className="text-[10px] font-semibold tracking-[0.15em] uppercase text-muted-foreground">
-                      Module Count
-                    </span>
-                    <span className="text-[10px] font-bold text-foreground">
-                      {String(subject.moduleCount || subject.modules?.length || 0).padStart(2, '0')}
-                    </span>
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#dbeafe] text-[#34529e] text-[11px] font-semibold">
+                        {subject.moduleCount || 0} Phases
+                      </span>
+                      <span className="text-xs font-bold text-card-foreground">{subject.progress || 0}%</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-card-foreground">{subject.name}</h3>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                      {subject.description || 'Open notes, code runner & DEVI AI Tutor'}
+                    </p>
                   </div>
-                  <h3 className="text-xl font-normal text-foreground leading-tight group-hover:text-accent transition-colors" style={{ fontFamily: "'Playfair Display', serif" }}>
-                    {subject.name}
-                  </h3>
-                  <div className="mt-3 text-xs text-muted-foreground group-hover:text-foreground transition-colors">
-                    Continue learning →
+
+                  <div className="space-y-3">
+                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#ffcc00] to-[#ff9900]"
+                        style={{ width: `${subject.progress || 0}%` }}
+                      />
+                    </div>
+                    <div className="w-full py-2 rounded-full bg-gradient-to-r from-[#ffcc00] to-[#ff9900] text-[#1e293b] text-xs font-medium text-center">
+                      Continue Studying →
+                    </div>
                   </div>
                 </div>
               ))}
@@ -322,6 +278,94 @@ export default function DashboardPage() {
           )}
         </div>
 
+        {/* STUDY CONSISTENCY CALENDAR */}
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs grid lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-4 flex flex-col justify-between space-y-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#34529e]">Study Activity</span>
+              <h2 className="text-xl font-bold text-card-foreground mt-1">Monthly Consistency</h2>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                Active study minutes are tracked automatically while you study.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-2">
+              <div className="flex justify-between border-b border-border pb-2 text-xs">
+                <span className="font-medium text-muted-foreground">Month Consistency</span>
+                <span className="font-bold text-card-foreground">{monthConsistency}%</span>
+              </div>
+              <div className="flex justify-between border-b border-border pb-2 text-xs">
+                <span className="font-medium text-muted-foreground">Daily Average</span>
+                <span className="font-bold text-card-foreground">{dailyAvgMinutes} min</span>
+              </div>
+              <div className="flex justify-between border-b border-border pb-2 text-xs">
+                <span className="font-medium text-muted-foreground">Total This Month</span>
+                <span className="font-bold text-card-foreground">{hoursThisMonth} hrs</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-8">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-card-foreground">
+                {fullMonthName} {selectedYear}
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handlePrevMonth}
+                  className="p-2 rounded-full border border-border hover:bg-muted transition-colors"
+                  title="Previous month"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={handleNextMonth}
+                  className="p-2 rounded-full border border-border hover:bg-muted transition-colors"
+                  title="Next month"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5 mb-1.5">
+              {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(day => (
+                <div key={day} className="text-center text-[10px] font-bold tracking-wider text-muted-foreground pb-1">
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: firstDayOfMonth }).map((_, i) => (
+                <div key={`empty-${i}`} className="h-9 w-full" />
+              ))}
+              {Array.from({ length: daysInSelectedMonth }, (_, i) => {
+                const day = i + 1;
+                const date = new Date(selectedYear, selectedMonth, day);
+                const { minutes } = getDayActivity(date);
+                const isToday = isSameDay(date, new Date());
+                const bgColor = getHeatColor(minutes);
+                const isInactive = minutes === 0;
+
+                return (
+                  <div
+                    key={day}
+                    className="h-9 w-full rounded-lg flex items-center justify-center text-xs font-semibold transition-opacity hover:opacity-80"
+                    style={{
+                      background: bgColor,
+                      border: isToday ? '2px solid #34529e' : isInactive ? '1px solid var(--border)' : 'none',
+                      color: isInactive ? 'var(--muted-foreground)' : '#1e293b',
+                    }}
+                    title={`${format(date, 'MMM d')}: ${minutes > 0 ? `${minutes} min` : 'No activity'}`}
+                  >
+                    {day}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

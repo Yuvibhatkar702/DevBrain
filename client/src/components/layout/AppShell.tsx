@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useTimeTracker } from '../../hooks/useTimeTracker';
 import { createPortal } from 'react-dom';
+import { BrandLogo } from '../BrandLogo';
 
 interface NavItem {
   to: string;
@@ -269,15 +270,18 @@ export default function AppShell() {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Top bar — refined, minimal */}
+        {/* Top bar — BITC clean light header */}
         <header
-          className="h-12 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30"
-          style={{ background: 'var(--background)' }}
+          className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30 border-b shadow-xs"
+          style={{
+            background: theme === 'light' ? '#f5f5f5' : 'var(--sidebar)',
+            borderColor: 'var(--border)'
+          }}
         >
           {/* Left section */}
           <div className="flex items-center gap-3 shrink-0">
             <button
-              className="lg:hidden p-1 transition-colors"
+              className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors"
               onClick={() => setMobileSidebarOpen(true)}
               style={{ color: 'var(--muted-foreground)' }}
               title="Open menu"
@@ -285,18 +289,13 @@ export default function AppShell() {
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Wordmark logo — editorial, no glow */}
+            {/* Wordmark logo */}
             <div
-              className="flex items-center gap-2 cursor-pointer select-none"
+              className="flex items-center cursor-pointer select-none"
               onClick={() => navigate('/')}
               title="YuviStack — Home"
             >
-              <span
-                className="text-sm font-semibold tracking-widest uppercase"
-                style={{ color: 'var(--foreground)', letterSpacing: '0.12em' }}
-              >
-                YuviStack
-              </span>
+              <BrandLogo size="sm" showTagline darkBg={theme === 'dark'} />
             </div>
 
             {/* Page title portal area */}

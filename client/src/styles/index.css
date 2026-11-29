@@ -20,47 +20,47 @@
 }
 
 /* ======================================= */
-/*  EDITORIAL DESIGN SYSTEM — LIGHT MODE   */
+/*  BITC-INSPIRED DESIGN SYSTEM — LIGHT    */
 /* ======================================= */
 @layer base {
   :root {
-    --background: #F3EFE8;
-    --foreground: #191817;
-    --card: #FDFBF7;
-    --card-foreground: #191817;
-    --primary: #191817;
-    --primary-foreground: #F3EFE8;
-    --muted: #EBE6DD;
-    --muted-foreground: #77716A;
-    --border: #D8D2C9;
-    --input: #F3EFE8;
-    --ring: #191817;
-    --radius: 0.25rem;
-    --sidebar: #F3EFE8;
-    --sidebar-foreground: #4A4540;
-    --sidebar-border: transparent;
-    --accent: #8B7355;
-    --accent-foreground: #FDFBF7;
+    --background: #ffffff;
+    --foreground: #191e27;
+    --card: #ffffff;
+    --card-foreground: #0f172b;
+    --primary: #34529e;
+    --primary-foreground: #ffffff;
+    --muted: #f3f4f6;
+    --muted-foreground: #6b7280;
+    --border: #e5e7eb;
+    --input: #ffffff;
+    --ring: #f59e0b;
+    --radius: 0.75rem;
+    --sidebar: #f5f5f5;
+    --sidebar-foreground: #555555;
+    --sidebar-border: #e5e7eb;
+    --accent: #ff9900;
+    --accent-foreground: #1e293b;
   }
 
   .dark {
-    --background: #1A1816;
-    --foreground: #F3EFE8;
-    --card: #211F1C;
-    --card-foreground: #F3EFE8;
-    --primary: #F3EFE8;
-    --primary-foreground: #1A1816;
-    --muted: #272421;
-    --muted-foreground: #9C9590;
-    --border: #332F2B;
-    --input: #272421;
-    --ring: #F3EFE8;
-    --radius: 0.25rem;
-    --sidebar: #1A1816;
-    --sidebar-foreground: #C4BDB4;
-    --sidebar-border: transparent;
-    --accent: #B8A48A;
-    --accent-foreground: #1A1816;
+    --background: #0f172b;
+    --foreground: #f8fafc;
+    --card: #1e293b;
+    --card-foreground: #f8fafc;
+    --primary: #60a5fa;
+    --primary-foreground: #0f172b;
+    --muted: #1e293b;
+    --muted-foreground: #94a3b8;
+    --border: #334155;
+    --input: #1e293b;
+    --ring: #f59e0b;
+    --radius: 0.75rem;
+    --sidebar: #0b1120;
+    --sidebar-foreground: #cbd5e1;
+    --sidebar-border: #1e293b;
+    --accent: #ffcc00;
+    --accent-foreground: #0f172b;
   }
 }
 
@@ -87,12 +87,12 @@
     line-height: 1.6;
   }
 
-  /* Editorial serif for headings */
+  /* Clean modern SaaS headings matching BITC */
   h1, h2 {
-    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    font-weight: 400;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    line-height: 1.15;
+    line-height: 1.2;
   }
 
   h3, h4, h5, h6 {
@@ -159,9 +159,10 @@
 }
 
 .sidebar-nav-item.active {
-  background: transparent;
-  color: var(--foreground);
+  background: #ffffff;
+  color: #0f172b;
   font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .sidebar-nav-item.active::before {
@@ -170,30 +171,55 @@
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 2px;
-  height: 16px;
-  background: var(--foreground);
-  border-radius: 1px;
+  width: 3px;
+  height: 18px;
+  background: #f5a300;
+  border-radius: 99px;
 }
 
 .dark .sidebar-nav-item.active {
-  background: transparent;
-  color: var(--foreground);
+  background: #1e293b;
+  color: #f8fafc;
   box-shadow: none;
 }
 
 .sidebar-nav-item.active .nav-icon {
-  color: var(--foreground);
+  color: #34529e;
+  opacity: 1;
+}
+
+.dark .sidebar-nav-item.active .nav-icon {
+  color: #ffcc00;
 }
 
 /* ======================================= */
-/*  EDITORIAL CARDS — Minimal              */
+/*  BITC CARDS & BUTTON UTILITIES          */
 /* ======================================= */
+.bitc-gradient-btn {
+  background: linear-gradient(90deg, #ffcc00 0%, #ff9900 100%);
+  color: #1e293b !important;
+  border-radius: 9999px;
+  transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bitc-gradient-btn:hover {
+  background: linear-gradient(90deg, #ff9900 0%, #ffcc00 100%);
+  box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.3);
+}
+
+.bitc-gradient-text {
+  background: linear-gradient(90deg, #f59e0b 0%, #ff9900 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .glass-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 4px;
-  transition: border-color 0.2s ease;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dark .glass-card {
@@ -312,28 +338,27 @@ input[type="password"]::-ms-clear {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--foreground);
-  color: var(--background);
+  background: linear-gradient(90deg, #ffcc00 0%, #ff9900 100%);
+  color: #1e293b;
   border: none;
-  border-radius: 4px;
-  padding: 0.6rem 1.5rem;
-  font-size: 0.8125rem;
+  border-radius: 9999px;
+  padding: 0.65rem 1.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.22);
+  transition: opacity 0.15s ease, transform 0.15s ease;
   text-decoration: none;
 }
 
 .btn-primary:hover {
-  opacity: 0.8;
-  transform: none;
-  box-shadow: none;
+  background: linear-gradient(90deg, #ff9900 0%, #ffcc00 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.28);
 }
 
 .btn-primary:active {
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .btn-ghost {
@@ -342,16 +367,14 @@ input[type="password"]::-ms-clear {
   justify-content: center;
   gap: 8px;
   background: transparent;
-  color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  color: #475569;
+  border: 2px solid var(--border);
+  border-radius: 9999px;
   padding: 0.6rem 1.5rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
   text-decoration: none;
 }
 

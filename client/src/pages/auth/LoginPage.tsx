@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthLayout from './AuthLayout';
 import toast from 'react-hot-toast';
@@ -48,78 +48,77 @@ export default function LoginPage() {
         title="Welcome back"
         subtitle="Sign in to continue your learning journey"
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {error && (
-            <div className="pl-3 py-1 border-l text-sm border-[var(--foreground)] text-[var(--foreground)]">
+            <div className="px-3.5 py-2.5 border-l-2 border-red-500 bg-red-50 text-red-700 text-xs font-medium rounded-r-lg">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-widest mb-2 text-[var(--foreground)]">
-              Email Address
-            </label>
-            <input
-              {...register('email')}
-              type="email"
-              placeholder="you@example.com"
-              className="w-full h-11 px-3 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
-            />
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                {...register('email')}
+                type="email"
+                placeholder="Email Address"
+                autoComplete="email"
+                className="w-full h-11 pl-10 pr-3.5 text-sm bg-white outline-none transition-colors border border-slate-200 rounded-xl focus:border-[#f59e0b] focus:ring-2 focus:ring-amber-500/15 text-[#0f172b] placeholder:text-slate-400"
+              />
+            </div>
             {errors.email && (
-              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.email.message}</p>
+              <p className="mt-1 text-xs font-medium text-red-500">{errors.email.message}</p>
             )}
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[11px] font-semibold uppercase tracking-widest text-[var(--foreground)]">
-                Password
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-[11px] font-semibold uppercase tracking-widest hover:underline text-[var(--accent)]"
-              >
-                Forgot password?
-              </Link>
-            </div>
             <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 {...register('password')}
                 type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                className="w-full h-11 px-3 pr-10 text-sm bg-transparent outline-none transition-colors border border-[var(--border)] rounded focus:border-[var(--foreground)] focus:ring-0 text-[var(--foreground)]"
+                placeholder="Password"
+                autoComplete="current-password"
+                className="w-full h-11 pl-10 pr-10 text-sm bg-white outline-none transition-colors border border-slate-200 rounded-xl focus:border-[#f59e0b] focus:ring-2 focus:ring-amber-500/15 text-[#0f172b] placeholder:text-slate-400"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors text-slate-400 hover:text-[#0f172b]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {errors.password && (
-              <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-[var(--accent)]">{errors.password.message}</p>
+              <p className="mt-1 text-xs font-medium text-red-500">{errors.password.message}</p>
             )}
+          </div>
+
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-[#f97316] hover:underline"
+            >
+              Forgot password?
+            </Link>
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-11 flex items-center justify-center text-[11px] font-semibold uppercase tracking-widest transition-opacity rounded disabled:opacity-50 bg-[var(--foreground)] text-[var(--background)]"
+            className="w-full h-11 flex items-center justify-center gap-2 text-sm font-bold rounded-full disabled:opacity-50 bg-gradient-to-r from-[#ffb703] to-[#f97316] hover:from-[#f97316] hover:to-[#ffb703] text-white shadow-md shadow-orange-500/25 transition-all cursor-pointer"
           >
-            {isSubmitting ? 'Signing In...' : 'Sign In'}
+            {isSubmitting ? 'Signing In...' : <>Sign In <ArrowRight className="h-4 w-4" /></>}
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-[var(--border)] text-center">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">
-            New to YuviStack?{' '}
-          </span>
+        <div className="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-500">
+          New to YuviStack?{' '}
           <Link
             to="/register"
-            className="text-[11px] font-semibold uppercase tracking-widest hover:underline text-[var(--accent)]"
+            className="font-bold text-[#f97316] hover:underline"
           >
-            Create an account
+            Create an Account
           </Link>
         </div>
       </AuthLayout>

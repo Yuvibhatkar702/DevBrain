@@ -1,8 +1,6 @@
 import { UserRepository } from '../repositories/user.repository.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/tokens.js';
-import { seedReactForUser } from '../utils/autoSeed.js';
-import { logger } from '../utils/logger.js';
 import Technology from '../models/Technology.js';
 import Module from '../models/Module.js';
 import Topic from '../models/Topic.js';
@@ -28,11 +26,6 @@ export class AuthService {
     const accessToken = generateAccessToken(user.id);
     const refreshToken = generateRefreshToken(user.id);
     await userRepository.updateRefreshToken(user.id, refreshToken);
-
-    // Seed starter syllabus asynchronously so registration stays fast
-    seedReactForUser(user.id).catch(err =>
-      logger.error(`Failed initial seed for user ${user.id}: ${err.message}`)
-    );
     
     return { user, accessToken, refreshToken };
   }

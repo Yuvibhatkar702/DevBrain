@@ -15,7 +15,6 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "ignoreDeprecations": "6.0",
 
     /* Linting */
     "noUnusedLocals": false,
@@ -24,9 +23,8 @@
     "noFallthroughCasesInSwitch": true,
 
     /* Path Aliasing */
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"]

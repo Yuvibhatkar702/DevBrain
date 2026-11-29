@@ -2,41 +2,53 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 
-export const Button = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger', size?: 'sm' | 'md' | 'lg', isLoading?: boolean }>(
-  ({ className = '', variant = 'primary', size = 'md', isLoading, children, ...props }, ref) => {
-    const baseStyles = 'inline-flex items-center justify-center rounded font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background uppercase tracking-wider text-xs';
-    const variants = {
-      primary: 'bg-foreground text-background hover:bg-foreground/90',
-      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-      outline: 'border border-input hover:bg-accent hover:text-accent-foreground',
-      ghost: 'hover:bg-accent hover:text-accent-foreground',
-      danger: 'bg-red-500 text-white hover:bg-red-600',
-    };
-    const sizes = {
-      sm: 'h-9 px-3',
-      md: 'h-10 py-2 px-4',
-      lg: 'h-11 px-8',
-    };
-    return (
-      <button ref={ref} className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`} disabled={isLoading || props.disabled} {...props}>
-        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        {children}
-      </button>
-    );
+export const Button = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+    size?: 'sm' | 'md' | 'lg';
+    isLoading?: boolean;
   }
-);
+>(({ className = '', variant = 'primary', size = 'md', isLoading, children, ...props }, ref) => {
+  const baseStyles =
+    'inline-flex items-center justify-center rounded-full font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background text-sm cursor-pointer';
+  const variants = {
+    primary:
+      'bg-gradient-to-r from-[#ffcc00] to-[#ff9900] hover:from-[#ff9900] hover:to-[#ffcc00] text-[#1e293b] shadow-md shadow-orange-500/20 hover:-translate-y-0.5',
+    secondary: 'bg-muted text-[#475569] dark:text-slate-200 hover:bg-muted/80',
+    outline: 'border-2 border-border text-[#475569] dark:text-slate-200 hover:bg-muted/60 bg-transparent',
+    ghost: 'hover:bg-muted text-muted-foreground hover:text-foreground',
+    danger: 'bg-red-500 text-white hover:bg-red-600 shadow-sm',
+  };
+  const sizes = {
+    sm: 'h-9 px-4 text-xs',
+    md: 'h-10 py-2 px-5',
+    lg: 'h-12 px-7 text-base',
+  };
+  return (
+    <button
+      ref={ref}
+      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+      disabled={isLoading || props.disabled}
+      {...props}
+    >
+      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      {children}
+    </button>
+  );
+});
 Button.displayName = 'Button';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }>(
   ({ className = '', label, error, ...props }, ref) => (
     <div className="w-full">
-      {label && <label className="block text-xs uppercase tracking-wider font-semibold mb-1">{label}</label>}
+      {label && <label className="block text-xs font-semibold text-[#475569] dark:text-slate-300 mb-1.5">{label}</label>}
       <input
         ref={ref}
-        className={`flex h-10 w-full rounded border ${error ? 'border-red-500' : 'border-input'} bg-transparent px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        className={`flex h-10 w-full rounded-xl border ${error ? 'border-red-500' : 'border-border'} bg-card px-3.5 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
         {...props}
       />
-      {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   )
 );
@@ -45,13 +57,13 @@ Input.displayName = 'Input';
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string }>(
   ({ className = '', label, error, ...props }, ref) => (
     <div className="w-full">
-      {label && <label className="block text-xs uppercase tracking-wider font-semibold mb-1">{label}</label>}
+      {label && <label className="block text-xs font-semibold text-[#475569] dark:text-slate-300 mb-1.5">{label}</label>}
       <textarea
         ref={ref}
-        className={`flex min-h-[80px] w-full rounded border ${error ? 'border-red-500' : 'border-input'} bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        className={`flex min-h-[80px] w-full rounded-xl border ${error ? 'border-red-500' : 'border-border'} bg-card px-3.5 py-2.5 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
         {...props}
       />
-      {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   )
 );
@@ -60,23 +72,23 @@ Textarea.displayName = 'Textarea';
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string; options?: {label: string, value: string}[] }>(
   ({ className = '', label, error, options, ...props }, ref) => (
     <div className="w-full">
-      {label && <label className="block text-xs uppercase tracking-wider font-semibold mb-1">{label}</label>}
+      {label && <label className="block text-xs font-semibold text-[#475569] dark:text-slate-300 mb-1.5">{label}</label>}
       <select
         ref={ref}
-        className={`flex h-10 w-full rounded border ${error ? 'border-red-500' : 'border-input'} bg-transparent px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+        className={`flex h-10 w-full rounded-xl border ${error ? 'border-red-500' : 'border-border'} bg-card px-3.5 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
         {...props}
       >
-        {options?.map(opt => <option key={opt.value} value={opt.value} className="bg-background">{opt.label}</option>)}
+        {options?.map(opt => <option key={opt.value} value={opt.value} className="bg-card">{opt.label}</option>)}
         {props.children}
       </select>
-      {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   )
 );
 Select.displayName = 'Select';
 
 export const Card = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={`rounded border border-border bg-card text-card-foreground shadow-sm ${className}`} {...props}>{children}</div>
+  <div className={`rounded-2xl border border-border bg-card text-card-foreground shadow-sm ${className}`} {...props}>{children}</div>
 );
 
 export const CardHeader = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -84,7 +96,7 @@ export const CardHeader = ({ className = '', children, ...props }: React.HTMLAtt
 );
 
 export const CardTitle = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h3 className={`text-lg font-semibold leading-none tracking-tight ${className}`} {...props}>{children}</h3>
+  <h3 className={`text-lg font-bold leading-none tracking-tight ${className}`} {...props}>{children}</h3>
 );
 
 export const CardContent = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -93,15 +105,15 @@ export const CardContent = ({ className = '', children, ...props }: React.HTMLAt
 
 export const Badge = ({ className = '', variant = 'default', children, ...props }: React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' | 'warning' }) => {
   const variants = {
-    default: 'border-transparent bg-foreground text-background hover:bg-foreground/80',
-    secondary: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-    destructive: 'border-transparent bg-red-500 text-white hover:bg-red-600',
-    outline: 'text-foreground',
-    success: 'border-transparent bg-green-500 text-white hover:bg-green-600',
-    warning: 'border-transparent bg-yellow-500 text-white hover:bg-yellow-600',
+    default: 'border-transparent bg-[#34529e] text-white',
+    secondary: 'border-transparent bg-muted text-[#475569] dark:text-slate-200',
+    destructive: 'border-transparent bg-red-500 text-white',
+    outline: 'border-border text-[#475569] dark:text-slate-300 bg-transparent',
+    success: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+    warning: 'border-[#ffd7a8] bg-[#fff7ed] text-[#f05100] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
   };
   return (
-    <div className={`inline-flex items-center rounded border px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ${variants[variant]} ${className}`} {...props}>
+    <div className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${variants[variant]} ${className}`} {...props}>
       {children}
     </div>
   );
@@ -110,11 +122,11 @@ export const Badge = ({ className = '', variant = 'default', children, ...props 
 export const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="w-full max-w-lg rounded border bg-background p-6 shadow-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold font-serif">{title}</h2>
-          <button onClick={onClose} className="rounded-sm p-1 hover:bg-accent text-muted-foreground">✕</button>
+          <h2 className="text-xl font-bold">{title}</h2>
+          <button onClick={onClose} className="rounded-full p-1.5 hover:bg-muted text-muted-foreground">✕</button>
         </div>
         {children}
       </motion.div>

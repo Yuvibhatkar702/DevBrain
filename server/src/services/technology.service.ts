@@ -2,20 +2,12 @@ import { TechnologyRepository } from '../repositories/technology.repository.js';
 import { ApiError } from '../utils/ApiError.js';
 import Module from '../models/Module.js';
 import Topic from '../models/Topic.js';
-import { seedReactForUser } from '../utils/autoSeed.js';
 
 export class TechnologyService {
   private repo = new TechnologyRepository();
 
   async findAll(userId: string, filters: any, pagination: any) {
-    let technologies = await this.repo.findAll(userId, filters, pagination);
-
-    // If user has no React technology yet, seed it automatically
-    const hasReact = technologies.some((t: any) => t.name?.toLowerCase().includes('react'));
-    if (!hasReact && (!filters || Object.keys(filters).length === 0)) {
-      await seedReactForUser(userId);
-      technologies = await this.repo.findAll(userId, filters, pagination);
-    }
+    const technologies = await this.repo.findAll(userId, filters, pagination);
 
     const result = await Promise.all(
       technologies.map(async (tech: any) => {
@@ -48,17 +40,9 @@ export class TechnologyService {
 
   async getFullSubjectData(userId: string, id: string) {
     const tech: any = await this.findById(userId, id);
-    let modules = await Module.find({ technology: id, user: userId }).sort({ order: 1 }).lean();
-    let moduleIds = modules.map((m: any) => m._id);
-    let topics = await Topic.find({ module: { $in: moduleIds }, user: userId }).sort({ order: 1 }).lean();
-
-    // If this is React and topics are incomplete/missing on production, auto-seed on the fly!
-    if (tech.name?.toLowerCase().includes('react') && topics.length < 120) {
-      await seedReactForUser(userId.toString());
-      modules = await Module.find({ technology: id, user: userId }).sort({ order: 1 }).lean();
-      moduleIds = modules.map((m: any) => m._id);
-      topics = await Topic.find({ module: { $in: moduleIds }, user: userId }).sort({ order: 1 }).lean();
-    }
+    const modules = await Module.find({ technology: id, user: userId }).sort({ order: 1 }).lean();
+    const moduleIds = modules.map((m: any) => m._id);
+    const topics = await Topic.find({ module: { $in: moduleIds }, user: userId }).sort({ order: 1 }).lean();
 
     const moduleMap = new Map();
     modules.forEach((m: any) => moduleMap.set(m._id.toString(), m.title));
