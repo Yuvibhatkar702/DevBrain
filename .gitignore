@@ -32,3 +32,4 @@ uploads/
 
 # Scratch Scripts
 *.js
+!client/src/pages/lab/python-worker.js
