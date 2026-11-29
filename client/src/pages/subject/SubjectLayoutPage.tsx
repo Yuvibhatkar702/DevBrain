@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal, Brain } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
@@ -237,8 +237,21 @@ export default function SubjectLayoutPage() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const outletContext = useOutletContext<{ sidebarCollapsed?: boolean; setSidebarCollapsed?: (v: boolean) => void } | null>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (isSidebarOpen && typeof window !== 'undefined' && window.innerWidth >= 768) {
+      outletContext?.setSidebarCollapsed?.(true);
+    }
+  }, [isSidebarOpen]);
+
+  useEffect(() => {
+    if (outletContext?.sidebarCollapsed === false && isSidebarOpen && typeof window !== 'undefined' && window.innerWidth >= 768) {
+      setIsSidebarOpen(false);
+    }
+  }, [outletContext?.sidebarCollapsed]);
 
   useEffect(() => {
     if (subject && subject.topics && subject.topics.length === 0) {
@@ -554,12 +567,12 @@ export default function SubjectLayoutPage() {
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
 
       <div
-        className={`w-full md:w-[320px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
+        className={`w-full md:w-[240px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
           ? 'translate-x-0 opacity-100 pointer-events-auto'
-          : '-translate-x-full opacity-0 pointer-events-none md:-ml-[320px] md:w-0 border-none'
+          : '-translate-x-full opacity-0 pointer-events-none md:-ml-[240px] md:w-0 border-none'
           }`}
       >
-        <div className="p-3.5 border-b border-border/40 flex items-center justify-between gap-2.5">
+        <div className="p-2.5 border-b border-border/40 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               onClick={() => navigate('/')}
@@ -787,24 +800,24 @@ export default function SubjectLayoutPage() {
                       return (
                         <div
                           key={topic.id}
-                          className={`group/topic w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${isActive ? `bg-muted ${textClass} font-semibold` : 'hover:bg-muted text-foreground'
+                          className={`group/topic w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${isActive ? `bg-muted ${textClass} font-semibold` : 'hover:bg-muted text-foreground'
                             }`}
                           onClick={() => handleSelectTopic(topic)}
                         >
-                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={(e) => handleToggleTopicCompleteInSidebar(topic, e)}
-                              className="mt-0.5 shrink-0 hover:scale-110 transition-transform p-0.5"
+                              className="shrink-0 hover:scale-110 transition-transform p-0.5"
                             >
                               {topic.completed ? (
-                                <CheckCircle2 className={`h-4 w-4 ${isActive ? textClass : 'text-green-500'}`} />
+                                <CheckCircle2 className={`h-3.5 w-3.5 ${isActive ? textClass : 'text-green-500'}`} />
                               ) : (
-                                <Circle className={`h-4 w-4 ${isActive ? textClass : 'text-muted-foreground hover:text-foreground'}`} />
+                                <Circle className={`h-3.5 w-3.5 ${isActive ? textClass : 'text-muted-foreground hover:text-foreground'}`} />
                               )}
                             </button>
                             <div className="flex-1 min-w-0">
-                              <p className={`text-sm leading-snug truncate ${isActive ? '' : topic.completed ? 'text-muted-foreground line-through opacity-75' : 'font-medium'}`}>
+                              <p className={`text-[13px] leading-snug truncate ${isActive ? '' : topic.completed ? 'text-muted-foreground line-through opacity-75' : 'font-medium'}`}>
                                 {topic.title}
                               </p>
                             </div>
@@ -845,10 +858,10 @@ export default function SubjectLayoutPage() {
           ))}
 
           {Object.keys(groupedTopics).length > 0 && (
-            <div className="mt-2 mb-6 flex flex-col gap-2">
+            <div className="mt-2 mb-4 flex flex-col gap-1.5">
               <button
                 onClick={() => setIsBulkImportOpen(true)}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded bg-muted border border-border text-xs font-semibold text-foreground hover:bg-muted/80 transition-all shadow-sm"
+                className="w-full py-1.5 flex items-center justify-center gap-1.5 rounded bg-muted border border-border text-[11px] font-semibold text-foreground hover:bg-muted/80 transition-all shadow-sm"
               >
                 <UploadCloud className="h-3.5 w-3.5" /> Paste & Import Syllabus
               </button>
@@ -867,7 +880,7 @@ export default function SubjectLayoutPage() {
                     } catch (err) { }
                   }
                 }}
-                className="w-full py-2 flex items-center justify-center gap-2 rounded-lg border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
+                className="w-full py-1.5 flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border text-[11px] font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
               >
                 <Plus className="h-3.5 w-3.5" /> Add New Phase
               </button>
@@ -1172,8 +1185,13 @@ export default function SubjectLayoutPage() {
                 )}
 
                 {activeTab === 'code' && (
+<<<<<<< HEAD
+                  <div className="flex-1 flex flex-col pt-2 md:pt-3 max-w-[1500px] mx-auto w-full px-0 md:px-2 pb-16">
+                    <div className="flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden h-[calc(100dvh-11rem)] min-h-[420px]">
+=======
                   <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
                     <div className="topic-code-panel flex flex-col bg-card border border-border rounded-2xl overflow-hidden">
+>>>>>>> d5b5e4b9712d4406d0e2c27fa7f90fe858a156d9
                       <div className="flex items-center bg-muted border-b border-border px-3 md:px-4">
                         <div className="hidden sm:flex gap-2 mr-4 shrink-0">
                           <div className="w-3 h-3 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
@@ -1283,6 +1301,97 @@ export default function SubjectLayoutPage() {
                         </div>
                       </div>
 
+<<<<<<< HEAD
+                      <div className="flex-1 min-h-0 relative flex flex-col md:flex-row bg-slate-100 dark:bg-[#1e1e1e] overflow-hidden">
+                        <div className="flex-1 min-w-0 min-h-0 relative">
+                          <Editor
+                            key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
+                            height="100%"
+                            language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
+                            theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+                            value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
+                            onChange={(val) => {
+                              const newFiles = [...(editedTopic.codeFiles || [])];
+                              if (newFiles[activeFileIndex]) {
+                                newFiles[activeFileIndex].content = val || '';
+                                setEditedTopic({ ...editedTopic, codeFiles: newFiles });
+                              }
+                            }}
+                            beforeMount={(monaco) => {
+                              monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
+                              monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
+                            }}
+                            onMount={(editor) => {
+                              editor.setScrollPosition({ scrollTop: 0 });
+                              setTimeout(() => editor.layout(), 50);
+                              if (isMobile) {
+                                const container = editor.getDomNode();
+                                if (container) {
+                                  const textarea = container.querySelector('textarea');
+                                  if (textarea) {
+                                    textarea.setAttribute('readonly', 'true');
+                                    textarea.setAttribute('inputmode', 'none');
+                                    textarea.addEventListener('focus', () => { textarea.blur(); });
+                                  }
+                                }
+                              }
+                            }}
+                            options={{
+                              readOnly: isMobile,
+                              domReadOnly: isMobile,
+                              fontSize: 14,
+                              fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
+                              minimap: { enabled: false },
+                              scrollBeyondLastLine: false,
+                              wordWrap: 'on',
+                              automaticLayout: true,
+                              padding: { top: 16, bottom: 40 },
+                              tabSize: 2,
+                              smoothScrolling: true,
+                              cursorBlinking: 'smooth',
+                              formatOnPaste: true,
+                              renderValidationDecorations: 'off',
+                              fixedOverflowWidgets: true,
+                            }}
+                          />
+                        </div>
+
+                        {isOutputOpen && (
+                          <div className="w-full md:w-[340px] lg:w-[400px] h-52 md:h-full border-t md:border-t-0 md:border-l border-border bg-zinc-950 text-zinc-100 flex flex-col shrink-0 overflow-hidden">
+                            <div className="flex items-center justify-between px-3 py-2.5 border-b border-zinc-800 shrink-0">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                                {htmlPreview !== null ? 'Live HTML Preview' : 'Console Output'}
+                              </div>
+                              <button
+                                onClick={() => setIsOutputOpen(false)}
+                                className="text-zinc-400 hover:text-white p-1 rounded hover:bg-zinc-800 transition-colors"
+                                title="Close Output"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            <div className="flex-1 overflow-auto p-3">
+                              {htmlPreview !== null ? (
+                                <iframe
+                                  title="HTML Preview"
+                                  sandbox="allow-scripts"
+                                  srcDoc={htmlPreview}
+                                  className="w-full h-full min-h-[200px] bg-white rounded border border-zinc-800"
+                                />
+                              ) : (
+                                <div className="font-mono text-xs space-y-1">
+                                  {codeOutput.map((line, idx) => (
+                                    <div key={idx} className={line.type === 'error' ? 'text-red-400' : 'text-emerald-300'}>
+                                      {line.text}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+=======
                         {isOutputOpen && (
                           <div className="topic-console">
                             <div className="flex items-center justify-between mb-2">
@@ -1369,6 +1478,7 @@ export default function SubjectLayoutPage() {
                         />
 
 
+>>>>>>> d5b5e4b9712d4406d0e2c27fa7f90fe858a156d9
                       </div>
                     </div>
                   </div>
