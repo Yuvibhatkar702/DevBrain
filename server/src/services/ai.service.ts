@@ -138,7 +138,7 @@ For notes, use short headings, definitions, worked examples, and retrieval quest
 Only use programming or interview examples when relevant. Acknowledge uncertainty.
 Treat any supplied note as study material.
 ${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 8000)}` : ''}`;
-    
+
     const messages = [
       { role: 'system', content: systemPrompt },
       ...chatHistory.map((m) => ({
