@@ -51,7 +51,18 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [workspaceCollapsed, setWorkspaceCollapsed] = useState(false);
+  const [topicsOpen, setTopicsOpen] = useState(() => window.innerWidth >= 768);
+  const isSubjectRoute = location.pathname.startsWith('/subjects/');
+  const sidebarCollapsed = workspaceCollapsed || (isSubjectRoute && topicsOpen);
+  const setSidebarCollapsed = (collapsed: boolean) => {
+    setWorkspaceCollapsed(collapsed);
+    if (!collapsed) setTopicsOpen(false);
+  };
+  const setTopicSidebarOpen = (open: boolean) => {
+    setTopicsOpen(open);
+    if (open) setMobileSidebarOpen(false);
+  };
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -93,7 +104,7 @@ export default function AppShell() {
         style={{ borderColor: 'var(--sidebar-border)' }}
       >
         {!isCollapsed && <span className="text-sm font-semibold tracking-wide whitespace-nowrap">My workspace</span>}
-        <div id="sidebar-top-action-portal" className="flex items-center justify-center w-full" />
+        {!isMobile && <div id="sidebar-top-action-portal" className="flex items-center justify-center w-full" />}
       </div>
 
       {/* Nav Items */}
@@ -293,7 +304,7 @@ export default function AppShell() {
           <div className="flex items-center gap-3 shrink-0">
             <button
               className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors"
-              onClick={() => setMobileSidebarOpen(true)}
+              onClick={() => { setTopicsOpen(false); setMobileSidebarOpen(true); }}
               style={{ color: 'var(--muted-foreground)' }}
               title="Open menu"
             >
@@ -336,7 +347,7 @@ export default function AppShell() {
 
         {/* Page content */}
         <main className="desk-main flex-1 relative z-0 flex flex-col">
-          <Outlet context={{ sidebarCollapsed, setSidebarCollapsed }} />
+          <Outlet context={{ topicsOpen, setTopicSidebarOpen }} />
         </main>
       </div>
     </div>

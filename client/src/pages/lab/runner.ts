@@ -2,7 +2,9 @@ import pythonWorker from './python-worker.js?raw';
 import runtimeUrl from '@micropython/micropython-webassembly-pyscript/micropython.mjs?url';
 import wasmUrl from '@micropython/micropython-webassembly-pyscript/micropython.wasm?url';
 
-export type Language = 'Python' | 'JavaScript';
+import api from '@/lib/api';
+
+export type Language = 'Python' | 'JavaScript' | 'Java' | 'C' | 'C++';
 
 async function asset(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal });
@@ -10,8 +12,12 @@ async function asset(url: string, signal: AbortSignal) {
   return response;
 }
 
-export async function runProgram(language: Language, code: string, input: string, signal: AbortSignal): Promise<string> {
+export async function runProgram(language: Language, code: string, input: string, signal: AbortSignal, filename?: string): Promise<string> {
   if (signal.aborted) throw new Error('Stopped.');
+  if (language === 'Java' || language === 'C' || language === 'C++') {
+    const response = await api.post('/compiler/run', { language, code, input, filename }, { signal });
+    return response.data.output;
+  }
   if (language === 'JavaScript') {
     return new Promise((resolve, reject) => {
       const worker = new Worker(new URL('./javascript.worker.ts', import.meta.url), { type: 'module' });

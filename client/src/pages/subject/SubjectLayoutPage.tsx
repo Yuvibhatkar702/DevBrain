@@ -9,6 +9,7 @@ import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
 
 import api from '@/lib/api';
+import { runProgram } from '../lab/runner';
 
 if (typeof window !== 'undefined') {
   (window as any).Quill = Quill;
@@ -61,14 +62,16 @@ const getLanguageFromFileName = (fileName: string = '') => {
     case 'tsx': return 'typescript';
     case 'java': return 'java';
     case 'py': return 'python';
+    case 'c': return 'c';
+    case 'cc':
     case 'cpp':
-    case 'c':
+    case 'cxx':
     case 'h': return 'cpp';
     case 'html': return 'html';
     case 'css': return 'css';
     case 'json': return 'json';
     case 'sql': return 'sql';
-    default: return 'javascript';
+    default: return 'plaintext';
   }
 };
 
@@ -179,7 +182,7 @@ export default function SubjectLayoutPage() {
   const { theme } = useTheme();
   const { showConfirm, showPrompt } = useDialog();
 
-  const { subject, isLoading, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
 
   const searchParams = new URLSearchParams(location.search);
   const topicId = searchParams.get('topic') || searchParams.get('topicId');
@@ -213,15 +216,15 @@ export default function SubjectLayoutPage() {
     setIsOutputOpen(true);
     setHtmlPreview(lang === 'html' ? file.content : null);
     if (lang === 'html') { setCodeOutput([]); return; }
-    if (lang !== 'python' && lang !== 'javascript') {
-      setCodeOutput([{ type:'error', text:'Run a .py, .js, or .html file. Other file types can be edited here.' }]);
+    const languages = { python: 'Python', javascript: 'JavaScript', java: 'Java', c: 'C', cpp: 'C++' } as const;
+    if (!Object.hasOwn(languages, lang) || /\.h$/i.test(file.name)) {
+      setCodeOutput([{ type:'error', text:'Run a .java, .c, .cpp, .py, .js, or .html file. Other file types can be edited here.' }]);
       return;
     }
     setRunning(true);
     setCodeOutput([{ type:'log', text:'Running…' }]);
     try {
-      const { runProgram } = await import('../lab/runner');
-      const output = await runProgram(lang === 'python' ? 'Python' : 'JavaScript', file.content, '', controller.signal);
+      const output = await runProgram(languages[lang as keyof typeof languages], file.content, '', controller.signal, file.name);
       if (!controller.signal.aborted) setCodeOutput([{type:'log', text:output}]);
     } catch (error) {
       if (!controller.signal.aborted) setCodeOutput([{type:'error', text:String(error)}]);
@@ -237,21 +240,11 @@ export default function SubjectLayoutPage() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const outletContext = useOutletContext<{ sidebarCollapsed?: boolean; setSidebarCollapsed?: (v: boolean) => void } | null>();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+  const { topicsOpen: isSidebarOpen, setTopicSidebarOpen: setIsSidebarOpen } = useOutletContext<{
+    topicsOpen: boolean;
+    setTopicSidebarOpen: (open: boolean) => void;
+  }>();
   const [expandedPhases, setExpandedPhases] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    if (isSidebarOpen && typeof window !== 'undefined' && window.innerWidth >= 768) {
-      outletContext?.setSidebarCollapsed?.(true);
-    }
-  }, [isSidebarOpen]);
-
-  useEffect(() => {
-    if (outletContext?.sidebarCollapsed === false && isSidebarOpen && typeof window !== 'undefined' && window.innerWidth >= 768) {
-      setIsSidebarOpen(false);
-    }
-  }, [outletContext?.sidebarCollapsed]);
 
   useEffect(() => {
     if (subject && subject.topics && subject.topics.length === 0) {
@@ -420,7 +413,13 @@ export default function SubjectLayoutPage() {
 
 
   if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading subject...</div>;
-  if (!subject) return <div className="p-8 text-center text-muted-foreground">Subject not found.</div>;
+  if (!subject) return (
+    <section className="desk-page space-y-4">
+      <h1>Subject unavailable</h1>
+      <p role="alert" className="text-muted-foreground">{isError ? 'Could not load this subject.' : 'Subject not found.'}</p>
+      <button className="btn-primary" onClick={() => navigate('/technologies')}>Back to subjects</button>
+    </section>
+  );
 
   const groupedTopics = subject.phases.reduce((acc, phase) => {
     acc[phase.name] = { topics: [], moduleId: phase.id };
@@ -567,12 +566,13 @@ export default function SubjectLayoutPage() {
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
 
       <div
-        className={`w-full md:w-[240px] border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
+        className={`w-[min(12rem,85vw)] md:w-48 border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
           ? 'translate-x-0 opacity-100 pointer-events-auto'
-          : '-translate-x-full opacity-0 pointer-events-none md:-ml-[240px] md:w-0 border-none'
+          : '-translate-x-full opacity-0 pointer-events-none md:-ml-48 border-none'
           }`}
+        inert={!isSidebarOpen}
       >
-        <div className="p-2.5 border-b border-border/40 flex items-center justify-between gap-2">
+        <div className="p-2 border-b border-border/40 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               onClick={() => navigate('/')}
@@ -897,6 +897,7 @@ export default function SubjectLayoutPage() {
               ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105' 
               : 'text-muted-foreground hover:text-foreground hover:bg-muted/80'
           }`}
+          aria-expanded={isSidebarOpen}
           title={isSidebarOpen ? "Close Phases Sidebar" : "Open Phases Sidebar"}
         >
           <PanelLeft className="h-5 w-5" />
@@ -971,7 +972,7 @@ export default function SubjectLayoutPage() {
             {document.getElementById('navbar-left-portal') && createPortal(
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className={`md:hidden px-2.5 py-1.5 rounded text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`lg:hidden px-2.5 py-1.5 rounded text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                   isSidebarOpen 
                     ? 'bg-foreground text-background border border-foreground shadow-sm' 
                     : 'bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border shadow-sm'
@@ -1185,13 +1186,8 @@ export default function SubjectLayoutPage() {
                 )}
 
                 {activeTab === 'code' && (
-<<<<<<< HEAD
                   <div className="flex-1 flex flex-col pt-2 md:pt-3 max-w-[1500px] mx-auto w-full px-0 md:px-2 pb-16">
-                    <div className="flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden h-[calc(100dvh-11rem)] min-h-[420px]">
-=======
-                  <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
-                    <div className="topic-code-panel flex flex-col bg-card border border-border rounded-2xl overflow-hidden">
->>>>>>> d5b5e4b9712d4406d0e2c27fa7f90fe858a156d9
+                    <div className="flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden h-[calc(100dvh-11rem)] min-h-72">
                       <div className="flex items-center bg-muted border-b border-border px-3 md:px-4">
                         <div className="hidden sm:flex gap-2 mr-4 shrink-0">
                           <div className="w-3 h-3 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
@@ -1293,7 +1289,7 @@ export default function SubjectLayoutPage() {
                           <button
                             onClick={running ? () => { activeRun.current?.abort(); setRunning(false); setCodeOutput([{type:"log",text:"Execution stopped."}]); } : runCurrentCode}
                             className="ml-auto px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1.5 transition-colors shrink-0"
-                            title="Run Python, JavaScript, or HTML"
+                            title="Run the active file"
                           >
                             <Play className="h-3.5 w-3.5 fill-current" />
                             <span>{running ? 'Stop' : 'Run'}</span>
@@ -1301,8 +1297,7 @@ export default function SubjectLayoutPage() {
                         </div>
                       </div>
 
-<<<<<<< HEAD
-                      <div className="flex-1 min-h-0 relative flex flex-col md:flex-row bg-slate-100 dark:bg-[#1e1e1e] overflow-hidden">
+                      <div className="flex-1 min-h-0 relative flex flex-col bg-slate-100 dark:bg-[#1e1e1e] overflow-hidden">
                         <div className="flex-1 min-w-0 min-h-0 relative">
                           <Editor
                             key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
@@ -1357,128 +1352,40 @@ export default function SubjectLayoutPage() {
                         </div>
 
                         {isOutputOpen && (
-                          <div className="w-full md:w-[340px] lg:w-[400px] h-52 md:h-full border-t md:border-t-0 md:border-l border-border bg-zinc-950 text-zinc-100 flex flex-col shrink-0 overflow-hidden">
-                            <div className="flex items-center justify-between px-3 py-2.5 border-b border-zinc-800 shrink-0">
-                              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                          <section aria-label="Program output" className="topic-code-output flex flex-col shrink-0 overflow-hidden">
+                            <div className="flex items-center justify-between gap-2 px-4 py-1.5 border-b border-border bg-muted/40 shrink-0">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
                                 <Terminal className="h-3.5 w-3.5 text-emerald-400" />
                                 {htmlPreview !== null ? 'Live HTML Preview' : 'Console Output'}
                               </div>
                               <button
                                 onClick={() => setIsOutputOpen(false)}
-                                className="text-zinc-400 hover:text-white p-1 rounded hover:bg-zinc-800 transition-colors"
+                                className="text-muted-foreground hover:text-foreground p-1.5 rounded-md hover:bg-muted transition-colors"
                                 title="Close Output"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
-                            <div className="flex-1 overflow-auto p-3">
+                            <div className="min-h-0 flex-1 overflow-auto px-4 py-2">
                               {htmlPreview !== null ? (
                                 <iframe
                                   title="HTML Preview"
                                   sandbox="allow-scripts"
                                   srcDoc={htmlPreview}
-                                  className="w-full h-full min-h-[200px] bg-white rounded border border-zinc-800"
+                                  className="block w-full h-full bg-white rounded border border-border"
                                 />
                               ) : (
-                                <div className="font-mono text-xs space-y-1">
+                                <div role="log" className="font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                                   {codeOutput.map((line, idx) => (
-                                    <div key={idx} className={line.type === 'error' ? 'text-red-400' : 'text-emerald-300'}>
+                                    <div key={idx} className={line.type === 'error' ? 'text-red-700 dark:text-red-400' : 'text-foreground'}>
                                       {line.text}
                                     </div>
                                   ))}
                                 </div>
                               )}
                             </div>
-                          </div>
+                          </section>
                         )}
-=======
-                        {isOutputOpen && (
-                          <div className="topic-console">
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
-                                {htmlPreview !== null ? 'Live HTML Preview' : 'Console Output'}
-                              </div>
-                              <button
-                                onClick={() => setIsOutputOpen(false)}
-                                className="text-zinc-400 hover:text-white p-1"
-                                title="Close Output"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                            {htmlPreview !== null ? (
-                              <iframe
-                                title="HTML Preview"
-                                sandbox="allow-scripts"
-                                srcDoc={htmlPreview}
-                                className="w-full h-40 bg-white rounded border border-zinc-800"
-                              />
-                            ) : (
-                              <div role="log" aria-live="polite" className="font-mono text-sm whitespace-pre-wrap break-words">
-                                {codeOutput.map((line, idx) => (
-                                  <div key={idx} className={line.type === 'error' ? 'text-red-400' : 'text-emerald-300'}>
-                                    {line.text}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      <div className="topic-code-editor">
-                        <Editor
-                          key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
-                          height="100%"
-                          language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
-                          theme={theme === 'dark' ? 'vs-dark' : 'vs'}
-                          value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
-                          onChange={(val) => {
-                            const newFiles = [...(editedTopic.codeFiles || [])];
-                            if (newFiles[activeFileIndex]) {
-                              newFiles[activeFileIndex] = { ...newFiles[activeFileIndex], content: val || '' };
-                              setEditedTopic({ ...editedTopic, codeFiles: newFiles });
-                            }
-                          }}
-                          beforeMount={(monaco) => {
-                            monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
-                            monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
-                          }}
-                          onMount={(editor) => {
-                            editor.setScrollPosition({ scrollTop: 0 });
-                            setTimeout(() => editor.layout(), 50);
-                            if (isMobile) {
-                              const container = editor.getDomNode();
-                              if (container) {
-                                const textarea = container.querySelector('textarea');
-                                if (textarea) {
-                                  textarea.setAttribute('readonly', 'true');
-                                  textarea.setAttribute('inputmode', 'none');
-                                  textarea.addEventListener('focus', () => { textarea.blur(); });
-                                }
-                              }
-                            }
-                          }}
-                          options={{
-                            readOnly: false,
-                            domReadOnly: isMobile,
-                            fontSize: 14,
-                            fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
-                            minimap: { enabled: false },
-                            scrollBeyondLastLine: false,
-                            wordWrap: 'on',
-                            automaticLayout: true,
-                            padding: { top: 16, bottom: 120 },
-                            tabSize: 2,
-                            smoothScrolling: true,
-                            cursorBlinking: 'smooth',
-                            formatOnPaste: true,
-                            renderValidationDecorations: 'off',
-                            fixedOverflowWidgets: true,
-                          }}
-                        />
-
-
->>>>>>> d5b5e4b9712d4406d0e2c27fa7f90fe858a156d9
                       </div>
                     </div>
                   </div>

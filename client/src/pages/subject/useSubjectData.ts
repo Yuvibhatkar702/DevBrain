@@ -42,7 +42,11 @@ export function useSubjectData(subjectId: string | undefined) {
     queryFn: async () => {
       if (!subjectId) throw new Error('No subject ID');
       const res = await api.get(`/technologies/${subjectId}/full`);
-      return res.data;
+      const subject = res.data;
+      if (!subject || !Array.isArray(subject.phases) || !Array.isArray(subject.topics)) {
+        throw new Error('Unexpected subject details response');
+      }
+      return subject;
     },
     enabled: !!subjectId,
     staleTime: 1000 * 60 * 5,

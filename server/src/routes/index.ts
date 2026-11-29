@@ -16,6 +16,7 @@ import progressRoutes from './progress.routes';
 import searchRoutes from './search.routes';
 import uploadRoutes from './upload.routes';
 import billingRoutes from './billing.routes.js';
+import compilerRoutes from './compiler.routes.js';
 import aiRoutes from './ai.routes';
 import gamificationRoutes from './gamification.routes';
 
@@ -41,6 +42,7 @@ router.use('/study-sessions', studySessionRoutes);
 router.use('/progress', progressRoutes);
 router.use('/search', searchRoutes);
 router.use('/upload', uploadRoutes);
+router.use('/compiler', compilerRoutes);
 router.use('/ai', aiRoutes);
 router.use('/gamification', gamificationRoutes);
 

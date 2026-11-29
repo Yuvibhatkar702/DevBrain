@@ -17,10 +17,11 @@ export default function TechnologiesPage() {
   const queryClient = useQueryClient();
   const { showConfirm, showPrompt } = useDialog();
 
-  const { data: subjects = [], isLoading } = useQuery({
+  const { data: subjects = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['technologies'],
     queryFn: async () => {
       const res = await api.get('/technologies');
+      if (!Array.isArray(res.data)) throw new Error('Unexpected subjects response');
       return res.data;
     }
   });
@@ -60,6 +61,16 @@ export default function TechnologiesPage() {
       createTechnologyMutation.mutate({ name: name.trim(), color, icon: 'code' });
     }
   };
+
+  if (isError && !subjects.length) {
+    return (
+      <section className="desk-page space-y-4">
+        <h1>Subject library</h1>
+        <p role="alert" className="text-muted-foreground">Could not load your subjects.</p>
+        <button className="btn-primary" onClick={() => void refetch()}>Retry</button>
+      </section>
+    );
+  }
 
   if (isLoading) {
     return (

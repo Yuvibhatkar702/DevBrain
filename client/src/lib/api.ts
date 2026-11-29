@@ -54,8 +54,22 @@ const processQueue = (error: any) => {
   failedQueue = [];
 };
 
+// These GET endpoints return arrays inside the API envelope. Reject malformed
+// responses before a shared query can cache them and break other screens.
+const listEndpoints = new Set([
+  '/dsa', '/gamification/leaderboard', '/interview', '/interview/stats',
+  '/notes', '/resources', '/revisions', '/revisions/due', '/study-sessions',
+  '/technologies', '/todos', '/topics/recent', '/topics/starred',
+]);
+
 api.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    const path = response.config.url?.split('?')[0] || '';
+    if (response.config.method === 'get' && listEndpoints.has(path) && !Array.isArray(response.data?.data)) {
+      throw new Error(`Expected a list from ${path}. Please retry.`);
+    }
+    return response.data;
+  },
   async (error) => {
     const originalRequest = error.config;
 
