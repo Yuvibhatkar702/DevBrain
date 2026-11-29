@@ -206,7 +206,7 @@ export function DashboardPage() {
     selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7 pt-4 pb-10 sm:pt-6">
+    <div className="mx-auto w-full max-w-7xl space-y-7 px-4 pt-4 pb-10 sm:px-6 sm:pt-6 lg:px-8">
       {/* Section 1: Personalized Welcome */}
       <header className="flex flex-col gap-1 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>

@@ -32,8 +32,8 @@ export function ContinueLearningCard({ subjects, isLoadingSubjects }: ContinueLe
     latestTopic && topicTechId
       ? `/subjects/${topicTechId}?topic=${latestTopic._id}`
       : matchedSubject
-      ? `/subjects/${matchedSubject._id}`
-      : '/technologies';
+        ? `/subjects/${matchedSubject._id}`
+        : '/technologies';
 
   const isLoading = isLoadingSubjects || isLoadingRecent;
 
@@ -64,7 +64,7 @@ export function ContinueLearningCard({ subjects, isLoadingSubjects }: ContinueLe
           <button
             type="button"
             onClick={() => navigate('/technologies')}
-            className="w-full h-9 rounded-xl bg-foreground text-background text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+            className="w-full h-9 rounded-xl bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
           >
             Start Learning <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -103,7 +103,7 @@ export function ContinueLearningCard({ subjects, isLoadingSubjects }: ContinueLe
           <button
             type="button"
             onClick={() => navigate(resumeUrl)}
-            className="w-full h-9 rounded-xl bg-foreground text-background text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+            className="w-full h-9 rounded-xl bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
           >
             Resume Learning <ArrowRight className="h-3.5 w-3.5" />
           </button>

@@ -17,7 +17,7 @@ export const tokenStorage = {
 };
 
 const getBaseUrl = () => {
-  const url = import.meta.env.VITE_API_URL || '/api';
+  const url = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '/api' : 'http://localhost:5000/api');
   const cleanUrl = url.replace(/\/+$/, '');
   return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
 };
