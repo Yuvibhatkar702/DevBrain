@@ -336,7 +336,7 @@ export default function AppShell() {
 
         {/* Page content */}
         <main className="desk-main flex-1 relative z-0 flex flex-col">
-          <Outlet />
+          <Outlet context={{ sidebarCollapsed, setSidebarCollapsed }} />
         </main>
       </div>
     </div>
