@@ -16,9 +16,9 @@ if (typeof window !== 'undefined') {
 }
 Quill.register('modules/resize', ResizeModule);
 
-const notebookFonts = ['inter', 'roboto', 'poppins', 'montserrat', 'lora'];
+const notebookFonts = ['inter', 'roboto', 'montserrat', 'lora', 'handwriting'];
 const fontFormat = Quill.import('formats/font') as { whitelist: string[] };
-fontFormat.whitelist = [...fontFormat.whitelist, ...notebookFonts];
+fontFormat.whitelist = [...fontFormat.whitelist, 'poppins', ...notebookFonts];
 Quill.register('formats/font', fontFormat, true);
 import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
@@ -198,6 +198,17 @@ export default function SubjectLayoutPage() {
   const [codeOutput, setCodeOutput] = useState<Array<{ type: 'log' | 'error'; text: string }>>([]);
   const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
 
+  const editFileContent = (value: string) => {
+    setEditedTopic(topic => topic && ({
+      ...topic,
+      codeFiles: topic.codeFiles?.map((file, index) => index === activeFileIndex ? { ...file, content: value } : file),
+    }));
+  };
+  const plainEditor = <textarea aria-label="Source code" spellCheck={false}
+    className="w-full h-full resize-none bg-background p-4 font-mono text-sm text-foreground"
+    value={editedTopic?.codeFiles?.[activeFileIndex]?.content || ''}
+    onChange={event => editFileContent(event.target.value)} />;
+
   const activeRun = useRef<AbortController | null>(null);
   const [running, setRunning] = useState(false);
   useEffect(() => {
@@ -277,24 +288,35 @@ export default function SubjectLayoutPage() {
 
   useEffect(() => { activeTopicRef.current = activeTopic; }, [activeTopic]);
 
-  const flushPendingSave = async () => {
-    const currentEdited = editedTopicRef.current;
-    const currentActive = activeTopicRef.current;
-    if (currentEdited && currentActive && currentEdited.id === currentActive.id) {
-      if (JSON.stringify(currentEdited) !== JSON.stringify(currentActive)) {
-        try {
-          setIsSaving(true);
-          await updateTopicMutation.mutateAsync(currentEdited);
-          setActiveTopic(currentEdited);
-          activeTopicRef.current = currentEdited;
+  const writes = useRef(Promise.resolve(true));
+  const [saveFailed, setSaveFailed] = useState(false);
+  const flushPendingSave = () => {
+    const draft = editedTopicRef.current;
+    const write = async () => {
+      if (!draft || activeTopicRef.current?.id !== draft.id || JSON.stringify(draft) === JSON.stringify(activeTopicRef.current)) return true;
+      setIsSaving(true);
+      try {
+        await updateTopicMutation.mutateAsync(draft);
+        if (activeTopicRef.current?.id === draft.id) {
+          activeTopicRef.current = draft;
+          setActiveTopic(draft);
           setLastSaved(new Date());
-        } catch (err) {
-          console.error("Flush save error:", err);
-        } finally {
-          setIsSaving(false);
+          setSaveFailed(false);
         }
+        try {
+          const key = 'topic-draft:' + draft.id;
+          if (sessionStorage.getItem(key) === JSON.stringify(draft)) sessionStorage.removeItem(key);
+        } catch { /* Tab storage is optional. */ }
+        return true;
+      } catch {
+        setSaveFailed(true);
+        return false;
+      } finally {
+        setIsSaving(false);
       }
-    }
+    };
+    writes.current = writes.current.then(write, write);
+    return writes.current;
   };
 
   const orderedTopics = React.useMemo(() => {
@@ -320,7 +342,7 @@ export default function SubjectLayoutPage() {
 
   const navigateToTopic = async (targetTopic: TopicData | null) => {
     if (!targetTopic) return;
-    await flushPendingSave();
+    if (!await flushPendingSave()) return;
     navigate(`/subjects/${subjectId}?topic=${targetTopic.id}`);
     if (mainContentRef.current) mainContentRef.current.scrollTop = 0;
   };
@@ -329,17 +351,10 @@ export default function SubjectLayoutPage() {
     if (!editedTopic || !activeTopic) return;
     if (JSON.stringify(editedTopic) === JSON.stringify(activeTopic)) return;
 
+    try { sessionStorage.setItem('topic-draft:' + editedTopic.id, JSON.stringify(editedTopic)); } catch { /* Server saves still work without tab storage. */ }
+    setSaveFailed(false);
     setIsSaving(true);
-    const timeoutId = setTimeout(async () => {
-      setActiveTopic(editedTopic);
-      try {
-        await updateTopicMutation.mutateAsync(editedTopic);
-      } catch (err) {
-        toast.error("Auto-save failed");
-      }
-      setIsSaving(false);
-      setLastSaved(new Date());
-    }, 1500);
+    const timeoutId = setTimeout(flushPendingSave, 650);
 
     return () => clearTimeout(timeoutId);
   }, [editedTopic, activeTopic]);
@@ -349,8 +364,7 @@ export default function SubjectLayoutPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
-        flushPendingSave();
-        toast.success("Saved!", { id: "manual-save", duration: 1500 });
+        void flushPendingSave().then(ok => { if (ok) toast.success("Saved!"); });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -384,7 +398,14 @@ export default function SubjectLayoutPage() {
         // Save current topic to local storage for future visits
         localStorage.setItem(`lastViewedTopic_${subjectId}`, targetTopic.id);
 
-        const topicToEdit = { ...targetTopic };
+        let topicToEdit = { ...targetTopic };
+        try {
+          const draft = JSON.parse(sessionStorage.getItem('topic-draft:' + targetTopic.id) || 'null');
+          if (draft?.id === targetTopic.id) topicToEdit = { ...targetTopic, ...draft };
+        } catch { /* Ignore an unreadable tab draft. */ }
+        setLastSaved(null);
+        setSaveFailed(false);
+        setIsSaving(false);
         if (!topicToEdit.codeFiles || topicToEdit.codeFiles.length === 0) {
           topicToEdit.codeFiles = [{ name: 'main.js', content: '' }];
         }
@@ -404,7 +425,7 @@ export default function SubjectLayoutPage() {
       if (window.innerWidth < 768) setIsSidebarOpen(false);
       return;
     }
-    await flushPendingSave();
+    if (!await flushPendingSave()) return;
     navigate(`/subjects/${subjectId}?topic=${t.id}`);
     setActiveTab('notes');
     if (window.innerWidth < 768) setIsSidebarOpen(false);
@@ -435,7 +456,7 @@ export default function SubjectLayoutPage() {
   const handleToggleTopicCompleteInSidebar = async (t: TopicData, e: React.MouseEvent) => {
     e.stopPropagation();
     const newStatus = !t.completed;
-    const updatedTopic = { ...t, completed: newStatus };
+    const updatedTopic = { ...(editedTopic?.id === t.id ? editedTopic : t), completed: newStatus };
     if (editedTopic && editedTopic.id === t.id) {
       setEditedTopic(updatedTopic);
       setActiveTopic(updatedTopic);
@@ -545,21 +566,9 @@ export default function SubjectLayoutPage() {
     
     const updated = { ...editedTopic, notes: newNotes };
     setEditedTopic(updated);
-    setActiveTopic(updated);
     editedTopicRef.current = updated;
-    activeTopicRef.current = updated;
     setActiveTab('notes');
-    
-    try {
-      setIsSaving(true);
-      await updateTopicMutation.mutateAsync(updated);
-      setLastSaved(new Date());
-      toast.success("✨ DEVI notes written into editor!", { id: 'ai-notes-inserted', duration: 2500 });
-    } catch (err) {
-      toast.error("Failed to save notes");
-    } finally {
-      setIsSaving(false);
-    }
+    await flushPendingSave();
   };
 
   return (
@@ -1100,7 +1109,7 @@ export default function SubjectLayoutPage() {
                 </button>
 
                 <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground px-1 h-8">
-                  {isSaving ? (
+                  {saveFailed ? <button onClick={() => void flushPendingSave()}>Unsaved · Retry</button> : isSaving ? (
                     <><div className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-primary border-t-transparent" /> <span className="hidden sm:inline">Saving...</span></>
                   ) : lastSaved ? (
                     <><CheckCircle2 className="h-3.5 w-3.5 text-green-500" /> <span className="hidden sm:inline">Saved</span></>
@@ -1195,7 +1204,7 @@ export default function SubjectLayoutPage() {
                           <div className="w-3 h-3 rounded-full bg-[#27c93f] shadow-sm border border-black/10"></div>
                         </div>
 
-                        <div className="flex items-center overflow-x-auto custom-scrollbar pt-2 flex-1">
+                        <div className="flex min-w-0 flex-1 items-center overflow-x-auto custom-scrollbar pt-2">
                           {(editedTopic.codeFiles || []).map((file, idx) => (
                             <div
                               key={idx}
@@ -1285,33 +1294,28 @@ export default function SubjectLayoutPage() {
                             <Plus className="h-4 w-4" />
                             <span className="font-medium text-xs">Add File</span>
                           </button>
-
-                          <button
-                            onClick={running ? () => { activeRun.current?.abort(); setRunning(false); setCodeOutput([{type:"log",text:"Execution stopped."}]); } : runCurrentCode}
-                            className="ml-auto px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1.5 transition-colors shrink-0"
-                            title="Run the active file"
-                          >
-                            <Play className="h-3.5 w-3.5 fill-current" />
-                            <span>{running ? 'Stop' : 'Run'}</span>
-                          </button>
                         </div>
+
+                        <button
+                          onClick={running ? () => { activeRun.current?.abort(); setRunning(false); setCodeOutput([{type:"log",text:"Execution stopped."}]); } : runCurrentCode}
+                          className="ml-2 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 flex items-center gap-1.5 transition-colors shrink-0"
+                          title={running ? 'Stop execution' : 'Run the active file'}
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <span>{running ? 'Stop' : 'Run'}</span>
+                        </button>
                       </div>
 
                       <div className="flex-1 min-h-0 relative flex flex-col bg-slate-100 dark:bg-[#1e1e1e] overflow-hidden">
                         <div className="flex-1 min-w-0 min-h-0 relative">
-                          <Editor
+                          {isMobile ? plainEditor : <Editor
+                            loading={plainEditor}
                             key={`${editedTopic?.id || 'topic'}-${activeFileIndex}-${isMobile ? 'mobile' : 'desktop'}-${theme}`}
                             height="100%"
                             language={getLanguageFromFileName(editedTopic.codeFiles?.[activeFileIndex]?.name || '')}
                             theme={theme === 'dark' ? 'vs-dark' : 'vs'}
                             value={editedTopic.codeFiles?.[activeFileIndex]?.content || ''}
-                            onChange={(val) => {
-                              const newFiles = [...(editedTopic.codeFiles || [])];
-                              if (newFiles[activeFileIndex]) {
-                                newFiles[activeFileIndex].content = val || '';
-                                setEditedTopic({ ...editedTopic, codeFiles: newFiles });
-                              }
-                            }}
+                            onChange={value => editFileContent(value || '')}
                             beforeMount={(monaco) => {
                               monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
                               monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
@@ -1319,21 +1323,8 @@ export default function SubjectLayoutPage() {
                             onMount={(editor) => {
                               editor.setScrollPosition({ scrollTop: 0 });
                               setTimeout(() => editor.layout(), 50);
-                              if (isMobile) {
-                                const container = editor.getDomNode();
-                                if (container) {
-                                  const textarea = container.querySelector('textarea');
-                                  if (textarea) {
-                                    textarea.setAttribute('readonly', 'true');
-                                    textarea.setAttribute('inputmode', 'none');
-                                    textarea.addEventListener('focus', () => { textarea.blur(); });
-                                  }
-                                }
-                              }
                             }}
                             options={{
-                              readOnly: isMobile,
-                              domReadOnly: isMobile,
                               fontSize: 14,
                               fontFamily: '"Fira Code", "Fira Mono", Consolas, Menlo, Monaco, "Courier New", monospace',
                               minimap: { enabled: false },
@@ -1348,7 +1339,7 @@ export default function SubjectLayoutPage() {
                               renderValidationDecorations: 'off',
                               fixedOverflowWidgets: true,
                             }}
-                          />
+                          />}
                         </div>
 
                         {isOutputOpen && (

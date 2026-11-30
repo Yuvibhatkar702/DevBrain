@@ -54,11 +54,10 @@
   --sheet: #fffdf4;
   --hand-ink: #283959;
   --ruling: #b2c1d45c;
-  --margin-rule: #cc7c856b;
   --gutter: clamp(1.7rem, 4vw, 4rem);
   --hand-font: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
 }
-.dark .topic-notebook, .dark .paper-editor { --sheet: #242735; --hand-ink: #e2e6f6; --ruling: #859ab333; --margin-rule: #cb88935c; }
+.dark .topic-notebook, .dark .paper-editor { --sheet: #242735; --hand-ink: #e2e6f6; --ruling: #859ab333; }
 .topic-notebook {
   border: 1px solid var(--border); border-radius: 1rem;
   box-shadow: 0 3px var(--sheet),0 4px var(--border),0 12px 28px #13132716;
@@ -67,12 +66,14 @@
 .notebook-heading { padding: 1.2rem var(--gutter) .9rem; border-bottom: 1px solid var(--ruling); color: var(--hand-ink); }
 .notebook-heading span { font: 650 .75rem/1.4 system-ui,sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
 .notebook-heading h2 { font: 600 clamp(1.45rem,3vw,2rem)/1.4 var(--hand-font); margin-top: .25rem; overflow-wrap:anywhere; }
-.topic-notebook .ql-toolbar { display:flex; flex-wrap:wrap; align-items:center; background:var(--card); }
+.topic-notebook .ql-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.25rem .75rem; background:var(--card); }
+.topic-notebook .ql-toolbar.ql-snow .ql-formats { margin:0; }
+.topic-notebook .ql-toolbar.ql-snow::after { content:none; }
 .topic-notebook .ql-editor, .paper-editor textarea {
   background-color: var(--sheet);
   color:var(--hand-ink);
-  font: 400 clamp(1.05rem,1.6vw,1.23rem)/2.1rem var(--hand-font);
-  background-image: linear-gradient(to right, transparent calc(var(--gutter) - .65rem), var(--margin-rule) calc(var(--gutter) - .65rem), var(--margin-rule) calc(var(--gutter) - .55rem), transparent calc(var(--gutter) - .55rem)), repeating-linear-gradient(transparent 0 calc(2.1rem - 1px),var(--ruling) calc(2.1rem - 1px) 2.1rem);
+  font: 400 clamp(1.05rem,1.6vw,1.23rem)/2.1rem "Poppins", sans-serif;
+  background-image: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px),var(--ruling) calc(2.1rem - 1px) 2.1rem);
   padding: 2.1rem var(--gutter); min-height: 48vh; border-radius:0 0 1rem 1rem;
 }
 .topic-notebook .ql-editor.ql-blank::before { left:var(--gutter); right:var(--gutter); color:var(--muted-foreground); }
@@ -89,7 +90,9 @@
 .topic-notebook .ql-snow .ql-picker.ql-font { width: 8rem; }
 .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value=""]::before,
 .topic-notebook .ql-snow .ql-font .ql-picker-label:not([data-value])::before,
-.topic-notebook .ql-snow .ql-font .ql-picker-item:not([data-value])::before { content: "Handwriting"; }
+.topic-notebook .ql-snow .ql-font .ql-picker-item:not([data-value])::before { content: "Poppins"; font-family: "Poppins", sans-serif; }
+.topic-notebook .ql-font-handwriting, .topic-notebook .ql-font [data-value="handwriting"] { font-family: var(--hand-font); }
+.topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value="handwriting"]::before { content: "Handwriting"; }
 .topic-notebook .ql-font-inter, .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value="inter"] { font-family: "Inter", sans-serif; }
 .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value="inter"]::before { content: "Inter"; }
 .topic-notebook .ql-font-roboto, .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value="roboto"] { font-family: "Roboto", sans-serif; }

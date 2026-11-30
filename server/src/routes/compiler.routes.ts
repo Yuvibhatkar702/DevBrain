@@ -4,12 +4,14 @@ import { authenticate } from '../middleware/auth.js';
 import { aiLimiter } from '../middleware/rateLimiter.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { runHostedProgram } from '../services/hostedCompiler.js';
 
 const request = z.object({
   language: z.enum(['Java', 'C', 'C++']),
   code: z.string().min(1).max(100000),
   input: z.string().max(16000),
   filename: z.string().max(128).optional(),
+  allowHosted: z.boolean().optional(),
 });
 
 type Stage = { output?: string; code?: number | null; signal?: string | null };
@@ -20,8 +22,12 @@ router.post('/run', authenticate, aiLimiter, async (req, res, next) => {
     const submission = request.safeParse(req.body);
     if (!submission.success) throw new ApiError(400, 'Enter valid code before running.');
     const baseUrl = process.env.COMPILER_PISTON_URL;
-    if (!baseUrl) throw new ApiError(503, 'Java, C, and C++ compilation requires a configured compiler server.');
     const { language, code, input, filename } = submission.data;
+    if (!baseUrl) {
+      if (!submission.data.allowHosted) return res.json(ApiResponse.success({ requiresHosted: true }));
+      const output = await runHostedProgram(language, code, input);
+      return res.json(ApiResponse.success({ output }));
+    }
     const extensions = { Java: '.java', C: '.c', 'C++': '.cpp' };
     const runtimes = { Java: 'java', C: 'c', 'C++': 'c++' };
     const extension = extensions[language];

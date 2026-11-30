@@ -1,6 +1,5 @@
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
-import https from 'https';
 
 export interface ChatTutorContext {
   topicTitle: string;
@@ -31,72 +30,35 @@ export interface SmartNotesFromDocParams {
 }
 
 export class AiService {
-  private static getApiKey(): string {
-    const key = env.AI_API_KEY || process.env.MISTRAL_API_KEY || '';
-    if (!key) {
-      throw new ApiError(503, 'DEVI AI Tutor is not configured on the server. Please set AI_API_KEY.');
-    }
-    return key;
-  }
-
-  private static callMistral(
+  private static async complete(
     messages: Array<{ role: string; content: string }>,
     temperature = 0.5,
     jsonMode = false
   ): Promise<string> {
-    const bodyObj: any = {
-      model: 'mistral-small-latest',
-      messages,
-      temperature,
-    };
-    if (jsonMode) {
-      bodyObj.response_format = { type: 'json_object' };
-    }
-    const postData = JSON.stringify(bodyObj);
-
-    return new Promise((resolve, reject) => {
-      const req = https.request(
-        'https://api.mistral.ai/v1/chat/completions',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.getApiKey()}`,
-            'Content-Length': Buffer.byteLength(postData),
-          },
-        },
-        (res) => {
-          let data = '';
-          res.on('data', (chunk) => (data += chunk));
-          res.on('end', () => {
-            if (res.statusCode && res.statusCode >= 400) {
-              console.error('Mistral API error:', res.statusCode, data);
-              return reject(new ApiError(500, 'DEVI failed to respond. Please try again.'));
-            }
-            try {
-              const parsed = JSON.parse(data);
-              if (parsed.choices && parsed.choices.length > 0) {
-                resolve(parsed.choices[0].message.content);
-              } else {
-                console.error('Unexpected Mistral response:', parsed);
-                reject(new ApiError(500, 'DEVI returned an invalid response.'));
-              }
-            } catch {
-              reject(new ApiError(500, "Failed to parse DEVI's response."));
-            }
-          });
-        }
-      );
-
-      req.on('error', (e) => {
-        console.error('Network error reaching DEVI:', e);
-        reject(new ApiError(500, 'Network error reaching DEVI.'));
+    const key = env.AI_API_KEY || process.env.MISTRAL_API_KEY;
+    const local = env.AI_PROVIDER === 'local' || !key;
+    const endpoint = local ? (process.env.AI_LOCAL_URL || 'http://127.0.0.1:8081/v1') : 'https://api.mistral.ai/v1';
+    const model = local ? (process.env.AI_LOCAL_MODEL || 'devi-local') : 'mistral-small-latest';
+    try {
+      const response = await fetch(endpoint.replace(/\/+$/, '') + '/chat/completions', {
+        method: 'POST',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json', ...(!local && key ? { Authorization: 'Bearer ' + key } : {}) },
+        body: JSON.stringify({
+          model, messages, temperature,
+          ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+        }),
+        signal: AbortSignal.timeout(local ? 240000 : 45000),
       });
-
-      req.setTimeout(45000, () => req.destroy(new Error('AI request timed out')));
-      req.write(postData);
-      req.end();
-    });
+      if (!response.ok) throw new ApiError(502, 'The AI service could not complete this request. Try a shorter question or document.');
+      const result = await response.json();
+      const content = result.choices?.[0]?.message?.content;
+      if (typeof content !== 'string' || !content.trim()) throw new ApiError(502, 'DEVI returned an empty reply. Please retry.');
+      return content;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(503, local ? 'The local DEVI model is unavailable. Check the model server and retry.' : 'DEVI could not reach the AI provider. Please retry.');
+    }
   }
 
   private static safeParseJson<T>(raw: string): T {
@@ -147,7 +109,7 @@ ${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 8000)}` : ''}`;
       })),
     ];
 
-    return this.callMistral(messages, 0.5, false);
+    return this.complete(messages, 0.5, false);
   }
 
   static async runMockInterview(params: MockInterviewParams) {
@@ -165,7 +127,7 @@ Return ONLY valid JSON with these exact keys:
   "hint": "One subtle hint without giving away the answer"
 }`;
 
-      const raw = await this.callMistral([{ role: 'user', content: prompt }], 0.7, true);
+      const raw = await this.complete([{ role: 'user', content: prompt }], 0.7, true);
       try {
         return this.safeParseJson<{ question: string; focusArea: string; hint: string }>(raw);
       } catch {
@@ -192,7 +154,7 @@ Evaluate strictly but constructively. Return ONLY valid JSON with these exact ke
   "followUpQuestion": "One realistic follow-up question an interviewer would ask next"
 }`;
 
-    const raw = await this.callMistral([{ role: 'user', content: evalPrompt }], 0.4, true);
+    const raw = await this.complete([{ role: 'user', content: evalPrompt }], 0.4, true);
     try {
       return this.safeParseJson<{
         score: number;
@@ -225,7 +187,7 @@ Return ONLY valid JSON with this exact structure:
   ]
 }`;
 
-    const raw = await this.callMistral([{ role: 'user', content: prompt }], 0.5, true);
+    const raw = await this.complete([{ role: 'user', content: prompt }], 0.5, true);
     try {
       return this.safeParseJson<{
         questions: Array<{
@@ -273,7 +235,7 @@ Return ONLY valid JSON with these exact keys:
 }
 Include 4 to 6 importantQuestions and 5 to 8 flashcards.`;
 
-    const raw = await this.callMistral([{ role: 'user', content: prompt }], 0.4, true);
+    const raw = await this.complete([{ role: 'user', content: prompt }], 0.4, true);
     try {
       return this.safeParseJson<{
         title: string;

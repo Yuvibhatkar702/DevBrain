@@ -15,7 +15,8 @@ async function asset(url: string, signal: AbortSignal) {
 export async function runProgram(language: Language, code: string, input: string, signal: AbortSignal, filename?: string): Promise<string> {
   if (signal.aborted) throw new Error('Stopped.');
   if (language === 'Java' || language === 'C' || language === 'C++') {
-    const response = await api.post('/compiler/run', { language, code, input, filename }, { signal });
+    const response = await api.post('/compiler/run', { language, code, input, filename, allowHosted: true }, { signal });
+    if (typeof response.data?.output !== 'string') throw new Error('The compiler returned no output response. Please check the API connection.');
     return response.data.output;
   }
   if (language === 'JavaScript') {

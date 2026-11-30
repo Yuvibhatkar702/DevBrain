@@ -11,6 +11,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useTimeTracker } from '../../hooks/useTimeTracker';
 import { createPortal } from 'react-dom';
 import { BrandLogo } from '../BrandLogo';
+import { ErrorBoundary } from '../ErrorBoundary';
 
 interface NavItem {
   to: string;
@@ -347,7 +348,9 @@ export default function AppShell() {
 
         {/* Page content */}
         <main className="desk-main flex-1 relative z-0 flex flex-col">
-          <Outlet context={{ topicsOpen, setTopicSidebarOpen }} />
+          <ErrorBoundary key={location.pathname}>
+            <Outlet context={{ topicsOpen, setTopicSidebarOpen }} />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

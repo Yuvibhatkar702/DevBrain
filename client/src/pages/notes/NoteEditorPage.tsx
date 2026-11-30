@@ -54,9 +54,9 @@ function Notebook({ id }: { id?: string }) {
       void queries.invalidateQueries({queryKey:['tutor-notes']});
       void queries.invalidateQueries({queryKey:['notes-for-rev']});
       if (mounted.current) setStatus(snapshot === latest.current ? 'Saved' : 'Unsaved changes');
-    }).catch(() => {
-      if (mounted.current) setStatus('Could not save. Retry below.');
-      toast.error('Could not save your note.');
+    }).catch((error: unknown) => {
+      if (mounted.current) setStatus('Unsaved · Select Save to retry');
+      toast.error(error instanceof Error ? error.message : 'Could not save your note.', { id: 'note-save-error' });
     });
     return queue.current;
   }

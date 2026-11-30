@@ -12,4 +12,4 @@ Billing is disabled by default. To test one-time INR payments, set `BILLING_ENAB
 
 ## Java, C and C++ compiler
 
-Run a private [Piston](https://github.com/engineer-man/piston) instance with Java and GCC runtimes. Set COMPILER_PISTON_URL to its v2 API base URL in the API server environment. Signed-in students can run these languages from the subject editor and Code Lab. Python and JavaScript run in the browser.
+Signed-in students can run Java, C and C++ from the subject editor and Code Lab. Set `COMPILER_PISTON_URL` to the v2 API base URL of a private Piston instance with Java and GCC installed. When this setting is empty, clicking Run sends the active program and its input to Wandbox and displays the result in the output panel. Python and JavaScript run in the browser.
