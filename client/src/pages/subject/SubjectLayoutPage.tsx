@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal, Brain } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -14,7 +14,9 @@ import { runProgram } from '../lab/runner';
 if (typeof window !== 'undefined') {
   (window as any).Quill = Quill;
 }
-Quill.register('modules/resize', ResizeModule);
+if (!(Quill as any).imports?.['modules/resize']) {
+  Quill.register('modules/resize', ResizeModule);
+}
 
 const notebookFonts = ['inter', 'roboto', 'montserrat', 'lora', 'handwriting'];
 const fontFormat = Quill.import('formats/font') as { whitelist: string[] };
@@ -24,7 +26,6 @@ import Editor, { loader } from '@monaco-editor/react';
 import { useSubjectData, type TopicData } from './useSubjectData';
 import { BulkImportModal } from './BulkImportModal';
 import { AiChatWidget } from '../../components/AiChatWidget';
-import { TopicQuizModal } from '../../components/TopicQuizModal';
 import { markdownToCleanHtml } from '../../lib/helpers';
 import { registerPasteSanitizer } from '@/lib/pasteSanitizer';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -193,7 +194,6 @@ export default function SubjectLayoutPage() {
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
-  const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [isOutputOpen, setIsOutputOpen] = useState(false);
   const [codeOutput, setCodeOutput] = useState<Array<{ type: 'log' | 'error'; text: string }>>([]);
   const [htmlPreview, setHtmlPreview] = useState<string | null>(null);
@@ -575,9 +575,9 @@ export default function SubjectLayoutPage() {
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
 
       <div
-        className={`w-[min(12rem,85vw)] md:w-48 border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
+        className={`w-[min(15rem,85vw)] md:w-60 border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
           ? 'translate-x-0 opacity-100 pointer-events-auto'
-          : '-translate-x-full opacity-0 pointer-events-none md:-ml-48 border-none'
+          : '-translate-x-full opacity-0 pointer-events-none md:-ml-60 border-none'
           }`}
         inert={!isSidebarOpen}
       >
@@ -1014,43 +1014,6 @@ export default function SubjectLayoutPage() {
 
             {document.getElementById('navbar-actions-portal') && createPortal(
               <>
-                {/* Previous / Next Topic Header Switcher (Desktop only; on mobile it is in the floating dock) */}
-                {subject?.topics && subject.topics.length > 1 && (
-                  <div className="hidden md:flex items-center gap-1 bg-card/90 backdrop-blur-md border border-border rounded-xl p-1 shadow-sm">
-                    <button
-                      onClick={() => navigateToTopic(prevTopic)}
-                      disabled={!prevTopic}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-25 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
-                      title={prevTopic ? `Previous: ${prevTopic.title}` : "First topic"}
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Prev</span>
-                    </button>
-                    <span className="text-[11px] font-bold text-muted-foreground px-2 select-none border-x border-border/60">
-                      {currentTopicIndex >= 0 ? `${currentTopicIndex + 1} / ${subject.topics.length}` : ''}
-                    </span>
-                    <button
-                      onClick={() => navigateToTopic(nextTopic)}
-                      disabled={!nextTopic}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-25 disabled:pointer-events-none transition-all flex items-center gap-1 cursor-pointer"
-                      title={nextTopic ? `Next: ${nextTopic.title}` : "Last topic"}
-                    >
-                      <span className="hidden sm:inline">Next</span>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Quiz Me Button */}
-                <button
-                  onClick={() => setIsQuizOpen(true)}
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl font-semibold text-xs transition-all shadow-sm border bg-card hover:bg-muted border-border text-foreground hover:border-primary/40 cursor-pointer shrink-0"
-                  title="Test yourself with 5 AI MCQs on this topic"
-                >
-                  <Brain className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span className="hidden sm:inline">Quiz Me</span>
-                </button>
-
                 {/* Star Button */}
                 <button
                   onClick={async () => {
@@ -1171,15 +1134,11 @@ export default function SubjectLayoutPage() {
                   </button>
                 </div>
 
-                <div ref={mainContentRef} className="flex-1 overflow-y-auto custom-scrollbar pb-24 md:pb-28 px-1 sm:px-3 md:px-6 flex justify-center">
-                  <div className="w-full max-w-[1500px] min-h-full flex flex-col pt-2">
+                <div ref={mainContentRef} className={`flex-1 overflow-y-auto custom-scrollbar px-2 sm:px-3 md:px-4 flex flex-col ${activeTab === 'code' ? 'pb-3' : 'pb-20'}`}>
+                  <div className="w-full flex-1 flex flex-col pt-2">
                     {activeTab === 'notes' && (
-                      <div className="flex-1 flex flex-col pt-2 md:pt-4 max-w-[1500px] mx-auto w-full px-0 md:px-2">
-                    <div className="topic-notebook">
-                      <header className="notebook-heading">
-                        <span>{editedTopic.phase || subject.name}</span>
-                        <h2>{editedTopic.title}</h2>
-                      </header>
+                      <div className="flex-1 flex flex-col w-full">
+                    <div className="topic-notebook flex-1 flex flex-col">
                       <ReactQuill
                         ref={reactQuillRef}
                         key={editedTopic.id}
@@ -1188,35 +1147,35 @@ export default function SubjectLayoutPage() {
                         value={editedTopic.notes || ''}
                         onChange={(content) => setEditedTopic({ ...editedTopic, notes: content })}
                         modules={quillModules}
-                        className="flex-1 flex flex-col h-full"
+                        className="flex-1 flex flex-col"
                       />
                     </div>
                   </div>
                 )}
 
                 {activeTab === 'code' && (
-                  <div className="flex-1 flex flex-col pt-2 md:pt-3 max-w-[1500px] mx-auto w-full px-0 md:px-2 pb-16">
-                    <div className="flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden h-[calc(100dvh-11rem)] min-h-72">
-                      <div className="flex items-center bg-muted border-b border-border px-3 md:px-4">
-                        <div className="hidden sm:flex gap-2 mr-4 shrink-0">
-                          <div className="w-3 h-3 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
-                          <div className="w-3 h-3 rounded-full bg-[#ffbd2e] shadow-sm border border-black/10"></div>
-                          <div className="w-3 h-3 rounded-full bg-[#27c93f] shadow-sm border border-black/10"></div>
+                  <div className="flex-1 flex flex-col w-full min-h-0">
+                    <div className="flex-1 flex flex-col bg-card border border-border/40 rounded-2xl shadow-sm overflow-hidden min-h-72">
+                      <div className="flex items-center bg-muted border-b border-border px-2.5 md:px-3">
+                        <div className="hidden sm:flex gap-1.5 mr-3 shrink-0">
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] shadow-sm border border-black/10"></div>
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e] shadow-sm border border-black/10"></div>
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f] shadow-sm border border-black/10"></div>
                         </div>
 
-                        <div className="flex min-w-0 flex-1 items-center overflow-x-auto custom-scrollbar pt-2">
+                        <div className="flex min-w-0 flex-1 items-center overflow-x-auto custom-scrollbar pt-1">
                           {(editedTopic.codeFiles || []).map((file, idx) => (
                             <div
                               key={idx}
-                              className={`group relative flex items-center gap-2 px-3 md:px-5 py-2 cursor-pointer transition-all border-b-2 shrink-0 ${activeFileIndex === idx
+                              className={`group relative flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 cursor-pointer transition-all border-b-2 shrink-0 ${activeFileIndex === idx
                                 ? 'border-primary text-foreground bg-primary/5 font-semibold'
                                 : 'border-transparent text-muted-foreground hover:bg-muted/30 hover:text-foreground'
                                 }`}
                               onClick={() => setActiveFileIndex(idx)}
                             >
-                              <FileCode className={`h-4 w-4 ${activeFileIndex === idx ? 'text-primary' : 'text-muted-foreground/70'}`} />
+                              <FileCode className={`h-3.5 w-3.5 ${activeFileIndex === idx ? 'text-primary' : 'text-muted-foreground/70'}`} />
                               <span
-                                className="text-xs md:text-sm tracking-wide cursor-text"
+                                className="text-[11px] md:text-xs tracking-wide cursor-text"
                                 onDoubleClick={async (e) => {
                                   e.stopPropagation();
                                   const newName = await showPrompt({
@@ -1252,7 +1211,7 @@ export default function SubjectLayoutPage() {
                                 className={`p-0.5 rounded-md transition-all ml-1 ${activeFileIndex === idx ? 'hover:bg-primary/20 text-foreground/50 hover:text-foreground' : 'opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground'
                                   }`}
                               >
-                                <Pencil className="h-3.5 w-3.5" />
+                                <Pencil className="h-3 w-3" />
                               </button>
                               {(editedTopic.codeFiles || []).length > 1 && (
                                 <button
@@ -1265,17 +1224,17 @@ export default function SubjectLayoutPage() {
                                       setActiveFileIndex(Math.max(0, newFiles.length - 1));
                                     }
                                   }}
-                                  className={`p-0.5 rounded-md transition-all ml-1 ${activeFileIndex === idx ? 'hover:bg-primary/20 text-foreground/50 hover:text-foreground' : 'opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground'
+                                  className={`p-0.5 rounded-md transition-all ml-0.5 ${activeFileIndex === idx ? 'hover:bg-primary/20 text-foreground/50 hover:text-foreground' : 'opacity-0 group-hover:opacity-100 hover:bg-muted text-muted-foreground'
                                     }`}
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  <X className="h-3 w-3" />
                                 </button>
                               )}
                             </div>
                           ))}
 
                           <button
-                            className="px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 ml-2 rounded-lg hover:bg-muted/50 transition-colors shrink-0"
+                            className="px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1 ml-1.5 rounded-md hover:bg-muted/50 transition-colors shrink-0"
                             onClick={async () => {
                               const name = await showPrompt({
                                 title: 'New File',
@@ -1291,8 +1250,8 @@ export default function SubjectLayoutPage() {
                               }
                             }}
                           >
-                            <Plus className="h-4 w-4" />
-                            <span className="font-medium text-xs">Add File</span>
+                            <Plus className="h-3.5 w-3.5" />
+                            <span className="font-medium text-[11px]">Add File</span>
                           </button>
                         </div>
 
@@ -1461,17 +1420,6 @@ export default function SubjectLayoutPage() {
         isLoading={bulkImportSyllabusMutation.isPending}
         subjectName={subject?.name}
       />
-
-      {/* Topic Active Recall Quiz Modal */}
-      {editedTopic && (
-        <TopicQuizModal
-          isOpen={isQuizOpen}
-          onClose={() => setIsQuizOpen(false)}
-          topicTitle={editedTopic.title}
-          subjectName={subject?.name}
-          notes={editedTopic.notes}
-        />
-      )}
     </div>
   );
 }

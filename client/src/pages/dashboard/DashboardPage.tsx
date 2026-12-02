@@ -15,7 +15,6 @@ import api from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { TodaysStudyPlanCard } from './components/TodaysStudyPlanCard';
 import { ContinueLearningCard } from './components/ContinueLearningCard';
-import { UpcomingRevisionsCard } from './components/UpcomingRevisionsCard';
 
 interface StudySession {
   _id: string;
@@ -239,7 +238,6 @@ export function DashboardPage() {
             subjects={subjects}
             isLoadingSubjects={isLoadingSubjects}
           />
-          <UpcomingRevisionsCard />
         </div>
       </div>
 

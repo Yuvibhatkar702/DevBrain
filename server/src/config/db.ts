@@ -1,9 +1,19 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { env } from './env.js';
 import { logger } from '../utils/logger.js';
 
 export const connectDB = async (): Promise<void> => {
   try {
+    if (env.MONGODB_URI.startsWith('mongodb+srv://')) {
+      try {
+        // Local/ISP DNS resolvers sometimes refuse SRV queries required by mongodb+srv://
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
+      } catch (dnsErr) {
+        logger.warn(`Could not override DNS servers for SRV lookup: ${dnsErr}`);
+      }
+    }
+
     mongoose.connection.on('connected', () => {
       logger.info('MongoDB connected successfully');
     });

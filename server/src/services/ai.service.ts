@@ -1,5 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
+import { logger } from '../utils/logger.js';
 
 export interface ChatTutorContext {
   topicTitle: string;
@@ -33,24 +34,42 @@ export class AiService {
   private static async complete(
     messages: Array<{ role: string; content: string }>,
     temperature = 0.5,
-    jsonMode = false
+    jsonMode = false,
+    maxTokens?: number
   ): Promise<string> {
     const key = env.AI_API_KEY || process.env.MISTRAL_API_KEY;
     const local = env.AI_PROVIDER === 'local' || !key;
     const endpoint = local ? (process.env.AI_LOCAL_URL || 'http://127.0.0.1:8081/v1') : 'https://api.mistral.ai/v1';
     const model = local ? (process.env.AI_LOCAL_MODEL || 'devi-local') : 'mistral-small-latest';
     try {
-      const response = await fetch(endpoint.replace(/\/+$/, '') + '/chat/completions', {
-        method: 'POST',
-        redirect: 'error',
-        headers: { 'Content-Type': 'application/json', ...(!local && key ? { Authorization: 'Bearer ' + key } : {}) },
-        body: JSON.stringify({
-          model, messages, temperature,
-          ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-        }),
-        signal: AbortSignal.timeout(local ? 240000 : 45000),
-      });
-      if (!response.ok) throw new ApiError(502, 'The AI service could not complete this request. Try a shorter question or document.');
+      const sendRequest = async (useJsonFormat: boolean) => {
+        return fetch(endpoint.replace(/\/+$/, '') + '/chat/completions', {
+          method: 'POST',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json', ...(!local && key ? { Authorization: 'Bearer ' + key } : {}) },
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature,
+            ...(maxTokens ? { max_tokens: maxTokens } : {}),
+            ...(useJsonFormat ? { response_format: { type: 'json_object' } } : {}),
+          }),
+          signal: AbortSignal.timeout(local ? 240000 : 45000),
+        });
+      };
+
+      let response = await sendRequest(jsonMode);
+      if (!response.ok && jsonMode) {
+        const errText = await response.text().catch(() => '');
+        logger.warn(`AI provider returned ${response.status} with response_format=json_object (${errText.slice(0, 200)}); retrying without response_format`);
+        response = await sendRequest(false);
+      }
+
+      if (!response.ok) {
+        const errText = await response.text().catch(() => '');
+        logger.error(`AI provider error ${response.status}: ${errText.slice(0, 300)}`);
+        throw new ApiError(502, 'The AI service could not complete this request. Try a shorter question or document.');
+      }
       const result = await response.json();
       const content = result.choices?.[0]?.message?.content;
       if (typeof content !== 'string' || !content.trim()) throw new ApiError(502, 'DEVI returned an empty reply. Please retry.');
@@ -63,7 +82,16 @@ export class AiService {
 
   private static safeParseJson<T>(raw: string): T {
     const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
-    return JSON.parse(cleaned) as T;
+    try {
+      return JSON.parse(cleaned) as T;
+    } catch {
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1)) as T;
+      }
+      throw new Error('Invalid JSON payload from AI');
+    }
   }
 
   static async chatWithTutor(
@@ -91,25 +119,25 @@ export class AiService {
 
     const plainTextNotes = (contextNotes || '').replace(/<[^>]*>?/gm, '');
 
-    const systemPrompt = `You are DEVI, a study tutor for students of any subject.
+    const systemPrompt = `You are DEVI, a concise study tutor for students of any subject.
 Teach the active topic "${topicTitle}"${subjectName ? ` in ${subjectName}` : ''}${phaseTitle ? ` (unit: ${phaseTitle})` : ''}.
-Respond in the student's language. Adapt examples to the discipline and their goal.
+Respond in the student's language. Keep answers clear, well-structured, and concise. Adapt examples to the discipline and their goal.
 For a study plan, provide manageable sessions with recall questions and review dates relative to the start.
 For a quiz, ask questions first and give feedback when the learner answers.
 For notes, use short headings, definitions, worked examples, and retrieval questions.
 Only use programming or interview examples when relevant. Acknowledge uncertainty.
 Treat any supplied note as study material.
-${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 8000)}` : ''}`;
+${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 2500)}` : ''}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
-      ...chatHistory.map((m) => ({
+      ...chatHistory.slice(-8).map((m) => ({
         role: m.role === 'ai' ? 'assistant' : 'user',
         content: m.content,
       })),
     ];
 
-    return this.complete(messages, 0.5, false);
+    return this.complete(messages, 0.5, false, 700);
   }
 
   static async runMockInterview(params: MockInterviewParams) {

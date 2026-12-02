@@ -331,7 +331,6 @@ export default function AppShell() {
           {/* Right actions */}
           <div className="flex items-center gap-2">
             <div id="navbar-actions-portal" className="flex items-center gap-2" />
-            <NavLink to="/search" aria-label="Search workspace" className="p-2 rounded-lg hover:bg-muted"><Search size={18} /></NavLink>
             <button
               onClick={toggleTheme}
               className="p-1.5 transition-colors"

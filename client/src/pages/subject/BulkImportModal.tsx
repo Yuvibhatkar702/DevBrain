@@ -1,4 +1,5 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Sparkles, UploadCloud, CheckCircle2, ChevronDown, ChevronRight, Layers, FileText, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -123,8 +124,8 @@ Building a Mini Project from Scratch
 Common Gotchas and Debugging Techniques`);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+  const modal = (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -254,4 +255,6 @@ Common Gotchas and Debugging Techniques`);
       </motion.div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 };

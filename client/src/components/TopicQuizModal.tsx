@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Sparkles, CheckCircle2, XCircle, RotateCcw, Loader2, X, Brain } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
@@ -77,8 +78,8 @@ export function TopicQuizModal({ isOpen, onClose, topicTitle, subjectName, notes
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+  const modal = (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -180,4 +181,6 @@ export function TopicQuizModal({ isOpen, onClose, topicTitle, subjectName, notes
       </motion.div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }
