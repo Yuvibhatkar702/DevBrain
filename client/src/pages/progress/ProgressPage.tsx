@@ -81,7 +81,7 @@ export default function ProgressPage() {
         <div className="p-6 font-bold text-lg">Technology Progress</div>
         <CardContent className="space-y-4">
           {techProgress.length > 0 ? (
-            techProgress.map((tech: any, i: number) => (
+            techProgress.map((tech: any) => (
               <div key={tech.name} className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="font-medium">{tech.name}</span>

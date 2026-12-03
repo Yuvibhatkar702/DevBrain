@@ -54,13 +54,13 @@ export const markdownToCleanHtml = (markdown: string): string => {
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/__(.*?)__/g, '<strong>$1</strong>')
     // Italic
-    .replace(/\*([^\*]+)\*/g, '<em>$1</em>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     // Bullet items
     .replace(/^\s*[-*+]\s+(.*)$/gim, '<li>$1</li>')
     // Numbered items
     .replace(/^\s*\d+\.\s+(.*)$/gim, '<li>$1</li>')
     // Blockquote
-    .replace(/^\>\s+(.*)$/gim, '<blockquote>$1</blockquote>')
+    .replace(/^>\s+(.*)$/gim, '<blockquote>$1</blockquote>')
     // Horizontal Rule
     .replace(/^---$/gim, '<hr/>');
 

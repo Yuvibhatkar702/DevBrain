@@ -3,7 +3,7 @@ import { Outlet, useNavigate, useLocation, NavLink } from 'react-router-dom';
 import {
   Sun, Moon, LogOut, LayoutDashboard, BookOpen, Code2,
   Mic2, FileText, FolderKanban, Globe, CheckSquare, Calendar,
-  Bookmark, TrendingUp, Search, Settings, User, ChevronLeft,
+  Bookmark, TrendingUp, Settings, User, ChevronLeft,
   ChevronRight, X, Menu, Sparkles, Trophy, FileUp
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -251,7 +251,7 @@ export default function AppShell() {
     <div className="desk-shell flex w-full overflow-hidden" style={{ background: 'var(--background)' }}>
       {/* Desktop Sidebar */}
       <aside
-        className="hidden lg:flex flex-col h-full shrink-0 transition-all duration-300 ease-in-out"
+        className="hidden lg:flex flex-col h-full shrink-0 border-r transition-all duration-300 ease-in-out"
         style={{
           width: sidebarWidth,
           borderColor: 'var(--sidebar-border)',
@@ -293,9 +293,9 @@ export default function AppShell() {
 
       {/* Main content */}
       <div className="min-w-0 flex-1 flex flex-col h-full overflow-hidden">
-        {/* Top bar — BITC clean light header */}
+        {/* Top bar */}
         <header
-          className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30 border-b shadow-xs"
+          className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30 border-b"
           style={{
             background: 'var(--card)',
             borderColor: 'var(--border)'
@@ -333,9 +333,10 @@ export default function AppShell() {
             <div id="navbar-actions-portal" className="flex items-center gap-2" />
             <button
               onClick={toggleTheme}
-              className="p-1.5 transition-colors"
+              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
               style={{ color: 'var(--muted-foreground)' }}
               title="Toggle theme"
+              aria-label="Toggle theme"
             >
               {theme === 'light'
                 ? <Moon className="h-4 w-4" />

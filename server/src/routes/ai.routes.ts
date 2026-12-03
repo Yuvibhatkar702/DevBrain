@@ -9,6 +9,9 @@ import { GamificationService } from '../services/gamification.service.js';
 import { extractTextFromUploadedFile } from '../utils/documentParser.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { ApiError } from '../utils/ApiError.js';
+import Technology from '../models/Technology.js';
+import Topic from '../models/Topic.js';
+import Todo from '../models/Todo.js';
 
 const router = Router();
 router.use(authenticate);
@@ -76,6 +79,53 @@ router.post('/pdf-smart-notes', uploadDocument, async (req: Request, res: Respon
     const result = await AiService.generateSmartNotesFromDocument({ title, rawText });
     await GamificationService.awardXp(req.user!._id.toString(), 20);
     res.json(ApiResponse.success(result, 'Smart notes generated successfully'));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/study-plan', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user!._id;
+    const [technologies, incompleteTopics, activeTodos] = await Promise.all([
+      Technology.find({ user: userId }).select('name').limit(12).lean(),
+      Topic.find({ user: userId, isCompleted: false }).select('title module').populate('module', 'technology').limit(25).lean(),
+      Todo.find({ user: userId, isCompleted: false }).select('title').limit(15).lean(),
+    ]);
+
+    const topicsByTech = new Map<string, string[]>();
+    for (const topic of incompleteTopics as any[]) {
+      const techId = topic?.module?.technology?.toString();
+      if (!techId) continue;
+      const list = topicsByTech.get(techId) || [];
+      list.push(topic.title);
+      topicsByTech.set(techId, list);
+    }
+
+    const subjects = technologies.map((tech: any) => ({
+      name: tech.name,
+      incompleteTopics: topicsByTech.get(tech._id.toString()) || [],
+    }));
+
+    const existingTasks = activeTodos.map((t: any) => t.title);
+    const suggestions = await AiService.generateStudyPlan({ subjects, existingTasks });
+
+    const techByName = new Map<string, { _id: string; name: string }>();
+    for (const tech of technologies as any[]) {
+      techByName.set(tech.name.toLowerCase(), { _id: tech._id.toString(), name: tech.name });
+    }
+
+    const tasks = suggestions.map((s) => {
+      const matched = s.subjectName ? techByName.get(s.subjectName.toLowerCase()) : undefined;
+      return {
+        title: s.title,
+        priority: s.priority,
+        technology: matched?._id,
+        subjectName: matched?.name || s.subjectName,
+      };
+    });
+
+    res.json(ApiResponse.success({ tasks }, 'Study plan suggestions generated'));
   } catch (err) {
     next(err);
   }

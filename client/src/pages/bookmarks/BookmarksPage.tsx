@@ -78,7 +78,7 @@ export default function BookmarksPage() {
 
               {/* Topic List for this Subject */}
               <div className="grid gap-3">
-                {group.topics.map((topic: any, idx: number) => (
+                {group.topics.map((topic: any) => (
                   <Link
                     key={topic._id}
                     to={`/subjects/${group.subjectId}?topic=${topic._id}`}

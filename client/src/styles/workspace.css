@@ -15,7 +15,8 @@
 .cover-index span { display: flex; align-items: center; gap: .8rem; }
 .cover-index svg { width: 1rem; }
 .account-form { align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--card); padding: clamp(1.5rem,4vw,3.6rem); }
-.account-form h1, .desk-main h1:not(.text-base) { font: 500 clamp(2.1rem,3.5vw,3.1rem)/1.1 Georgia,serif; letter-spacing: -.05em; text-transform: none; }
+.account-form h1 { font: 600 clamp(1.75rem,3vw,2.4rem)/1.15 inherit; letter-spacing: -.03em; text-transform: none; }
+.desk-main h1:not(.text-base) { letter-spacing: -.025em; text-transform: none; }
 .account-subtitle { color: var(--muted-foreground); margin: .65rem 0 1.6rem; }
 .account-label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; }
 .account-input { width: 100%; background: var(--input); padding: .75rem 2.6rem; border: 1px solid var(--border); border-radius: .7rem; }
@@ -27,11 +28,11 @@
 .nav-section { color: var(--muted-foreground); margin: 1rem .75rem .25rem; font-size: .66rem; }
 .nav-section:first-child { margin-top: 0; }
 .desk-main { overflow: auto; min-width: 0; scrollbar-gutter: stable; }
-.desk-main > .desk-page { flex: 0 0 auto; width: 100%; max-width: 76rem; margin-inline: auto; padding: clamp(1.2rem,3.2vw,3rem); }
+.desk-main > .desk-page { flex: 0 0 auto; width: 100%; max-width: 76rem; margin-inline: auto; padding: clamp(1.25rem,2.5vw,2.25rem); }
 .desk-page > h1:first-child, .desk-page > .desk-heading { border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
 .desk-heading { flex-wrap: wrap; gap: .8rem; }
-.desk-main .workspace-card { background: var(--card); box-shadow: 0 3px 12px -9px #2d23494d; }
-.desk-main .library-cover { border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: .85rem; padding: 1.4rem; background: var(--card); min-height: 10rem; }
+.desk-main .workspace-card { background: var(--card); box-shadow: none; }
+.desk-main .library-cover { border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: .75rem; padding: 1.25rem; background: var(--card); min-height: 8.5rem; transition: border-color .15s ease, background-color .15s ease; }
 .desk-main .library-cover:hover { background: var(--muted); }
 .desk-main .paper-editor { width: 100%; background: transparent; border: none; padding: 0; }
 .paper-editor textarea { font: 1rem/1.9 Georgia,serif; color: var(--foreground); background-image: repeating-linear-gradient(transparent 0 1.84rem,var(--border) 1.85rem,transparent 1.9rem); min-height: 16rem; }

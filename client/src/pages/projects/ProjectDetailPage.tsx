@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { Button, Badge, Card, CardContent } from '@/components/ui';
 
 export default function ProjectDetailPage() {
-  const { id } = useParams();
+  const { id: _id } = useParams();
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="desk-page space-y-6 p-6">

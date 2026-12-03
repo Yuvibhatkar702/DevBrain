@@ -46,7 +46,7 @@ export function parseClientSyllabus(rawText: string): ParsedPhase[] {
   const cleanTopicName = (line: string): string => {
     return line
       .replace(/^[-*+•]\s*/, '')
-      .replace(/^\d+[\.\)]\s*/, '')
+      .replace(/^\d+[.)]\s*/, '')
       .replace(/^#{1,6}\s*/, '')
       .trim();
   };

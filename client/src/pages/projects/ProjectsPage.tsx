@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FolderGit2, ExternalLink, Plus, ImageIcon } from 'lucide-react';
+import { FolderGit2, ExternalLink, Plus } from 'lucide-react';
 import { Button, Card, CardContent, Badge } from '@/components/ui';
-import { Link } from 'react-router-dom';
 import ProjectFormModal from './ProjectFormModal';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';

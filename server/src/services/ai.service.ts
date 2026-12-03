@@ -30,6 +30,11 @@ export interface SmartNotesFromDocParams {
   rawText: string;
 }
 
+export interface StudyPlanParams {
+  subjects: Array<{ name: string; incompleteTopics: string[] }>;
+  existingTasks: string[];
+}
+
 export class AiService {
   private static async complete(
     messages: Array<{ role: string; content: string }>,
@@ -274,6 +279,57 @@ Include 4 to 6 importantQuestions and 5 to 8 flashcards.`;
       }>(raw);
     } catch {
       throw new ApiError(500, 'Failed to convert document into Smart Notes. Please try again.');
+    }
+  }
+
+  static async generateStudyPlan(params: StudyPlanParams) {
+    const subjectsSummary = params.subjects.length > 0
+      ? params.subjects
+          .map((s) => `- ${s.name}${s.incompleteTopics.length > 0 ? `: ${s.incompleteTopics.slice(0, 5).join(', ')}` : ''}`)
+          .join('\n')
+      : 'No subjects added yet — suggest general foundational study habits.';
+
+    const existingSummary = params.existingTasks.length > 0
+      ? params.existingTasks.slice(0, 10).join(', ')
+      : 'None';
+
+    const prompt = `You are DEVI, a practical study planner inside YuviStack.
+Suggest 3 focused, realistic study tasks for today based on the student's active subjects and incomplete topics.
+Do NOT repeat tasks already on their list. Keep each title concise (3-8 words).
+
+ACTIVE SUBJECTS & INCOMPLETE TOPICS:
+${subjectsSummary}
+
+ALREADY PLANNED TODAY:
+${existingSummary}
+
+Return ONLY valid JSON with this exact structure:
+{
+  "tasks": [
+    {
+      "title": "Concise actionable study task",
+      "subjectName": "Exact matching subject name or empty string",
+      "priority": "low" | "medium" | "high"
+    }
+  ]
+}`;
+
+    const raw = await this.complete([{ role: 'user', content: prompt }], 0.4, true, 500);
+    try {
+      const parsed = this.safeParseJson<{
+        tasks: Array<{ title: string; subjectName?: string; priority?: 'low' | 'medium' | 'high' }>;
+      }>(raw);
+      const validPriorities = new Set(['low', 'medium', 'high']);
+      return (parsed.tasks || [])
+        .filter((t) => typeof t?.title === 'string' && t.title.trim().length > 0)
+        .slice(0, 4)
+        .map((t) => ({
+          title: t.title.trim().slice(0, 120),
+          subjectName: t.subjectName?.trim() || undefined,
+          priority: (validPriorities.has(t.priority || '') ? t.priority : 'medium') as 'low' | 'medium' | 'high',
+        }));
+    } catch {
+      throw new ApiError(500, 'Failed to generate daily study plan.');
     }
   }
 }

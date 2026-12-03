@@ -75,7 +75,7 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
         setValue('title', `Article on ${host}`);
       }
       toast.success('Resource details auto-filled');
-    } catch (error) {
+    } catch {
       toast.error('Please enter a valid URL first');
     } finally {
       setIsDetecting(false);

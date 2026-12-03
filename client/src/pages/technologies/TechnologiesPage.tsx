@@ -93,18 +93,18 @@ export default function TechnologiesPage() {
       className="flex-1 overflow-y-auto custom-scrollbar"
       style={{ background: 'var(--background)' }}
     >
-      <div className="max-w-7xl mx-auto px-6 py-12 lg:px-10 lg:py-12 space-y-8">
+      <div className="max-w-7xl mx-auto px-5 py-8 lg:px-8 space-y-6">
         
         {/* ===== PAGE HEADER ===== */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-[var(--border)] pb-8 animate-fade-in-up">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-5 animate-fade-in-up">
           <div>
             <h1
-              className="text-5xl md:text-6xl font-normal leading-tight tracking-tight mb-2"
-              style={{ color: 'var(--foreground)', fontFamily: "'Playfair Display', serif" }}
+              className="text-2xl font-semibold tracking-tight mb-1"
+              style={{ color: 'var(--foreground)' }}
             >
-              Subject library
+              Subjects
             </h1>
-            <p className="text-sm font-medium tracking-wide" style={{ color: 'var(--muted-foreground)' }}>
+            <p className="text-sm" style={{ color: 'var(--muted-foreground)' }}>
               Manage and track your learning subjects
             </p>
           </div>
@@ -132,7 +132,7 @@ export default function TechnologiesPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            {subjects.map((s: any, i: number) => {
+            {subjects.map((s: any) => {
               const total = s.totalTopics || 0;
               const done = s.completedTopics || 0;
               const progress = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -169,8 +169,8 @@ export default function TechnologiesPage() {
                   </div>
                   
                   <h3
-                    className="text-3xl font-normal leading-tight mb-4 group-hover:text-accent transition-colors"
-                    style={{ color: 'var(--foreground)', fontFamily: "'Playfair Display', serif" }}
+                    className="text-lg font-semibold leading-snug mb-3 group-hover:text-primary transition-colors"
+                    style={{ color: 'var(--foreground)' }}
                   >
                     {s.name}
                   </h3>

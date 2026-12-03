@@ -21,10 +21,10 @@ const Purchase = mongoose.model('SupporterPurchase', schema);
 function configuration() {
   const key = process.env.RAZORPAY_KEY_ID || '';
   const secret = process.env.RAZORPAY_KEY_SECRET || '';
-  const amount = Number(process.env.SUPPORTER_PRICE_PAISE);
+  const amount = 9900; // One-time supporter pass, in INR paise.
   const mode = key.startsWith('rzp_live_') ? 'live' : 'test';
   const enabled = process.env.BILLING_ENABLED === 'true' && /^rzp_(live|test)_/.test(key) &&
-    !!secret && !!process.env.RAZORPAY_WEBHOOK_SECRET && Number.isSafeInteger(amount) && amount >= 100;
+    !!secret && !!process.env.RAZORPAY_WEBHOOK_SECRET;
   return { key, secret, amount, mode, enabled };
 }
 
@@ -76,7 +76,7 @@ router.get('/', async (req, res, next) => {
       const link = await lookup(order.id + '-' + order.attempt);
       if (link) paid = await recordPaid(link);
     }
-    res.json(ApiResponse.success({ enabled, mode, amount: order?.amount ?? (enabled ? amount : null), paid }));
+    res.json(ApiResponse.success({ enabled, mode, amount: paid ? order?.amount : amount, paid }));
   } catch (err) { next(err); }
 });
 router.post('/checkout', async (req, res, next) => {
@@ -87,8 +87,15 @@ router.post('/checkout', async (req, res, next) => {
     if (order.paid) throw new ApiError(409,'Your supporter pass is already active.');
     let reference = order.id + '-' + order.attempt;
     let link = await lookup(reference);
-    if (link && ['expired','cancelled'].includes(link.status)) {
-      const renewed = await Purchase.findOneAndUpdate({ _id:order._id, attempt: order.attempt, paid:false }, { $inc:{ attempt:1 } }, { new:true });
+    if (order.amount !== amount && link) {
+      if (await recordPaid(link)) { res.json(ApiResponse.success({ paid:true })); return; }
+      if (link.status === 'created' && link.amount_paid === 0) {
+        link = await provider<ProviderLink>('/' + encodeURIComponent(link.id) + '/cancel', {});
+      }
+      if (!['expired','cancelled'].includes(link.status)) throw new ApiError(409,'Previous payment is being processed. Refresh payment status before trying again.');
+    }
+    if (order.amount !== amount || (link && ['expired','cancelled'].includes(link.status))) {
+      const renewed = await Purchase.findOneAndUpdate({ _id:order._id, attempt: order.attempt, paid:false }, { $inc:{ attempt:1 }, $set:{ amount } }, { new:true });
       if (!renewed) throw new ApiError(409,'Checkout changed. Please retry.');
       reference = order.id + '-' + renewed.attempt;
       link = undefined;
@@ -96,7 +103,7 @@ router.post('/checkout', async (req, res, next) => {
     if (!link) {
       try {
         link = await provider<ProviderLink>('', {
-          amount: order.amount, currency:'INR', accept_partial:false, description:'YuviStack supporter pass (one time)',
+          amount, currency:'INR', accept_partial:false, description:'YuviStack supporter pass (one time)',
           reference_id:reference, callback_url:new URL('/settings?billing=return',env.CLIENT_URL).href, callback_method:'get',
         });
       } catch (err) {
@@ -104,7 +111,7 @@ router.post('/checkout', async (req, res, next) => {
         if (!link) throw err;
       }
     }
-    if (link.reference_id !== reference || link.currency !== 'INR' || link.amount !== order.amount) throw new ApiError(502,'Unexpected checkout details.');
+    if (link.reference_id !== reference || link.currency !== 'INR' || link.amount !== amount) throw new ApiError(502,'Unexpected checkout details.');
     if (await recordPaid(link)) { res.json(ApiResponse.success({ paid:true })); return; }
     if (link.status !== 'created' || !link.short_url.startsWith('https://')) throw new ApiError(409,'This payment cannot be resumed.');
     res.json(ApiResponse.success({ url:link.short_url }));

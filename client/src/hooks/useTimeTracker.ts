@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import api from '../lib/api';
+import { useAuth } from '../contexts/AuthContext';
 
 const IDLE_THRESHOLD_MS = 3 * 60 * 1000; // Pause tracking after 3 minutes of inactivity
 
 export function useTimeTracker() {
+  const { user } = useAuth();
   const lastActivityRef = useRef<number>(Date.now());
 
   useEffect(() => {
+    if (!user) return;
     let intervalId: ReturnType<typeof setInterval> | undefined;
 
     const markActive = () => {
@@ -52,5 +55,5 @@ export function useTimeTracker() {
       events.forEach(ev => window.removeEventListener(ev, markActive));
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, []);
+  }, [user]);
 }

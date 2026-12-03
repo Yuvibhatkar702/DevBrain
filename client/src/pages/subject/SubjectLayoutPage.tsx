@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-hot-toast';
 import { useParams, useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Sparkles, Zap, Pencil, UploadCloud, Star, Play, Terminal } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, BookOpen, Code2, Link as LinkIcon, X, PanelLeftClose, PanelLeft, ChevronDown, ChevronRight, ChevronLeft, FileCode, Plus, Trash2, ExternalLink, FolderOpen, Pencil, UploadCloud, Star, Play, Terminal } from 'lucide-react';
 import ReactQuill, { Quill } from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import ResizeModule from '@botom/quill-resize-module';
@@ -44,7 +44,7 @@ const uploadImageToCloudinary = async (file: File): Promise<string> => {
       return url.replace('/upload/', '/upload/f_auto,q_auto,w_1600/');
     }
     return url;
-  } catch (error) {
+  } catch {
     toast.error('Failed to upload image');
     return '';
   }
@@ -183,7 +183,7 @@ export default function SubjectLayoutPage() {
   const { theme } = useTheme();
   const { showConfirm, showPrompt } = useDialog();
 
-  const { subject, isLoading, isError, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, seedPresetSyllabusMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
+  const { subject, isLoading, isError, updateTopicMutation, createPhaseMutation, createTopicMutation, deleteSubjectMutation, deleteTopicMutation, deletePhaseMutation, renameSubjectMutation, renamePhaseMutation, renameTopicMutation, bulkImportSyllabusMutation } = useSubjectData(subjectId);
 
   const searchParams = new URLSearchParams(location.search);
   const topicId = searchParams.get('topic') || searchParams.get('topicId');
@@ -467,7 +467,7 @@ export default function SubjectLayoutPage() {
       queryClient.invalidateQueries({ queryKey: ['technologies'] });
       if (newStatus) toast.success(`"${t.title}" marked as done!`);
       else toast(`"${t.title}" marked as incomplete.`, { icon: '⏪' });
-    } catch (err) {
+    } catch {
       toast.error("Failed to update status");
     }
   };
@@ -485,7 +485,7 @@ export default function SubjectLayoutPage() {
       queryClient.invalidateQueries({ queryKey: ['starred-topics'] });
       if (newStatus) toast.success(`"${t.title}" marked as important!`, { icon: '⭐' });
       else toast(`"${t.title}" removed from important.`, { icon: '☆' });
-    } catch (err) {
+    } catch {
       if (editedTopic && editedTopic.id === t.id) {
         setEditedTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
         setActiveTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
@@ -506,7 +506,7 @@ export default function SubjectLayoutPage() {
         queryClient.invalidateQueries({ queryKey: ['technologies'] });
         if (newStatus) toast.success('Topic marked as done!');
         else toast('Topic marked as incomplete.', { icon: '⏪' });
-      } catch (err) {
+      } catch {
         toast.error("Failed to update status");
       }
     }
@@ -524,7 +524,7 @@ export default function SubjectLayoutPage() {
         try {
           await deleteTopicMutation.mutateAsync(activeTopic.id);
           navigate(`/subjects/${subjectId}`, { replace: true });
-        } catch (err) { }
+        } catch { }
       }
     }
   };
@@ -619,7 +619,7 @@ export default function SubjectLayoutPage() {
                       variant: 'danger',
                     });
                     if (confirmed) {
-                      try { await deleteSubjectMutation.mutateAsync(); } catch (err) { }
+                      try { await deleteSubjectMutation.mutateAsync(); } catch { }
                     }
                   }}
                   className="p-1 rounded text-red-500 hover:bg-red-500/10 transition-colors shrink-0"
@@ -683,7 +683,7 @@ export default function SubjectLayoutPage() {
                         await createPhaseMutation.mutateAsync(phaseName.trim());
                         setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
                         toast.success(`Phase "${phaseName.trim()}" created!`);
-                      } catch (err) {
+                      } catch {
                         toast.error("Failed to create phase");
                       }
                     }
@@ -740,7 +740,7 @@ export default function SubjectLayoutPage() {
                         variant: 'danger',
                       });
                       if (confirmed) {
-                        try { await deletePhaseMutation.mutateAsync(group.moduleId); } catch (err) { }
+                        try { await deletePhaseMutation.mutateAsync(group.moduleId); } catch { }
                       }
                     }}
                     className="hidden md:inline-flex p-1 opacity-0 group-hover:opacity-100 hover:bg-red-500/10 rounded text-red-400 hover:text-red-500 transition-all shrink-0"
@@ -761,7 +761,7 @@ export default function SubjectLayoutPage() {
                           const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
                           setExpandedPhases(prev => ({ ...prev, [phase]: true }));
                           navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
-                        } catch (err) { }
+                        } catch { }
                       }
                     }}
                     className="p-1 opacity-0 group-hover:opacity-100 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-all shrink-0"
@@ -793,7 +793,7 @@ export default function SubjectLayoutPage() {
                             try {
                               const newTopic = await createTopicMutation.mutateAsync({ moduleId: group.moduleId, title: topicTitle.trim() });
                               navigate(`/subjects/${subjectId}?topic=${newTopic.data._id}`);
-                            } catch (err) { }
+                            } catch { }
                           }
                         }}
                         className="w-full mx-3 py-3 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors"
@@ -886,7 +886,7 @@ export default function SubjectLayoutPage() {
                     try {
                       await createPhaseMutation.mutateAsync(phaseName.trim());
                       setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
-                    } catch (err) { }
+                    } catch { }
                   }
                 }}
                 className="w-full py-1.5 flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border text-[11px] font-medium text-muted-foreground hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all"
@@ -953,7 +953,7 @@ export default function SubjectLayoutPage() {
                         setExpandedPhases(prev => ({ ...prev, [phaseName.trim()]: true }));
                         setIsSidebarOpen(true);
                         toast.success(`Phase "${phaseName.trim()}" created!`);
-                      } catch (err) {
+                      } catch {
                         toast.error("Failed to create phase");
                       }
                     }
@@ -1028,7 +1028,7 @@ export default function SubjectLayoutPage() {
                       queryClient.invalidateQueries({ queryKey: ['starred-topics'] });
                       if (newStatus) toast.success('Topic marked as important!', { icon: '⭐' });
                       else toast('Topic removed from important.', { icon: '☆' });
-                    } catch (err) {
+                    } catch {
                       // Revert on failure
                       setEditedTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);
                       setActiveTopic(prev => prev ? { ...prev, isStarred: !newStatus } : prev);

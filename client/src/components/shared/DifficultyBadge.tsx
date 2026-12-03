@@ -1,5 +1,4 @@
 import React from 'react';
-import { Badge } from '@/components/ui';
 import { getDifficultyColor } from '../../lib/helpers';
 
 interface DifficultyBadgeProps {

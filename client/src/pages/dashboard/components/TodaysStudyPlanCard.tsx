@@ -13,6 +13,7 @@ import {
   ListTodo,
   X,
   RotateCcw,
+  Loader2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -28,6 +29,13 @@ interface TodoItem {
   topic?: { _id: string; title: string; module?: string } | string;
 }
 
+interface SuggestedTask {
+  title: string;
+  priority: 'low' | 'medium' | 'high';
+  technology?: string;
+  subjectName?: string;
+}
+
 interface TodaysStudyPlanCardProps {
   subjects: any[];
 }
@@ -41,7 +49,7 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editPriority, setEditPriority] = useState<'low' | 'medium' | 'high'>('medium');
-  const [showDeviInfo, setShowDeviInfo] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<SuggestedTask[]>([]);
 
   const today = new Date();
   const todayStart = startOfDay(today);
@@ -122,6 +130,59 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
     onError: (err: any) => toast.error(err.message || 'Failed to delete task'),
   });
 
+  const planWithDeviMutation = useMutation({
+    mutationFn: async () => {
+      const res: any = await api.post('/ai/study-plan', {});
+      return (res.data?.tasks || []) as SuggestedTask[];
+    },
+    onSuccess: (tasks) => {
+      if (tasks.length === 0) {
+        toast('No new study tasks suggested right now.');
+        return;
+      }
+      setAiSuggestions(tasks);
+    },
+    onError: (err: any) => toast.error(err.message || 'Could not generate study plan'),
+  });
+
+  const addSuggestedTask = async (suggestion: SuggestedTask, idx: number) => {
+    try {
+      await api.post('/todos', {
+        title: suggestion.title,
+        priority: suggestion.priority,
+        technology: suggestion.technology || undefined,
+        scheduledDate: new Date().toISOString(),
+      });
+      queryClient.invalidateQueries({ queryKey: ['todos'] });
+      setAiSuggestions((prev) => prev.filter((_, i) => i !== idx));
+      toast.success('Added to today’s plan');
+    } catch (err: any) {
+      toast.error(err.message || 'Could not add task');
+    }
+  };
+
+  const addAllSuggestions = async () => {
+    const batch = [...aiSuggestions];
+    if (batch.length === 0) return;
+    try {
+      await Promise.all(
+        batch.map((s) =>
+          api.post('/todos', {
+            title: s.title,
+            priority: s.priority,
+            technology: s.technology || undefined,
+            scheduledDate: new Date().toISOString(),
+          })
+        )
+      );
+      queryClient.invalidateQueries({ queryKey: ['todos'] });
+      setAiSuggestions([]);
+      toast.success(`Added ${batch.length} tasks to today’s plan`);
+    } catch (err: any) {
+      toast.error(err.message || 'Could not add all tasks');
+    }
+  };
+
   const carryForwardMutation = useMutation({
     mutationFn: async () => api.post('/todos/carry-forward'),
     onSuccess: () => {
@@ -168,12 +229,17 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowDeviInfo((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              title="Future AI study planner integration"
+              onClick={() => planWithDeviMutation.mutate()}
+              disabled={planWithDeviMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50"
+              title="Generate today's study suggestions with DEVI AI"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              <span>Plan with DEVI AI</span>
+              {planWithDeviMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-500" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              )}
+              <span>{planWithDeviMutation.isPending ? 'Planning...' : 'Plan with DEVI AI'}</span>
             </button>
 
             <button
@@ -197,23 +263,54 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
           </div>
         </div>
 
-        {/* Future-ready DEVI Planner Notice */}
-        {showDeviInfo && (
-          <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 flex items-start justify-between gap-3 text-xs text-muted-foreground">
-            <div className="space-y-0.5">
-              <div className="font-semibold text-foreground">DEVI AI Study Planner (Coming Soon)</div>
-              <p>
-                Automatic daily plan generation is planned for a future update. For now, add your study tasks manually below or ask DEVI inside any subject topic.
-              </p>
+        {/* DEVI AI Suggested Tasks */}
+        {aiSuggestions.length > 0 && (
+          <div className="rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                <span>DEVI AI Suggestions</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={addAllSuggestions}
+                  className="font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Add All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiSuggestions([])}
+                  className="p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Dismiss suggestions"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowDeviInfo(false)}
-              className="p-1 hover:text-foreground"
-              aria-label="Dismiss notice"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <div className="space-y-1.5">
+              {aiSuggestions.map((s, idx) => (
+                <div
+                  key={`${s.title}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/80 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">{s.title}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {s.subjectName ? `${s.subjectName} · ` : ''}{s.priority} priority
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => addSuggestedTask(s, idx)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:opacity-90 cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3" /> Add
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
