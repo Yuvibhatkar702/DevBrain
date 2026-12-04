@@ -20,6 +20,7 @@ const TechnologiesPage = React.lazy(() => import('./pages/technologies/Technolog
 const TechnologyDetailPage = React.lazy(() => import('./pages/technologies/TechnologyDetailPage'));
 const ModuleDetailPage = React.lazy(() => import('./pages/modules/ModuleDetailPage'));
 const SubjectLayoutPage = React.lazy(() => import('./pages/subject/SubjectLayoutPage'));
+const DocumentsPage = React.lazy(() => import('./pages/documents/DocumentsPage'));
 const ResourcesPage = React.lazy(() => import('./pages/resources/ResourcesPage'));
 const DsaDashboardPage = React.lazy(() => import('./pages/dsa/DsaDashboardPage'));
 const DsaProblemPage = React.lazy(() => import('./pages/dsa/DsaProblemPage'));
@@ -113,6 +114,7 @@ export function AppRouter() {
           <Route path="technologies/:id" element={<ProtectedRoute><TechnologyDetailPage /></ProtectedRoute>} />
           <Route path="technologies/:techId/modules/:moduleId" element={<ProtectedRoute><ModuleDetailPage /></ProtectedRoute>} />
           <Route path="subjects/:subjectId" element={<ProtectedRoute><SubjectLayoutPage /></ProtectedRoute>} />
+          <Route path="documents" element={<ProtectedRoute><DocumentsPage /></ProtectedRoute>} />
           <Route path="resources" element={<ProtectedRoute><ResourcesPage /></ProtectedRoute>} />
           <Route path="dsa" element={<ProtectedRoute><DsaDashboardPage /></ProtectedRoute>} />
           <Route path="dsa/:id" element={<ProtectedRoute><DsaProblemPage /></ProtectedRoute>} />

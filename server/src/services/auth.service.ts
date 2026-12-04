@@ -1,3 +1,4 @@
+import AcademicDocument from '../models/AcademicDocument.js';
 import { UserRepository } from '../repositories/user.repository.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/tokens.js';
@@ -115,6 +116,7 @@ export class AuthService {
       Technology.deleteMany({ user: userId }),
       Module.deleteMany({ user: userId }),
       Topic.deleteMany({ user: userId }),
+      AcademicDocument.deleteMany({ user: userId }),
       Note.deleteMany({ user: userId }),
       DsaProblem.deleteMany({ user: userId }),
       InterviewQuestion.deleteMany({ user: userId }),

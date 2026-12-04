@@ -25,6 +25,7 @@ const navItems: NavItem[] = [
   { to: '/', icon: <LayoutDashboard size={17} />, label: 'Overview', end: true, section: 'Study desk' },
   { to: '/technologies', icon: <BookOpen size={17} />, label: 'Subjects' },
   { to: '/notes', icon: <FileText size={17} />, label: 'Notebooks' },
+  { to: '/documents', icon: <FolderKanban size={17} />, label: 'My documents' },
   { to: '/smart-notes', icon: <FileUp size={17} />, label: 'Smart notes' },
   { to: '/tutor', icon: <Sparkles size={17} />, label: 'AI study tutor' },
   { to: '/resources', icon: <Globe size={17} />, label: 'Resource library' },
