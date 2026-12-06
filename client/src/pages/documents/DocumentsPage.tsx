@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText, Folder, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Download, Folder, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDialog } from '@/contexts/DialogContext';
 import { Button, Input } from '@/components/ui';
 import { categoryNameLimit, documentTitleLimit } from '../../../../shared/types/documentCategories';
+import DocumentCover from './DocumentCover';
+import './documents.css';
 import DocumentPreview from './DocumentPreview';
 
 type StudentFile = { _id: string; name: string; title?: string; size: number; category?: string; createdAt: string };
@@ -128,24 +130,30 @@ export default function DocumentsPage() {
     </form>}
     {files.isLoading ? <p role="status">Loading documents…</p> : files.isError ? <Button onClick={()=>files.refetch()}>Retry loading documents</Button> :
       !folders.length ? <div className="rounded-2xl border border-dashed border-border p-8 text-center"><Folder className="mx-auto mb-3 text-primary"/><h2 className="font-semibold">Your document library is empty</h2><p className="mt-1 text-sm text-muted-foreground">Add a file and give its category a name to start your first section.</p></div> :
-      <div className="grid items-start gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="Document categories" className="rounded-2xl border border-border bg-card p-3">
-          <h2 className="px-2 py-2 text-sm font-semibold">Categories</h2>
-          {folders.map(name=><button key={name} aria-current={current===name?'true':undefined} onClick={()=>openFolder(name)} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm '+(current===name?'bg-primary/10 font-semibold text-primary':'hover:bg-muted')}>
-            <Folder size={17} className="shrink-0"/><span className="min-w-0 flex-1 break-words">{name}</span><span className="text-xs">{groups.get(name)?.length}</span></button>)}
+      <div className="space-y-5">
+        <nav aria-label="Document categories" className="scan-folders">
+          {folders.map(name=><button key={name} aria-current={current===name?'true':undefined} onClick={()=>openFolder(name)}>
+            <Folder size={16}/>{name}<small>{groups.get(name)?.length}</small></button>)}
         </nav>
-        <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 md:p-5">
-          <h2 className="break-words text-xl font-semibold">{current}</h2>
-          <Input aria-label="Search this category" placeholder="Search this category" value={search} onChange={e=>setSearch(e.target.value)}/>
-          <ul className="divide-y divide-border">{matches.map(doc=><li key={doc._id} className="flex items-center gap-3 py-3">
-            <FileText className="shrink-0 text-primary" size={20}/>
-            <button className="min-w-0 flex-1 text-left" onClick={()=>{setViewId(doc._id);setEditing(null);}}><span className="block break-all font-medium">{doc.title || doc.name}</span><small className="break-all text-muted-foreground">{doc.name} · {Math.ceil(doc.size/1024)} KB</small></button>
-            <Button size="sm" variant="ghost" aria-label={'Download '+(doc.title || doc.name)} onClick={()=>download(doc)}><Download size={16}/></Button>
-            <Button size="sm" variant="ghost" aria-label={'Delete '+(doc.title || doc.name)} onClick={()=>remove(doc)}><Trash2 size={16}/></Button>
-          </li>)}</ul>
-          {!matches.length && <p className="text-sm text-muted-foreground">No matching documents in this category.</p>}
-          {viewing && <section aria-label="Document preview" className="space-y-3 border-t border-border pt-4">
+        <section className="min-w-0 space-y-4">
+          {!viewing && <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="break-words text-2xl font-semibold">{current}</h2>
+              <div className="w-full sm:w-60"><Input aria-label="Search this category" placeholder="Search this category" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+            </div>
+            <ul className="scan-grid">{matches.map(doc=><li key={doc._id}>
+              <button className="scan-tile" onClick={()=>{setViewId(doc._id);setEditing(null);}}>
+                <DocumentCover id={doc._id} name={doc.name}/>
+                <span className="mt-2 block break-words font-semibold">{doc.title || doc.name}</span>
+                <small className="text-muted-foreground">{doc.name.includes('.') ? doc.name.split('.').pop()?.toUpperCase() : 'File'} · {Math.ceil(doc.size/1024)} KB</small>
+              </button>
+            </li>)}</ul>
+            {!matches.length && <p className="text-sm text-muted-foreground">No matching documents in this category.</p>}
+          </>}
+          {viewing && <section aria-label="Document preview" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
             <div className="flex flex-wrap items-center gap-2"><h3 className="mr-auto break-all font-semibold">{viewing.title || viewing.name}</h3>
+              <Button size="sm" variant="outline" onClick={()=>download(viewing)}><Download size={14}/> Download</Button>
+              <Button size="sm" variant="ghost" aria-label="Delete document" onClick={()=>remove(viewing)}><Trash2 size={16}/></Button>
               <Button size="sm" variant="outline" onClick={()=>setEditing({id:viewing._id,title:viewing.title || viewing.name,category:current})}><Pencil size={14}/> Edit details</Button>
               <Button size="sm" variant="ghost" onClick={()=>{setEditing(null);setViewId('');}}>Close preview</Button></div>
             {editing?.id===viewing._id && <form className="space-y-2 rounded-lg bg-muted/50 p-3" onSubmit={e=>{e.preventDefault();void saveDetails(viewing);}}>
