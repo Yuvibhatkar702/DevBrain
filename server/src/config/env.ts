@@ -1,8 +1,13 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
 import path from 'path';
+import { existsSync } from 'node:fs';
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// Compiled files live under server/dist/server/src; both entry points use the same settings.
+const sourceRoot = path.resolve(__dirname, '../..');
+const serverRoot = existsSync(path.join(sourceRoot, 'package.json')) ? sourceRoot : path.resolve(sourceRoot, '../..');
+dotenv.config({ path: path.join(serverRoot, '.env') });
+dotenv.config({ path: path.resolve(serverRoot, '../.env') });
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
@@ -17,7 +22,9 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
   AI_API_KEY: z.string().optional(),
-  AI_PROVIDER: z.string().default('gemini')
+  AI_PROVIDER: z.string().optional(),
+  AI_LOCAL_URL: z.string().url().default('http://127.0.0.1:8081/v1'),
+  AI_LOCAL_MODEL: z.string().trim().min(1).default('devi-local')
 });
 
 const parsed = envSchema.safeParse(process.env);

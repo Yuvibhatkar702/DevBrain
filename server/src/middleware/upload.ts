@@ -36,11 +36,12 @@ const docFileFilter = (_req: any, file: any, cb: any) => {
     lower.endsWith('.pdf') ||
     lower.endsWith('.pptx') ||
     lower.endsWith('.txt') ||
-    lower.endsWith('.md')
+    lower.endsWith('.md') ||
+    lower.endsWith('.csv')
   ) {
     cb(null, true);
   } else {
-    cb(new Error('Supported formats: PDF, PPTX, TXT, or Markdown (.md)'), false);
+    cb(new Error('Supported formats: PDF, PPTX, TXT, CSV, or Markdown (.md)'), false);
   }
 };
 

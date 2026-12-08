@@ -427,8 +427,8 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
                 topicObj && techObj
                   ? `/subjects/${techObj._id}?topic=${topicObj._id}`
                   : techObj
-                  ? `/subjects/${techObj._id}`
-                  : null;
+                    ? `/subjects/${techObj._id}`
+                    : null;
 
               if (editingId === todo._id) {
                 return (
@@ -484,22 +484,20 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.16 }}
-                  className={`group flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
-                    todo.isCompleted
-                      ? 'border-border/60 bg-muted/30'
-                      : 'border-border bg-background hover:border-foreground/25'
-                  }`}
+                  className={`group flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${todo.isCompleted
+                    ? 'border-border/60 bg-muted/30'
+                    : 'border-border bg-background hover:border-foreground/25'
+                    }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <button
                       type="button"
                       onClick={() => toggleMutation.mutate(todo._id)}
                       aria-label={todo.isCompleted ? `Mark "${todo.title}" incomplete` : `Mark "${todo.title}" complete`}
-                      className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                        todo.isCompleted
-                          ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : 'border-muted-foreground/40 hover:border-foreground'
-                      }`}
+                      className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${todo.isCompleted
+                        ? 'bg-emerald-500 border-emerald-500 text-white'
+                        : 'border-muted-foreground/40 hover:border-foreground'
+                        }`}
                     >
                       {todo.isCompleted && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
                     </button>
@@ -508,9 +506,8 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
                       <div className="flex items-center gap-2">
                         <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${priorityDot(todo.priority)}`} />
                         <span
-                          className={`text-sm truncate ${
-                            todo.isCompleted ? 'line-through text-muted-foreground' : 'text-foreground font-medium'
-                          }`}
+                          className={`text-sm truncate ${todo.isCompleted ? 'line-through text-muted-foreground' : 'text-foreground font-medium'
+                            }`}
                         >
                           {todo.title}
                         </span>

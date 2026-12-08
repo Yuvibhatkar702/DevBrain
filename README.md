@@ -4,7 +4,17 @@ DevBrain - A Personal Learning Management System.
 
 ## Study workspace
 
-The client uses the same-origin `/api` endpoint by default. Set `VITE_API_URL` when the client and server are hosted separately. In development Vite proxies API requests to port 5000. Configure the database and authentication secrets in the server environment or `server/.env`. Use `AI_API_KEY` for the Mistral-backed tutor.
+The client uses the same-origin `/api` endpoint by default. Set `VITE_API_URL` when the client and server are hosted separately. In development Vite proxies API requests to port 5000. Configure the database and authentication secrets in the server environment or `server/.env`.
+
+## Run DEVI without a paid API
+
+The API can run an instruction model on its own host. Put `AI_PROVIDER=local` in `server/.env`. The default model name is `devi-local` and the default inference URL is `http://127.0.0.1:8081/v1`.
+
+On Windows, the backend recognizes the YuviStack installation at `%LOCALAPPDATA%\YuviStack\runtime\llama-server.exe` and `%LOCALAPPDATA%\YuviStack\qwen.gguf`. On a fresh machine, extract a current llama.cpp release for your OS and download a Q4_K_M GGUF instruction model. Set `AI_LLAMA_SERVER` and `AI_GGUF_PATH` in the server environment to the absolute executable and model paths when using a different location. [llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) · [Qwen2.5 1.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/main)
+
+`npm run dev` and `npm start` (after building the server) start the installed model in the background. The first request may need to wait for it to load. The backend checks every 30 seconds and restarts the model if its process exits. Connect to `http://127.0.0.1:8081/v1/models` on the API machine to check readiness. The model runs with one inference slot and consumes host memory and CPU while serving requests.
+
+For a hosted deployment, keep the model files on persistent storage on the API host, or run an OpenAI-compatible inference service on its private network. For a separate service, set `AI_LOCAL_URL` to its private base URL ending in `/v1` and `AI_LOCAL_MODEL` to the served model name. The inference host must stay online for students to receive answers.
 
 ## Optional supporter checkout
 

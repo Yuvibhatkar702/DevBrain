@@ -33,7 +33,7 @@ router.post('/study-tutor', async (req: Request, res: Response, next: NextFuncti
       ? await new NoteService().findById(req.user!._id.toString(), input.data.noteId)
       : null;
     const reply = await AiService.chatWithTutor({
-      topicTitle: note?.title || 'the subject in the student question',
+      topicTitle: note?.title || '',
       contextNotes: note?.content || '',
       chatHistory: input.data.messages,
     });

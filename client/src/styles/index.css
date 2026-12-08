@@ -138,11 +138,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: .65rem;
+  padding: 7px 11px;
+  border-radius: 0.5rem;
   font-size: 0.8125rem;
   font-weight: 450;
-  color: var(--sidebar-foreground);
+  color: var(--muted-foreground);
   text-decoration: none;
   transition: color 0.15s ease, background 0.15s ease;
   cursor: pointer;
@@ -159,12 +159,11 @@
 }
 
 .sidebar-nav-item.active {
-  background: var(--card);
-  color: var(--primary);
-  box-shadow: inset 3px 0 var(--primary), 0 1px 3px #24143812;
-  font-weight: 650;
+  background: var(--muted);
+  color: var(--foreground);
+  font-weight: 600;
 }
-.sidebar-nav-item.active .nav-icon { opacity: 1; }
+.sidebar-nav-item.active .nav-icon { opacity: 1; color: var(--foreground); }
 .bitc-gradient-btn { background: var(--primary); color: var(--primary-foreground); border-radius: .7rem; }
 .bitc-gradient-btn:hover { filter: brightness(.94); }
 .bitc-gradient-text { color: var(--primary); }

@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation, NavLink } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Sun, Moon, LogOut, LayoutDashboard, BookOpen, Code2,
   Mic2, FileText, FolderKanban, Globe, CheckSquare, Calendar,
-  Bookmark, TrendingUp, Settings, User, ChevronLeft,
-  ChevronRight, X, Menu, Sparkles, Trophy, FileUp
+  Bookmark, TrendingUp, Search, Settings, User, ChevronLeft,
+  ChevronRight, X, Menu, Sparkles, Trophy, FileUp, Bell
 } from 'lucide-react';
+import api from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useTimeTracker } from '../../hooks/useTimeTracker';
@@ -18,32 +20,26 @@ interface NavItem {
   icon: React.ReactNode;
   label: string;
   end?: boolean;
-  section?: string;
+  badge?: number;
 }
 
-const navItems: NavItem[] = [
-  { to: '/', icon: <LayoutDashboard size={17} />, label: 'Overview', end: true, section: 'Study desk' },
-  { to: '/technologies', icon: <BookOpen size={17} />, label: 'Subjects' },
-  { to: '/notes', icon: <FileText size={17} />, label: 'Notebooks' },
-  { to: '/documents', icon: <FolderKanban size={17} />, label: 'My documents' },
-  { to: '/smart-notes', icon: <FileUp size={17} />, label: 'Smart notes' },
-  { to: '/tutor', icon: <Sparkles size={17} />, label: 'AI study tutor' },
-  { to: '/resources', icon: <Globe size={17} />, label: 'Resource library' },
-  { to: '/revision', icon: <Sparkles size={17} />, label: 'Revision queue', section: 'Review & plan' },
-  { to: '/bookmarks', icon: <Bookmark size={17} />, label: 'Starred topics' },
-  { to: '/todos', icon: <CheckSquare size={17} />, label: 'Tasks' },
-  { to: '/calendar', icon: <Calendar size={17} />, label: 'Study calendar' },
-  { to: '/progress', icon: <TrendingUp size={17} />, label: 'Progress' },
-  { to: '/achievements', icon: <Trophy size={17} />, label: 'Achievements' },
-  { to: '/lab', icon: <Code2 size={17} />, label: 'Code lab', section: 'Engineering' },
-  { to: '/dsa', icon: <Code2 size={17} />, label: 'DSA problems' },
-  { to: '/interview', icon: <Mic2 size={17} />, label: 'Interview practice' },
-  { to: '/projects', icon: <FolderKanban size={17} />, label: 'Projects' },
-];
-
-const bottomNavItems: NavItem[] = [
-  { to: '/settings', icon: <Settings className="h-4 w-4" />, label: 'Settings' },
-  { to: '/profile', icon: <User className="h-4 w-4" />, label: 'Profile' },
+const mainNavItems: NavItem[] = [
+  { to: '/', icon: <LayoutDashboard size={16} />, label: 'Overview', end: true },
+  { to: '/technologies', icon: <BookOpen size={16} />, label: 'Subjects' },
+  { to: '/notes', icon: <FileText size={16} />, label: 'Notebooks' },
+  { to: '/documents', icon: <FolderKanban size={16} />, label: 'My documents' },
+  { to: '/smart-notes', icon: <FileUp size={16} />, label: 'Smart notes' },
+  { to: '/tutor', icon: <Sparkles size={16} />, label: 'AI study tutor' },
+  { to: '/resources', icon: <Globe size={16} />, label: 'Resource library' },
+  { to: '/bookmarks', icon: <Bookmark size={16} />, label: 'Starred topics' },
+  { to: '/todos', icon: <CheckSquare size={16} />, label: 'Tasks' },
+  { to: '/calendar', icon: <Calendar size={16} />, label: 'Study calendar' },
+  { to: '/progress', icon: <TrendingUp size={16} />, label: 'Progress' },
+  { to: '/achievements', icon: <Trophy size={16} />, label: 'Achievements' },
+  { to: '/lab', icon: <Code2 size={16} />, label: 'Code lab' },
+  { to: '/dsa', icon: <Code2 size={16} />, label: 'DSA problems' },
+  { to: '/interview', icon: <Mic2 size={16} />, label: 'Interview practice' },
+  { to: '/projects', icon: <FolderKanban size={16} />, label: 'Projects' },
 ];
 
 export default function AppShell() {
@@ -69,7 +65,20 @@ export default function AppShell() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close user menu on outside click
+  const { data: dueRevisions = [] } = useQuery<any[]>({
+    queryKey: ['revisions-due-count'],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      try {
+        const res: any = await api.get('/revisions/due');
+        return Array.isArray(res?.data) ? res.data : [];
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
@@ -80,7 +89,6 @@ export default function AppShell() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
-  // Close mobile sidebar on route change
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [location.pathname]);
@@ -94,157 +102,172 @@ export default function AppShell() {
     }
   };
 
-  const sidebarWidth = sidebarCollapsed ? '48px' : '216px';
+  const sidebarWidth = sidebarCollapsed ? '52px' : '232px';
+
+  const utilityItems: NavItem[] = [
+    { to: '/search', icon: <Search size={16} />, label: 'Search' },
+    { to: '/revision', icon: <Bell size={16} />, label: 'Revision queue', badge: dueRevisions.length },
+    { to: '/settings', icon: <Settings size={16} />, label: 'Settings' },
+  ];
+
+  const renderNavItem = (item: NavItem, isCollapsed: boolean) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        `sidebar-nav-item ${isCollapsed ? '!px-0 justify-center' : 'justify-between'} ${isActive ? 'active' : ''}`
+      }
+      aria-label={item.label}
+      title={isCollapsed ? item.label : undefined}
+    >
+      <span className="flex items-center gap-2.5 min-w-0">
+        <span className="nav-icon shrink-0 opacity-75">{item.icon}</span>
+        {!isCollapsed && <span className="truncate text-[13px]">{item.label}</span>}
+      </span>
+      {!isCollapsed && typeof item.badge === 'number' && item.badge > 0 && (
+        <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground tabular-nums">
+          {item.badge}
+        </span>
+      )}
+    </NavLink>
+  );
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => {
     const isCollapsed = isMobile ? false : sidebarCollapsed;
     return (
-    <div className="flex flex-col h-full overflow-hidden" style={{ background: 'var(--sidebar)' }}>
-      {/* Top Action / Phase Sidebar toggle portal */}
-      <div
-        className={`h-14 shrink-0 flex items-center border-b ${isCollapsed ? 'px-0 justify-center' : 'px-3 justify-between'}`}
-        style={{ borderColor: 'var(--sidebar-border)' }}
-      >
-        {!isCollapsed && <span className="text-sm font-semibold tracking-wide whitespace-nowrap">My workspace</span>}
-        {!isMobile && <div id="sidebar-top-action-portal" className="flex items-center justify-center w-full" />}
-      </div>
-
-      {/* Nav Items */}
-      <nav className={`flex-1 overflow-y-auto custom-scrollbar py-4 flex flex-col gap-0.5 ${isCollapsed ? 'px-1' : 'px-2'}`}>
-        {navItems.map((item) => (
-          <React.Fragment key={item.to}>
-          {item.section && !isCollapsed && <div className="nav-section">{item.section}</div>}
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) =>
-              `sidebar-nav-item ${isCollapsed ? '!px-[10px] justify-center' : ''} ${isActive ? 'active' : ''}`
-            }
-            aria-label={item.label}
-            title={isCollapsed ? item.label : undefined}
-          >
-            <span className="nav-icon shrink-0 opacity-60">{item.icon}</span>
-            {!isCollapsed && (
-              <span className="truncate text-[13px]">{item.label}</span>
-            )}
-          </NavLink>
-          </React.Fragment>
-        ))}
-      </nav>
-
-      {/* Bottom Section */}
-      <div className={`border-t flex flex-col gap-0.5 ${isCollapsed ? 'p-1' : 'p-2'}`} style={{ borderColor: 'var(--sidebar-border)' }}>
-        {bottomNavItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `sidebar-nav-item ${isCollapsed ? '!px-[10px] justify-center' : ''} ${isActive ? 'active' : ''}`
-            }
-            aria-label={item.label}
-            title={isCollapsed ? item.label : undefined}
-          >
-            <span className="nav-icon shrink-0 opacity-60">{item.icon}</span>
-            {!isCollapsed && <span className="truncate text-[13px]">{item.label}</span>}
-          </NavLink>
-        ))}
-
-        {/* User Profile */}
-        <div className="relative mt-1" ref={userMenuRef}>
-          <button
-            onClick={() => {
-              if (isCollapsed) {
-                setSidebarCollapsed(false);
-              }
-              setShowUserMenu(!showUserMenu);
-            }}
-            className={`sidebar-nav-item w-full text-left ${isCollapsed ? '!px-[4px] justify-center' : ''}`}
-            title={isCollapsed ? (user?.name || 'Profile') : undefined}
-          >
-            <div
-              className={`shrink-0 rounded-full flex items-center justify-center overflow-hidden ${isCollapsed ? 'h-6 w-6' : 'h-7 w-7'}`}
-              style={{ background: 'var(--muted)', border: '1px solid var(--border)' }}
+      <div className="flex flex-col h-full overflow-hidden bg-card text-foreground">
+        {/* Top Workspace Header */}
+        <div
+          className={`h-14 shrink-0 flex items-center border-b border-border/70 ${
+            isCollapsed ? 'px-0 justify-center' : 'px-3.5 justify-between gap-2'
+          }`}
+        >
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="flex items-center min-w-0 text-left cursor-pointer"
+              title="YuviStack — Overview"
             >
-              {user?.avatar ? (
-                <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
-              ) : (
-                <span className="text-[10px] font-semibold" style={{ color: 'var(--muted-foreground)' }}>
-                  {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                </span>
-              )}
-            </div>
-            {!isCollapsed && (
-              <div className="flex-1 min-w-0 overflow-hidden">
-                <p className="text-[13px] font-medium truncate leading-none" style={{ color: 'var(--sidebar-foreground)' }}>
-                  {user?.name || 'Student'}
-                </p>
-                <p className="text-[10px] truncate mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                  {user?.email}
-                </p>
-              </div>
-            )}
-          </button>
-
-          {showUserMenu && (
-            <div
-              className={`rounded border shadow-lg py-2 z-50 transition-all ${
-                sidebarCollapsed 
-                  ? 'fixed left-[56px] bottom-14 w-52' 
-                  : 'absolute bottom-full left-0 mb-2 w-52'
-              }`}
-              style={{ background: 'var(--card)', borderColor: 'var(--border)' }}
-            >
-              <div className="px-4 py-2 border-b mb-1" style={{ borderColor: 'var(--border)' }}>
-                <p className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>
-                  {user?.name || 'User'}
-                </p>
-                <p className="text-[11px] truncate mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                  {user?.email}
-                </p>
-              </div>
-              <button
-                onClick={() => { setShowUserMenu(false); navigate('/profile'); }}
-                className="w-full flex items-center gap-2 px-4 py-2 text-[13px] transition-colors hover:bg-muted"
-                style={{ color: 'var(--foreground)' }}
-              >
-                <User className="h-3.5 w-3.5 opacity-50" /> Profile
-              </button>
-              <button
-                onClick={() => { setShowUserMenu(false); navigate('/settings'); }}
-                className="w-full flex items-center gap-2 px-4 py-2 text-[13px] transition-colors hover:bg-muted"
-                style={{ color: 'var(--foreground)' }}
-              >
-                <Settings className="h-3.5 w-3.5 opacity-50" /> Settings
-              </button>
-              <div className="border-t mt-1 pt-1" style={{ borderColor: 'var(--border)' }}>
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-[13px] transition-colors hover:bg-muted"
-                  style={{ color: 'var(--muted-foreground)' }}
-                >
-                  <LogOut className="h-3.5 w-3.5 opacity-50" /> Sign Out
-                </button>
-              </div>
-            </div>
+              <BrandLogo size="sm" showTagline={false} darkBg={theme === 'dark'} />
+            </button>
           )}
+          <div className="flex items-center gap-1">
+            {!isMobile && (
+              <div id="sidebar-top-action-portal" className="flex items-center justify-center" />
+            )}
+            {!isMobile && (
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Collapse Toggle (desktop only) */}
-        <button
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          className={`sidebar-nav-item mt-1 hidden lg:flex ${sidebarCollapsed ? '!px-[10px] justify-center' : ''}`}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <span className="shrink-0 opacity-50">
-            {sidebarCollapsed
-              ? <ChevronRight className="h-4 w-4" />
-              : <ChevronLeft className="h-4 w-4" />}
-          </span>
-          {!sidebarCollapsed && <span className="truncate text-[11px] tracking-wider uppercase" style={{ color: 'var(--muted-foreground)' }}>Collapse</span>}
-        </button>
+        {/* Top Utility Group (Search, Revision queue, Settings) */}
+        <div className={`border-b border-border/70 py-2.5 flex flex-col gap-0.5 ${isCollapsed ? 'px-1.5' : 'px-2.5'}`}>
+          {utilityItems.map((item) => renderNavItem(item, isCollapsed))}
+        </div>
+
+        {/* Main Navigation */}
+        <nav className={`flex-1 overflow-y-auto custom-scrollbar py-2.5 flex flex-col gap-0.5 ${isCollapsed ? 'px-1.5' : 'px-2.5'}`}>
+          {mainNavItems.map((item) => renderNavItem(item, isCollapsed))}
+        </nav>
+
+        {/* Bottom User Profile Footer */}
+        <div className={`border-t border-border/70 ${isCollapsed ? 'p-1.5' : 'p-2.5'}`}>
+          <div className="relative" ref={userMenuRef}>
+            <button
+              type="button"
+              onClick={() => {
+                if (isCollapsed) {
+                  setSidebarCollapsed(false);
+                }
+                setShowUserMenu(!showUserMenu);
+              }}
+              className={`sidebar-nav-item w-full text-left cursor-pointer ${
+                isCollapsed ? '!px-0 justify-center' : ''
+              }`}
+              title={isCollapsed ? user?.name || 'Profile' : undefined}
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">
+                {user?.avatar ? (
+                  <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-xs font-semibold text-foreground/80">
+                    {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </span>
+                )}
+              </div>
+              {!isCollapsed && (
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <p className="truncate text-[11px] leading-tight text-muted-foreground">
+                    {user?.email || 'Workspace'}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs font-semibold leading-tight text-foreground">
+                    {user?.name || 'Student'}
+                  </p>
+                </div>
+              )}
+            </button>
+
+            {showUserMenu && (
+              <div
+                className={`rounded-xl border border-border bg-card shadow-lg py-1.5 z-50 transition-all ${
+                  sidebarCollapsed
+                    ? 'fixed left-[60px] bottom-3 w-52'
+                    : 'absolute bottom-full left-0 mb-2 w-52'
+                }`}
+              >
+                <div className="px-3.5 py-2 border-b border-border mb-1">
+                  <p className="text-xs font-semibold truncate text-foreground">
+                    {user?.name || 'User'}
+                  </p>
+                  <p className="text-[11px] truncate mt-0.5 text-muted-foreground">
+                    {user?.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    navigate('/profile');
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-1.5 text-xs text-foreground transition-colors hover:bg-muted cursor-pointer"
+                >
+                  <User className="h-3.5 w-3.5 text-muted-foreground" /> Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUserMenu(false);
+                    navigate('/settings');
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-1.5 text-xs text-foreground transition-colors hover:bg-muted cursor-pointer"
+                >
+                  <Settings className="h-3.5 w-3.5 text-muted-foreground" /> Settings
+                </button>
+                <div className="border-t border-border mt-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Sign Out
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-    </div>
     );
   };
 
@@ -255,8 +278,7 @@ export default function AppShell() {
         className="hidden lg:flex flex-col h-full shrink-0 border-r transition-all duration-300 ease-in-out"
         style={{
           width: sidebarWidth,
-          borderColor: 'var(--sidebar-border)',
-          background: 'var(--sidebar)'
+          borderColor: 'var(--border)',
         }}
       >
         <SidebarContent />
@@ -276,14 +298,13 @@ export default function AppShell() {
             className="fixed left-0 top-0 bottom-0 z-50 flex flex-col lg:hidden border-r shadow-lg transition-transform duration-300"
             style={{
               width: '240px',
-              borderColor: 'var(--sidebar-border)',
-              background: 'var(--sidebar)'
+              borderColor: 'var(--border)',
             }}
           >
             <button
-              className="absolute top-4 right-4 p-1 z-10"
+              className="absolute top-4 right-4 p-1 z-10 text-muted-foreground hover:text-foreground"
               onClick={() => setMobileSidebarOpen(false)}
-              style={{ color: 'var(--muted-foreground)' }}
+              aria-label="Close navigation menu"
             >
               <X className="h-4 w-4" />
             </button>
@@ -299,30 +320,30 @@ export default function AppShell() {
           className="h-14 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30 border-b"
           style={{
             background: 'var(--card)',
-            borderColor: 'var(--border)'
+            borderColor: 'var(--border)',
           }}
         >
           {/* Left section */}
           <div className="flex items-center gap-3 shrink-0">
             <button
-              className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors"
-              onClick={() => { setTopicsOpen(false); setMobileSidebarOpen(true); }}
-              style={{ color: 'var(--muted-foreground)' }}
+              className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
+              onClick={() => {
+                setTopicsOpen(false);
+                setMobileSidebarOpen(true);
+              }}
               title="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Wordmark logo */}
             <div
-              className="flex items-center cursor-pointer select-none"
+              className="flex items-center cursor-pointer select-none lg:hidden"
               onClick={() => navigate('/')}
               title="YuviStack — Home"
             >
               <BrandLogo size="sm" showTagline={false} darkBg={theme === 'dark'} />
             </div>
 
-            {/* Page title portal area */}
             <div id="navbar-left-portal" className="flex items-center ml-2" />
           </div>
 
@@ -334,15 +355,11 @@ export default function AppShell() {
             <div id="navbar-actions-portal" className="flex items-center gap-2" />
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-              style={{ color: 'var(--muted-foreground)' }}
+              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer text-muted-foreground"
               title="Toggle theme"
               aria-label="Toggle theme"
             >
-              {theme === 'light'
-                ? <Moon className="h-4 w-4" />
-                : <Sun className="h-4 w-4" />
-              }
+              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
           </div>
         </header>

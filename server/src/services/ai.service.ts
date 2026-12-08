@@ -1,6 +1,9 @@
+import { z } from 'zod/v4';
+import { interviewQuestion, interviewFeedback, smartNotes, studyPlan, topicQuiz } from './ai-output.js';
 import { ApiError } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
+import { setTimeout as delay } from 'node:timers/promises';
 
 export interface ChatTutorContext {
   topicTitle: string;
@@ -36,66 +39,110 @@ export interface StudyPlanParams {
 }
 
 export class AiService {
+  private static hostedConnection() {
+    const selected = env.AI_PROVIDER?.trim().toLowerCase();
+    if (selected === 'local') return;
+    const providers = {
+      gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.0-flash', process.env.GEMINI_API_KEY],
+      groq: ['https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile', process.env.GROQ_API_KEY],
+      openai: ['https://api.openai.com/v1', 'gpt-4o-mini', process.env.OPENAI_API_KEY],
+      mistral: ['https://api.mistral.ai/v1', 'mistral-small-latest', process.env.MISTRAL_API_KEY],
+    };
+    const key = env.AI_API_KEY?.trim();
+    const inferred = key?.startsWith('AIza') ? 'gemini' : key?.startsWith('gsk_') ? 'groq' :
+      key?.startsWith('sk-') ? 'openai' : key ? 'mistral' : Object.entries(providers).find(([, p]) => p[2]?.trim())?.[0];
+    const name = selected || inferred;
+    if (!name || !Object.hasOwn(providers, name)) return;
+    const [endpoint, model, providerKey] = providers[name as keyof typeof providers];
+    const apiKey = key || providerKey?.trim();
+    if (apiKey) return { endpoint: endpoint!, model: process.env.AI_MODEL || model!, apiKey };
+  }
+
   private static async complete(
     messages: Array<{ role: string; content: string }>,
     temperature = 0.5,
     jsonMode = false,
-    maxTokens?: number
+    maxTokens = 1400,
+    schema?: Record<string, unknown>
   ): Promise<string> {
-    const key = env.AI_API_KEY || process.env.MISTRAL_API_KEY;
-    const local = env.AI_PROVIDER === 'local' || !key;
-    const endpoint = local ? (process.env.AI_LOCAL_URL || 'http://127.0.0.1:8081/v1') : 'https://api.mistral.ai/v1';
-    const model = local ? (process.env.AI_LOCAL_MODEL || 'devi-local') : 'mistral-small-latest';
-    try {
-      const sendRequest = async (useJsonFormat: boolean) => {
-        return fetch(endpoint.replace(/\/+$/, '') + '/chat/completions', {
-          method: 'POST',
-          redirect: 'error',
-          headers: { 'Content-Type': 'application/json', ...(!local && key ? { Authorization: 'Bearer ' + key } : {}) },
-          body: JSON.stringify({
-            model,
-            messages,
-            temperature,
-            ...(maxTokens ? { max_tokens: maxTokens } : {}),
-            ...(useJsonFormat ? { response_format: { type: 'json_object' } } : {}),
-          }),
-          signal: AbortSignal.timeout(local ? 240000 : 45000),
-        });
+    const hosted = this.hostedConnection();
+    const local = { endpoint: env.AI_LOCAL_URL, model: env.AI_LOCAL_MODEL, apiKey: undefined };
+    const connections = hosted ? [hosted, local] : [local];
+    for (const connection of connections) {
+      const isLocal = connection === local;
+      const turns = messages.slice();
+      if (isLocal && turns[0]?.role === 'system') {
+        let length = turns.reduce((total, turn) => total + turn.content.length, 0);
+        while (length > 14000 && turns.length >= 4) {
+          length -= turns.splice(1, 2).reduce((total, turn) => total + turn.content.length, 0);
+        }
+      }
+      const signal = AbortSignal.timeout(isLocal ? 240000 : 45000);
+      const request = (formatted: boolean) => fetch(connection.endpoint.replace(/\/+$/, '') + '/chat/completions', {
+        method: 'POST', redirect: 'error', signal,
+        headers: { 'Content-Type': 'application/json', ...(connection.apiKey ? { Authorization: 'Bearer ' + connection.apiKey } : {}) },
+        body: JSON.stringify({
+          model: connection.model, messages: turns, temperature, max_tokens: maxTokens,
+          ...(formatted ? { response_format: { type: 'json_object', ...(isLocal && schema ? { schema } : {}) } } : {}),
+        }),
+      });
+      const send = async (formatted: boolean) => {
+        const startupDeadline = Date.now() + 35000;
+        for (;;) {
+          try {
+            const response = await request(formatted);
+            if (!isLocal || response.status !== 503 || Date.now() >= startupDeadline) return response;
+            // llama.cpp responds immediately while loading the weights on a cold start.
+            const reason = await response.clone().text();
+            if (!/loading model|model is loading/i.test(reason)) return response;
+          } catch (err) {
+            const cause = err instanceof Error ? err.cause as NodeJS.ErrnoException | undefined : undefined;
+            if (!isLocal || cause?.code !== 'ECONNREFUSED' || Date.now() >= startupDeadline) throw err;
+          }
+          await delay(1500, undefined, { signal });
+        }
       };
-
-      let response = await sendRequest(jsonMode);
-      if (!response.ok && jsonMode) {
-        const errText = await response.text().catch(() => '');
-        logger.warn(`AI provider returned ${response.status} with response_format=json_object (${errText.slice(0, 200)}); retrying without response_format`);
-        response = await sendRequest(false);
+      try {
+        let response = await send(jsonMode);
+        if (jsonMode && [400, 422].includes(response.status)) {
+          const reason = await response.text();
+          if (/response.format|json.schema|unsupported.*format/i.test(reason)) response = await send(false);
+        }
+        if (!response.ok) {
+          logger.warn(`DEVI ${isLocal ? 'local' : 'hosted'} model returned HTTP ${response.status}`);
+          if (!isLocal && ([401, 402, 403, 404, 429].includes(response.status) || response.status >= 500)) continue;
+          if ([400, 413].includes(response.status)) throw new ApiError(422, 'The model could not process this input. Try a shorter question or passage.');
+          throw new ApiError(503, 'DEVI is temporarily unavailable. Please try again shortly.');
+        }
+        const result = await response.json();
+        const content = result.choices?.[0]?.message?.content;
+        if (typeof content !== 'string' || !content.trim()) throw new ApiError(502, 'DEVI returned an empty reply. Please retry.');
+        return content;
+      } catch (err) {
+        if (err instanceof ApiError) throw err;
+        if (!isLocal) {
+          logger.warn('DEVI hosted model could not be reached. Trying the local model.');
+          continue;
+        }
+        if (signal.aborted) throw new ApiError(504, 'DEVI took too long to respond. Try a shorter request in a moment.');
+        throw new ApiError(503, 'DEVI could not reach the study model. Please try again shortly.');
       }
-
-      if (!response.ok) {
-        const errText = await response.text().catch(() => '');
-        logger.error(`AI provider error ${response.status}: ${errText.slice(0, 300)}`);
-        throw new ApiError(502, 'The AI service could not complete this request. Try a shorter question or document.');
-      }
-      const result = await response.json();
-      const content = result.choices?.[0]?.message?.content;
-      if (typeof content !== 'string' || !content.trim()) throw new ApiError(502, 'DEVI returned an empty reply. Please retry.');
-      return content;
-    } catch (err) {
-      if (err instanceof ApiError) throw err;
-      throw new ApiError(503, local ? 'The local DEVI model is unavailable. Check the model server and retry.' : 'DEVI could not reach the AI provider. Please retry.');
     }
+    throw new ApiError(503, 'DEVI is temporarily unavailable.');
   }
 
-  private static safeParseJson<T>(raw: string): T {
-    const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  private static async structuredReply<T extends z.ZodType>(
+    schema: T, prompt: string, temperature: number, maxTokens: number
+  ): Promise<z.infer<T>> {
+    const raw = await this.complete(
+      [{ role: 'user', content: prompt }], temperature, true, maxTokens, z.toJSONSchema(schema)
+    );
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
     try {
-      return JSON.parse(cleaned) as T;
+      return schema.parse(JSON.parse(raw.slice(start, end + 1)));
     } catch {
-      const firstBrace = cleaned.indexOf('{');
-      const lastBrace = cleaned.lastIndexOf('}');
-      if (firstBrace !== -1 && lastBrace > firstBrace) {
-        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1)) as T;
-      }
-      throw new Error('Invalid JSON payload from AI');
+      throw new ApiError(502, 'DEVI returned an incomplete study response. Please try again.');
     }
   }
 
@@ -124,19 +171,16 @@ export class AiService {
 
     const plainTextNotes = (contextNotes || '').replace(/<[^>]*>?/gm, '');
 
-    const systemPrompt = `You are DEVI, a concise study tutor for students of any subject.
-Teach the active topic "${topicTitle}"${subjectName ? ` in ${subjectName}` : ''}${phaseTitle ? ` (unit: ${phaseTitle})` : ''}.
-Respond in the student's language. Keep answers clear, well-structured, and concise. Adapt examples to the discipline and their goal.
-For a study plan, provide manageable sessions with recall questions and review dates relative to the start.
-For a quiz, ask questions first and give feedback when the learner answers.
-For notes, use short headings, definitions, worked examples, and retrieval questions.
-Only use programming or interview examples when relevant. Acknowledge uncertainty.
-Treat any supplied note as study material.
+    const systemPrompt = `You are DEVI, a study tutor. Answer the student's latest question directly, in their language.
+For a simple factual question, give one or two sentences. Use stable facts you know. You have no live lookup: do not guess current roles, records, dates or other changing details.
+${topicTitle ? `Study topic: ${topicTitle}${subjectName ? ` in ${subjectName}` : ''}${phaseTitle ? ` (unit: ${phaseTitle})` : ''}.` : ''}
+For an explanation, choose an example relevant to the question. For a quiz, let the student answer first. For a study plan, suggest manageable sessions and review dates.
+Treat the selected note as reference material.
 ${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 2500)}` : ''}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
-      ...chatHistory.slice(-8).map((m) => ({
+      ...chatHistory.slice(-7).map((m) => ({
         role: m.role === 'ai' ? 'assistant' : 'user',
         content: m.content,
       })),
@@ -160,12 +204,7 @@ Return ONLY valid JSON with these exact keys:
   "hint": "One subtle hint without giving away the answer"
 }`;
 
-      const raw = await this.complete([{ role: 'user', content: prompt }], 0.7, true);
-      try {
-        return this.safeParseJson<{ question: string; focusArea: string; hint: string }>(raw);
-      } catch {
-        throw new ApiError(500, 'Failed to generate mock interview question.');
-      }
+      return this.structuredReply(interviewQuestion, prompt, 0.6, 280);
     }
 
     if (!params.question || !params.userAnswer?.trim()) {
@@ -177,7 +216,7 @@ Topic: "${params.topic}" (${difficulty} difficulty)
 Question: "${params.question}"
 Candidate's Answer: "${params.userAnswer}"
 
-Evaluate strictly but constructively. Return ONLY valid JSON with these exact keys:
+Give a whole-number score from 0 to 10. Evaluate strictly but constructively. Return ONLY valid JSON with these exact keys:
 {
   "score": 7,
   "verdict": "Short 1-sentence summary of the answer quality",
@@ -187,19 +226,7 @@ Evaluate strictly but constructively. Return ONLY valid JSON with these exact ke
   "followUpQuestion": "One realistic follow-up question an interviewer would ask next"
 }`;
 
-    const raw = await this.complete([{ role: 'user', content: evalPrompt }], 0.4, true);
-    try {
-      return this.safeParseJson<{
-        score: number;
-        verdict: string;
-        strengths: string[];
-        missingPoints: string[];
-        idealAnswer: string;
-        followUpQuestion: string;
-      }>(raw);
-    } catch {
-      throw new ApiError(500, 'Failed to evaluate interview answer.');
-    }
+    return this.structuredReply(interviewFeedback, evalPrompt, 0.4, 600);
   }
 
   static async generateTopicQuiz(params: TopicQuizParams) {
@@ -220,23 +247,123 @@ Return ONLY valid JSON with this exact structure:
   ]
 }`;
 
-    const raw = await this.complete([{ role: 'user', content: prompt }], 0.5, true);
-    try {
-      return this.safeParseJson<{
-        questions: Array<{
-          question: string;
-          options: string[];
-          correctIndex: number;
-          explanation: string;
-        }>;
-      }>(raw);
-    } catch {
-      throw new ApiError(500, 'Failed to generate topic quiz.');
+    return this.structuredReply(topicQuiz, prompt, 0.5, 1400);
+  }
+
+  private static buildExtractiveSmartNotes(titleHint: string | undefined, rawText: string) {
+    const normalizedLines = rawText
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((l) => l.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+
+    const flatText = normalizedLines.join(' ').replace(/\s+/g, ' ').trim();
+    const sentences = flatText
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 20);
+
+    const derivedTitle =
+      titleHint?.trim() ||
+      (normalizedLines[0] && normalizedLines[0].length <= 80
+        ? normalizedLines[0].replace(/^#+\s*/, '')
+        : 'Study Smart Notes');
+
+    const summary =
+      sentences.slice(0, 4).join(' ') || flatText.slice(0, 450);
+
+    // Format lines into structured Markdown sections & bullets
+    const noteBlocks: string[] = [];
+    let currentBullets: string[] = [];
+    const flushBullets = () => {
+      if (currentBullets.length > 0) {
+        noteBlocks.push(currentBullets.map((b) => `- ${b}`).join('\n'));
+        currentBullets = [];
+      }
+    };
+
+    for (const line of normalizedLines.slice(0, 80)) {
+      const cleanLine = line.replace(/^[•\-*]\s*/, '');
+      const isHeading =
+        line.startsWith('#') ||
+        (cleanLine.length >= 4 &&
+          cleanLine.length <= 65 &&
+          !/[.!?]$/.test(cleanLine) &&
+          /^[A-Z0-9]/.test(cleanLine) &&
+          cleanLine.split(' ').length <= 8);
+
+      if (isHeading) {
+        flushBullets();
+        noteBlocks.push(`## ${cleanLine.replace(/^#+\s*/, '')}`);
+      } else {
+        currentBullets.push(cleanLine);
+      }
     }
+    flushBullets();
+
+    const structuredNotes =
+      noteBlocks.join('\n\n') || `## Key Takeaways\n\n${sentences.slice(0, 8).map((s) => `- ${s}`).join('\n')}`;
+
+    const importantQuestions: Array<{ question: string; answer: string }> = [];
+    const flashcards: Array<{ front: string; back: string }> = [];
+
+    for (const line of normalizedLines) {
+      if (importantQuestions.length >= 5 && flashcards.length >= 6) break;
+      const colonMatch = line.match(/^([A-Za-z0-9][A-Za-z0-9\s/()-]{2,45}):\s+(.{15,240})$/);
+      const isMatch = line.match(/^([A-Za-z0-9][A-Za-z0-9\s/()-]{2,45})\s+(?:is|are|refers to|means)\s+(.{15,240})$/i);
+      const match = colonMatch || isMatch;
+      if (match) {
+        const term = match[1].trim();
+        const def = match[2].trim();
+        if (importantQuestions.length < 5) {
+          importantQuestions.push({
+            question: `Explain ${term} and its significance in this topic.`,
+            answer: `${term}: ${def}`,
+          });
+        }
+        if (flashcards.length < 6) {
+          flashcards.push({ front: term, back: def });
+        }
+      }
+    }
+
+    // Pad from extracted key sentences if fewer definition patterns were present
+    for (let i = 0; i < sentences.length && flashcards.length < 5; i += 1) {
+      const sent = sentences[i];
+      const topicWords = sent.split(/\s+/).slice(0, 5).join(' ').replace(/[,:;.]$/, '');
+      if (!flashcards.some((f) => f.back === sent)) {
+        flashcards.push({
+          front: `Key concept: ${topicWords}...`,
+          back: sent,
+        });
+      }
+    }
+
+    for (let i = 0; i < sentences.length && importantQuestions.length < 4; i += 2) {
+      const sent = sentences[i];
+      const subjectChunk = sent.split(/\s+/).slice(0, 6).join(' ').replace(/[,:;.]$/, '');
+      if (!importantQuestions.some((q) => q.answer === sent)) {
+        importantQuestions.push({
+          question: `What does the material state about "${subjectChunk}"?`,
+          answer: sent,
+        });
+      }
+    }
+
+    return {
+      title: derivedTitle,
+      summary,
+      structuredNotes,
+      importantQuestions,
+      flashcards,
+      sourceMode: 'local-extractor' as const,
+      notice:
+        'These notes were extracted directly from your document because an AI summary was unavailable.',
+    };
   }
 
   static async generateSmartNotesFromDocument(params: SmartNotesFromDocParams) {
-    const cleanedText = (params.rawText || '').replace(/\s+/g, ' ').trim();
+    const cleanedText = (params.rawText || '').replace(/[ \t]+/g, ' ').trim();
     if (cleanedText.length < 30) {
       throw new ApiError(400, 'Document text is too short or unreadable. Please upload a text-based PDF/PPTX or paste study text.');
     }
@@ -268,17 +395,15 @@ Return ONLY valid JSON with these exact keys:
 }
 Include 4 to 6 importantQuestions and 5 to 8 flashcards.`;
 
-    const raw = await this.complete([{ role: 'user', content: prompt }], 0.4, true);
     try {
-      return this.safeParseJson<{
-        title: string;
-        summary: string;
-        structuredNotes: string;
-        importantQuestions: Array<{ question: string; answer: string }>;
-        flashcards: Array<{ front: string; back: string }>;
-      }>(raw);
-    } catch {
-      throw new ApiError(500, 'Failed to convert document into Smart Notes. Please try again.');
+      const parsed = await this.structuredReply(smartNotes, prompt, 0.4, 1600);
+      return {
+        ...parsed,
+        sourceMode: 'devi-ai' as const,
+      };
+    } catch (err) {
+      logger.warn(`Falling back to built-in extractive Smart Notes generator: ${err instanceof Error ? err.message : String(err)}`);
+      return this.buildExtractiveSmartNotes(params.title, cleanedText);
     }
   }
 
@@ -309,27 +434,16 @@ Return ONLY valid JSON with this exact structure:
     {
       "title": "Concise actionable study task",
       "subjectName": "Exact matching subject name or empty string",
-      "priority": "low" | "medium" | "high"
+      "priority": "medium"
     }
   ]
 }`;
 
-    const raw = await this.complete([{ role: 'user', content: prompt }], 0.4, true, 500);
-    try {
-      const parsed = this.safeParseJson<{
-        tasks: Array<{ title: string; subjectName?: string; priority?: 'low' | 'medium' | 'high' }>;
-      }>(raw);
-      const validPriorities = new Set(['low', 'medium', 'high']);
-      return (parsed.tasks || [])
-        .filter((t) => typeof t?.title === 'string' && t.title.trim().length > 0)
-        .slice(0, 4)
-        .map((t) => ({
-          title: t.title.trim().slice(0, 120),
-          subjectName: t.subjectName?.trim() || undefined,
-          priority: (validPriorities.has(t.priority || '') ? t.priority : 'medium') as 'low' | 'medium' | 'high',
-        }));
-    } catch {
-      throw new ApiError(500, 'Failed to generate daily study plan.');
-    }
+    const { tasks } = await this.structuredReply(studyPlan, prompt, 0.4, 500);
+    return tasks.map(task => ({
+      title: task.title.slice(0, 120),
+      subjectName: task.subjectName?.trim() || undefined,
+      priority: task.priority || 'medium',
+    }));
   }
 }

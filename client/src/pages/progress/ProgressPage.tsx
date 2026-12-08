@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { StudyConsistencySection } from './StudyConsistencySection';
 
 export default function ProgressPage() {
   const { data: progressData, isLoading } = useQuery({
@@ -31,8 +32,7 @@ export default function ProgressPage() {
     goalCompletion = 0,
     currentStreak = 0,
     weeklyActivity = [],
-    timeDistribution = [],
-    techProgress = []
+    timeDistribution = []
   } = progressData || {};
 
   return (
@@ -61,7 +61,7 @@ export default function ProgressPage() {
             </ResponsiveContainer>
           </div>
         </Card>
-        
+
         <Card className="flex flex-col h-[400px]">
           <div className="p-6 pb-2 font-bold text-lg">Time Distribution</div>
           <div className="flex-1 min-h-0 p-4">
@@ -77,26 +77,7 @@ export default function ProgressPage() {
         </Card>
       </div>
 
-      <Card>
-        <div className="p-6 font-bold text-lg">Technology Progress</div>
-        <CardContent className="space-y-4">
-          {techProgress.length > 0 ? (
-            techProgress.map((tech: any) => (
-              <div key={tech.name} className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">{tech.name}</span>
-                  <span className="text-muted-foreground">{tech.progress}%</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                  <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${tech.progress}%` }} />
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="text-sm text-muted-foreground py-4 text-center">No technologies tracked yet. Create a subject to see progress!</div>
-          )}
-        </CardContent>
-      </Card>
+      <StudyConsistencySection />
     </motion.div>
   );
 }

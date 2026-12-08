@@ -1,5 +1,5 @@
 {
   "watch": ["src"],
   "ext": "ts",
-  "exec": "tsx src/app.ts"
+  "exec": "node --require ./scripts/local-ai.cjs --import tsx src/app.ts"
 }
