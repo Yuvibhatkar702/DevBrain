@@ -6,6 +6,10 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { env } from '../config/env.js';
 
+const TRIAL_DAYS = 6;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const YEAR_MS = 365 * DAY_MS;
+
 const schema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, required: true },
   mode: { type: String, required: true },
@@ -13,15 +17,31 @@ const schema = new mongoose.Schema({
   paid: { type: Boolean, default: false },
   attempt: { type: Number, default: 1 },
   paidAt: Date,
+  expiresAt: Date,
   providerLink: String,
 }, { timestamps: true });
 schema.index({ user: 1, mode: 1 }, { unique: true });
 const Purchase = mongoose.model('SupporterPurchase', schema);
 
+function getTrialStatus(createdAt?: Date | string) {
+  const start = createdAt ? new Date(createdAt) : new Date();
+  const endsAt = new Date(start.getTime() + TRIAL_DAYS * DAY_MS);
+  const msLeft = endsAt.getTime() - Date.now();
+  const active = msLeft > 0;
+  const daysLeft = active ? Math.max(1, Math.ceil(msLeft / DAY_MS)) : 0;
+  return { days: TRIAL_DAYS, active, expired: !active, endsAt, daysLeft };
+}
+
+function isSubscriptionActive(order: { paid?: boolean; expiresAt?: Date | null } | null) {
+  if (!order?.paid) return false;
+  if (!order.expiresAt) return true;
+  return new Date(order.expiresAt).getTime() > Date.now();
+}
+
 function configuration() {
   const key = process.env.RAZORPAY_KEY_ID || '';
   const secret = process.env.RAZORPAY_KEY_SECRET || '';
-  const amount = 9900; // One-time supporter pass, in INR paise.
+  const amount = 9900; // ₹99/year SaaS subscription, in INR paise.
   const mode = key.startsWith('rzp_live_') ? 'live' : 'test';
   const enabled = process.env.BILLING_ENABLED === 'true' && /^rzp_(live|test)_/.test(key) &&
     !!secret && !!process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -48,7 +68,11 @@ async function recordPaid(link: ProviderLink) {
   const [id, attempt] = String(link.reference_id).split('-');
   if (!mongoose.isObjectIdOrHexString(id) || !/^\d+$/.test(attempt || '')) return false;
   const match = { _id: id, attempt: Number(attempt), amount: link.amount, mode: configuration().mode };
-  await Purchase.updateOne({ ...match, paid: false }, { $set: { paid: true, paidAt: new Date(), providerLink: link.id } });
+  const now = new Date();
+  await Purchase.updateOne(
+    { ...match, paid: false },
+    { $set: { paid: true, paidAt: now, expiresAt: new Date(now.getTime() + YEAR_MS), providerLink: link.id } }
+  );
   return !!await Purchase.exists({ ...match, paid: true, providerLink: link.id });
 }
 
@@ -70,21 +94,50 @@ router.use(authenticate);
 router.get('/', async (req, res, next) => {
   try {
     const { enabled, amount, mode } = configuration();
-    const order = await Purchase.findOne({ user:req.user!._id, mode });
-    let paid = !!order?.paid;
+    const order = await Purchase.findOne({ user: req.user!._id, mode });
+    let paid = isSubscriptionActive(order);
     if (enabled && !paid && order && req.query.refresh === '1') {
       const link = await lookup(order.id + '-' + order.attempt);
-      if (link) paid = await recordPaid(link);
+      if (link && await recordPaid(link)) {
+        const refreshed = await Purchase.findById(order._id);
+        paid = isSubscriptionActive(refreshed);
+      }
     }
-    res.json(ApiResponse.success({ enabled, mode, amount: paid ? order?.amount : amount, paid }));
+    const trial = getTrialStatus((req.user as any)?.createdAt);
+    const hasAccess = paid || trial.active;
+    res.json(ApiResponse.success({
+      enabled,
+      mode,
+      amount: paid ? order?.amount : amount,
+      currency: 'INR',
+      interval: 'year',
+      paid,
+      paidAt: paid ? order?.paidAt || null : null,
+      expiresAt: paid ? order?.expiresAt || null : null,
+      trial: {
+        days: trial.days,
+        active: !paid && trial.active,
+        expired: !paid && trial.expired,
+        endsAt: trial.endsAt,
+        daysLeft: trial.daysLeft,
+      },
+      hasAccess,
+    }));
   } catch (err) { next(err); }
 });
 router.post('/checkout', async (req, res, next) => {
   try {
     const { enabled, amount, mode } = configuration();
     if (!enabled) throw new ApiError(503, 'Payments are currently closed.');
-    const order = await Purchase.findOneAndUpdate({ user: req.user!._id, mode }, { $setOnInsert: { amount } }, { upsert:true, new:true });
-    if (order.paid) throw new ApiError(409,'Your supporter pass is already active.');
+    let order = await Purchase.findOneAndUpdate({ user: req.user!._id, mode }, { $setOnInsert: { amount } }, { upsert:true, new:true });
+    if (isSubscriptionActive(order)) throw new ApiError(409, 'Your annual Pro subscription is already active.');
+    if (order.paid && !isSubscriptionActive(order)) {
+      order = await Purchase.findOneAndUpdate(
+        { _id: order._id },
+        { $set: { paid: false, amount }, $inc: { attempt: 1 } },
+        { new: true }
+      ) || order;
+    }
     let reference = order.id + '-' + order.attempt;
     let link = await lookup(reference);
     if (order.amount !== amount && link) {
@@ -103,7 +156,7 @@ router.post('/checkout', async (req, res, next) => {
     if (!link) {
       try {
         link = await provider<ProviderLink>('', {
-          amount, currency:'INR', accept_partial:false, description:'YuviStack supporter pass (one time)',
+          amount, currency:'INR', accept_partial:false, description:'YuviStack Pro — 1 Year Plan (₹99/year)',
           reference_id:reference, callback_url:new URL('/settings?billing=return',env.CLIENT_URL).href, callback_method:'get',
         });
       } catch (err) {

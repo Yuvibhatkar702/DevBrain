@@ -23,7 +23,7 @@ export default function LandingPage() {
       <SEO title="Your study workspace" description="Study with roadmaps, smart notes, coding practice and mock interviews in one student workspace." />
       <header className="studio-nav">
         <Link to="/" aria-label="YuviStack home"><BrandLogo showTagline={false} /></Link>
-        <nav aria-label="Main navigation"><a href="#features">Study tools</a><Link to="/login">Sign in</Link><Link className="studio-button compact" to="/register">Start free</Link></nav>
+        <nav aria-label="Main navigation"><a href="#features">Study tools</a><a href="#pricing">Pricing</a><Link to="/login">Sign in</Link><Link className="studio-button compact" to="/register">Start 6-day trial</Link></nav>
       </header>
       <main>
         <section className="studio-hero">
@@ -49,6 +49,19 @@ export default function LandingPage() {
           </section>
         </section>
         <section id="features" className="studio-tools"><h2>Inside your workspace</h2><div>{tools.map(({ icon: Icon, name, text }) => <article key={name}><Icon size={25} /><h3>{name}</h3><p>{text}</p></article>)}</div></section>
+        <section id="pricing" className="studio-tools">
+          <h2>Simple, student-friendly pricing</h2>
+          <div className="max-w-xl mx-auto">
+            <article className="text-left space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary">6-Day Free Trial Included</p>
+              <h3 className="text-2xl font-bold">₹99 <span className="text-sm font-normal opacity-75">/ year</span></h3>
+              <p>Start with a full 6-day free trial—no upfront payment required. After your trial, keep everything unlocked for just ₹99/year.</p>
+              <div className="pt-2">
+                <Link className="studio-button compact" to="/register">Start 6-day free trial</Link>
+              </div>
+            </article>
+          </div>
+        </section>
       </main>
       <footer id="about"><BrandLogo size="sm" showTagline={false} /><Link to="/login">Open my workspace</Link></footer>
     </div>

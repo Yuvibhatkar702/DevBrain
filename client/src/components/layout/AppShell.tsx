@@ -5,11 +5,12 @@ import {
   Sun, Moon, LogOut, LayoutDashboard, BookOpen, Code2,
   Mic2, FileText, FolderKanban, Globe, CheckSquare, Calendar,
   Bookmark, TrendingUp, Search, Settings, User,
-  X, Menu, Sparkles, Trophy, FileUp, Bell
+  X, Menu, Sparkles, Trophy, FileUp, Bell, Crown
 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useBilling, formatInr } from '../../hooks/useBilling';
 import { useTimeTracker } from '../../hooks/useTimeTracker';
 import { createPortal } from 'react-dom';
 import { BrandLogo } from '../BrandLogo';
@@ -58,7 +59,11 @@ export default function AppShell() {
   }, []);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const { status: billingStatus, checkout } = useBilling();
+  const billing = billingStatus.data;
+  const isPaywalled = !!billing?.enabled && billing.hasAccess === false && location.pathname !== '/settings';
 
   const { data: dueRevisions = [] } = useQuery<any[]>({
     queryKey: ['revisions-due-count'],
@@ -345,11 +350,93 @@ export default function AppShell() {
           </div>
         </header>
 
+        {/* SaaS 6-Day Free Trial Banner */}
+        {billing?.trial?.active && !bannerDismissed && !isSubjectRoute && (
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-primary/20 bg-primary/8 px-4 py-2 text-xs">
+            <div className="flex items-center gap-2 text-foreground">
+              <Crown className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <span>
+                <strong>6-Day Free Trial:</strong> {billing.trial.daysLeft}{' '}
+                {billing.trial.daysLeft === 1 ? 'day' : 'days'} left. Unlock 1 year for{' '}
+                <strong>{formatInr(billing.amount)}/year</strong>.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => (billing.enabled ? checkout.mutate() : navigate('/settings'))}
+                disabled={checkout.isPending}
+                className="rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:opacity-95 transition-opacity cursor-pointer"
+              >
+                {checkout.isPending ? 'Opening...' : `Upgrade ${formatInr(billing.amount)}/yr`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBannerDismissed(true)}
+                aria-label="Dismiss trial notice"
+                className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Page content */}
         <main className="desk-main flex-1 relative z-0 flex flex-col">
-          <ErrorBoundary key={location.pathname}>
-            <Outlet context={{ topicsOpen, setTopicSidebarOpen }} />
-          </ErrorBoundary>
+          {isPaywalled ? (
+            <div className="flex-1 flex items-center justify-center p-6">
+              <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm space-y-4">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+                  <Crown className="h-6 w-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-xl font-bold tracking-tight">Your 6-Day Free Trial Has Ended</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Subscribe to <strong>YuviStack Pro</strong> for{' '}
+                    <strong>{formatInr(billing.amount)} / year</strong> to continue using your workspace.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => checkout.mutate()}
+                    disabled={checkout.isPending}
+                    className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+                  >
+                    {checkout.isPending ? 'Redirecting to Razorpay...' : `Pay ${formatInr(billing.amount)} / Year`}
+                  </button>
+                  <div className="flex items-center justify-center gap-4 pt-1 text-xs text-muted-foreground">
+                    <button
+                      type="button"
+                      onClick={() => void billingStatus.refetch()}
+                      className="hover:text-foreground underline cursor-pointer"
+                    >
+                      Refresh status
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/settings')}
+                      className="hover:text-foreground underline cursor-pointer"
+                    >
+                      Billing settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="hover:text-destructive underline cursor-pointer"
+                    >
+                      Log out
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <ErrorBoundary key={location.pathname}>
+              <Outlet context={{ topicsOpen, setTopicSidebarOpen }} />
+            </ErrorBoundary>
+          )}
         </main>
       </div>
     </div>
