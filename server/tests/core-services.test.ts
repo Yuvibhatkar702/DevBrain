@@ -114,6 +114,17 @@ describe('AiService', () => {
     assert.equal(requests[1].headers.has('Authorization'), false);
   });
 
+  it('finishes a tutor request interrupted by a local model restart', async () => {
+    env.AI_PROVIDER = 'local';
+    let attempts = 0;
+    globalThis.fetch = async () => {
+      if (++attempts === 1) throw new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } });
+      return Response.json({ choices: [{ message: { content: 'Recovered' } }] });
+    };
+    assert.equal(await AiService.chatWithTutor('Math', '', [{ role: 'user', content: 'What is a prime?' }]), 'Recovered');
+    assert.equal(attempts, 2);
+  });
+
   it('falls back to extractive smart notes when AI provider returns 402 billing error', async () => {
     globalThis.fetch = (async () => {
       return new Response('billing_no_api_budget_configured', { status: 402 });

@@ -29,7 +29,7 @@ function supervise() {
     } catch (error) {
       if (error.cause?.code !== 'ECONNREFUSED') return;
       child = spawn(binary, ['-m', model, '--alias', alias, '--host', '127.0.0.1', '--port', '8081',
-        '-c', '16384', '-np', '1', '-t', '4', '--no-webui', '--cors-origins', 'http://127.0.0.1:8081', '--offline'],
+        '-c', '16384', '-np', '1', '--no-webui', '--cors-origins', 'http://127.0.0.1:8081', '--offline'],
         { windowsHide: true, stdio: 'ignore' });
       child.unref();
       child.on('error', err => console.warn('[local AI] Could not launch llama-server:', err.message));

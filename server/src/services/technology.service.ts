@@ -146,7 +146,7 @@ export class TechnologyService {
             slug: `${topicSlug}-${idx + 1}-${Date.now().toString().slice(-4)}`,
             order: idx + 1,
             isCompleted: false,
-            content: `<h2>${t}</h2><p>Notes, concepts, and interview key takeaways for <strong>${t}</strong>.</p><p>Use DEVI AI Tutor for instant interactive code walkthroughs!</p>`,
+            content: '',
             codeExamples: [
               {
                 name: 'index.js',

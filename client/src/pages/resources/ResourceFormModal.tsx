@@ -7,9 +7,9 @@ import { Select } from '@/components/ui';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { DIFFICULTY_OPTIONS, PRIORITY_OPTIONS, RESOURCE_TYPES } from '../../lib/constants';
+import { RESOURCE_TYPES } from '../../lib/constants';
 import toast from 'react-hot-toast';
-import { Search } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 
@@ -19,11 +19,6 @@ const schema = z.object({
   type: z.string().min(1, 'Type is required'),
   description: z.string().optional(),
   technologyId: z.string().optional(),
-  tags: z.string().optional(),
-  priority: z.enum(['low', 'medium', 'high']).optional(),
-  difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'expert']).optional(),
-  readingTimeMinutes: z.number().min(0).optional(),
-  notes: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -39,8 +34,6 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: initialData || {
-      priority: 'medium',
-      difficulty: 'intermediate',
       type: 'article',
     }
   });
@@ -50,7 +43,7 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
 
   React.useEffect(() => {
     if (isOpen) {
-      reset(initialData || { priority: 'medium', difficulty: 'intermediate', type: 'article' });
+      reset(initialData || { type: 'article' });
     }
   }, [isOpen, initialData, reset]);
 
@@ -64,7 +57,7 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
         setValue('type', 'video');
         setValue('title', 'YouTube Tutorial');
       } else if (host.includes('github.com')) {
-        setValue('type', 'github');
+        setValue('type', 'repository');
         const repoPart = parsed.pathname.split('/').filter(Boolean).slice(0, 2).join('/');
         setValue('title', repoPart ? `GitHub: ${repoPart}` : 'GitHub Repository');
       } else if (host.includes('react.dev') || host.includes('developer.mozilla.org') || host.includes('docs')) {
@@ -95,7 +88,6 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
       const payload = {
         ...data,
         technology: data.technologyId || undefined,
-        tags: data.tags ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
       };
       const res = await api.post('/resources', payload);
       return res.data;
@@ -112,8 +104,10 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
 
   const updateMutation = useMutation({
     mutationFn: async (data: FormValues & { _id?: string }) => {
-      // Note: we assume initialData._id is passed if editing, though it's missing from FormValues
-      const payload = { ...data };
+      const payload = {
+        ...data,
+        technology: data.technologyId || undefined,
+      };
       const res = await api.patch(`/resources/${(initialData as any)._id}`, payload);
       return res.data;
     },
@@ -137,90 +131,73 @@ export default function ResourceFormModal({ isOpen, onClose, initialData, mode }
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={mode === 'create' ? 'Add Resource' : 'Edit Resource'}>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        
-        <div className="flex gap-2 items-end">
-          <div className="flex-1">
-            <Input label="URL" placeholder="https://..." {...register('url')} error={errors.url?.message} />
-          </div>
-          <Button 
-            type="button" 
-            variant="secondary" 
-            onClick={handleDetect}
-            isLoading={isDetecting}
-            disabled={!url || isDetecting}
-          >
-            <Search className="w-4 h-4 mr-2" /> Detect
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <Input label="Title" placeholder="Resource title" {...register('title')} error={errors.title?.message} />
-            
-            <Select 
-              label="Type" 
-              options={RESOURCE_TYPES}
-              {...register('type')} 
-              error={errors.type?.message} 
-            />
-            
-            <Textarea label="Description" placeholder="Brief description..." {...register('description')} error={errors.description?.message} />
-            
-            <Input 
-              label="Tags (comma separated)" 
-              placeholder="e.g. react, hooks, tutorial" 
-              {...register('tags')} 
-              error={errors.tags?.message} 
-            />
-          </div>
-
-          <div className="space-y-4">
-            <Select 
-              label="Technology (Optional)" 
-              options={[
-                { value: '', label: 'None' },
-                ...technologies.map((t: any) => ({ value: t._id, label: t.name })),
-              ]}
-              {...register('technologyId')} 
-              error={errors.technologyId?.message} 
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <Select 
-                label="Priority" 
-                options={PRIORITY_OPTIONS}
-                {...register('priority')} 
-                error={errors.priority?.message} 
-              />
-              <Select 
-                label="Difficulty" 
-                options={DIFFICULTY_OPTIONS}
-                {...register('difficulty')} 
-                error={errors.difficulty?.message} 
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <div className="rounded-xl border border-border bg-muted/30 p-3.5 space-y-1.5">
+          <div className="flex gap-2.5 items-end">
+            <div className="flex-1 min-w-0">
+              <Input
+                label="Resource URL"
+                placeholder="https://github.com/..."
+                {...register('url')}
+                error={errors.url?.message}
               />
             </div>
-
-            <Input 
-              label="Reading/Watch Time (mins)" 
-              type="number" 
-              placeholder="15" 
-              {...register('readingTimeMinutes', { valueAsNumber: true })} 
-              error={errors.readingTimeMinutes?.message} 
-            />
-
-            <Textarea 
-              label="Personal Notes" 
-              placeholder="Why did you save this?" 
-              {...register('notes')} 
-              error={errors.notes?.message} 
-            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleDetect}
+              isLoading={isDetecting}
+              disabled={!url || isDetecting}
+              className="shrink-0"
+            >
+              <Sparkles className="w-4 h-4 mr-1.5" /> Detect
+            </Button>
           </div>
+          <p className="text-[11px] text-muted-foreground">
+            Paste a link and click Detect to auto-fill title and type.
+          </p>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border-color">
-          <Button variant="ghost" type="button" onClick={onClose}>Cancel</Button>
-          <Button type="submit" isLoading={isSubmitting}>{mode === 'create' ? 'Create' : 'Save Changes'}</Button>
+        <Input
+          label="Title"
+          placeholder="e.g. React Documentation or GitHub Repo"
+          {...register('title')}
+          error={errors.title?.message}
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Select
+            label="Type"
+            options={RESOURCE_TYPES}
+            {...register('type')}
+            error={errors.type?.message}
+          />
+          <Select
+            label="Technology (Optional)"
+            options={[
+              { value: '', label: 'None' },
+              ...technologies.map((t: any) => ({ value: t._id, label: t.name })),
+            ]}
+            {...register('technologyId')}
+            error={errors.technologyId?.message}
+          />
+        </div>
+
+        <Textarea
+          label="Description"
+          rows={3}
+          placeholder="Brief description of what this resource covers..."
+          {...register('description')}
+          error={errors.description?.message}
+        />
+
+        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-border">
+          <Button variant="ghost" type="button" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={isSubmitting || createMutation.isPending || updateMutation.isPending}>
+            {mode === 'create' ? 'Create' : 'Save Changes'}
+          </Button>
         </div>
       </form>
     </Modal>

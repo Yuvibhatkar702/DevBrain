@@ -10,6 +10,8 @@ const userSchema = new mongoose.Schema(
     googleId: { type: String },
     provider: { type: String, enum: ['local', 'google'], default: 'local' },
     refreshToken: { type: String },
+    resetPasswordTokenHash: { type: String },
+    resetPasswordExpiresAt: { type: Date },
     settings: {
       theme: { type: String, default: 'light' },
       language: { type: String, default: 'en' },
@@ -50,6 +52,8 @@ userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password;
     delete ret.refreshToken;
+    delete ret.resetPasswordTokenHash;
+    delete ret.resetPasswordExpiresAt;
     return ret;
   },
 });

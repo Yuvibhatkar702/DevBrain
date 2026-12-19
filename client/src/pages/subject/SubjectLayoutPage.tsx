@@ -261,7 +261,7 @@ export default function SubjectLayoutPage() {
     if (subject && subject.topics && subject.topics.length === 0) {
       setIsSidebarOpen(true);
     }
-  }, [subject]);
+  }, [subject, setIsSidebarOpen]);
 
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -318,6 +318,8 @@ export default function SubjectLayoutPage() {
     writes.current = writes.current.then(write, write);
     return writes.current;
   };
+  const flushPendingSaveRef = useRef(flushPendingSave);
+  flushPendingSaveRef.current = flushPendingSave;
 
   const orderedTopics = React.useMemo(() => {
     if (!subject) return [];
@@ -354,7 +356,7 @@ export default function SubjectLayoutPage() {
     try { sessionStorage.setItem('topic-draft:' + editedTopic.id, JSON.stringify(editedTopic)); } catch { /* Server saves still work without tab storage. */ }
     setSaveFailed(false);
     setIsSaving(true);
-    const timeoutId = setTimeout(flushPendingSave, 650);
+    const timeoutId = setTimeout(() => void flushPendingSaveRef.current(), 650);
 
     return () => clearTimeout(timeoutId);
   }, [editedTopic, activeTopic]);
@@ -364,7 +366,7 @@ export default function SubjectLayoutPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
-        void flushPendingSave().then(ok => { if (ok) toast.success("Saved!"); });
+        void flushPendingSaveRef.current().then(ok => { if (ok) toast.success("Saved!"); });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -418,7 +420,7 @@ export default function SubjectLayoutPage() {
         setExpandedPhases(prev => ({ ...prev, [phase]: true }));
       }
     }
-  }, [subject, topicId, subjectId, navigate, activeTopic]);
+  }, [subject, topicId, subjectId, navigate, activeTopic, searchParams]);
 
   const handleSelectTopic = async (t: TopicData) => {
     if (activeTopic && t.id === activeTopic.id) {
@@ -575,9 +577,9 @@ export default function SubjectLayoutPage() {
     <div className="flex flex-1 h-full w-full bg-background overflow-hidden border-t border-border">
 
       <div
-        className={`w-[min(15rem,85vw)] md:w-60 border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
+        className={`w-[min(18rem,85vw)] md:w-72 border-r border-border flex flex-col bg-background shrink-0 absolute md:relative inset-y-0 left-0 z-30 md:z-auto transition-all duration-300 ease-in-out ${isSidebarOpen
           ? 'translate-x-0 opacity-100 pointer-events-auto'
-          : '-translate-x-full opacity-0 pointer-events-none md:-ml-60 border-none'
+          : '-translate-x-full opacity-0 pointer-events-none md:-ml-72 border-none'
           }`}
         inert={!isSidebarOpen}
       >
@@ -708,7 +710,7 @@ export default function SubjectLayoutPage() {
                   ) : (
                     <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   )}
-                  <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider group-hover:text-foreground transition-colors break-words leading-relaxed min-w-0">
+                  <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide group-hover:text-foreground transition-colors break-words leading-snug min-w-0">
                     {phase}
                   </h3>
                 </button>
@@ -898,20 +900,16 @@ export default function SubjectLayoutPage() {
         </div>
       </div>
 
-      {document.getElementById('sidebar-top-action-portal') && createPortal(
+      {!isSidebarOpen && document.getElementById('navbar-left-portal') && createPortal(
         <button
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className={`p-2 rounded-xl transition-all flex items-center justify-center ${
-            isSidebarOpen 
-              ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105' 
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted/80'
-          }`}
+          onClick={() => setIsSidebarOpen(true)}
+          className="p-2 rounded-xl transition-all flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80"
           aria-expanded={isSidebarOpen}
-          title={isSidebarOpen ? "Close Phases Sidebar" : "Open Phases Sidebar"}
+          title="Open Phases Sidebar"
         >
           <PanelLeft className="h-5 w-5" />
         </button>,
-        document.getElementById('sidebar-top-action-portal')!
+        document.getElementById('navbar-left-portal')!
       )}
 
       <div className="flex-1 flex flex-col bg-background h-full overflow-hidden relative">

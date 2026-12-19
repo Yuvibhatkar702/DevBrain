@@ -1,4 +1,7 @@
+import { createHash, randomBytes } from 'node:crypto';
 import AcademicDocument from '../models/AcademicDocument.js';
+import { env } from '../config/env.js';
+import { logger } from '../utils/logger.js';
 import { UserRepository } from '../repositories/user.repository.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/tokens.js';
@@ -61,6 +64,40 @@ export class AuthService {
     const isMatch = await (user as any).comparePassword(currentPassword);
     if (!isMatch) throw ApiError.badRequest('Current password is incorrect');
     user.password = newPassword;
+    await user.save();
+    return true;
+  }
+
+  async requestPasswordReset(email: string) {
+    const user = await userRepository.findByEmail(email.trim().toLowerCase());
+    if (!user) return {};
+
+    const rawToken = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    user.resetPasswordTokenHash = tokenHash;
+    user.resetPasswordExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    await user.save();
+
+    const devResetPath = `/reset-password/${rawToken}`;
+    logger.info(`[Auth] Password reset link generated for ${user.email}: ${env.CLIENT_URL}${devResetPath}`);
+
+    return env.NODE_ENV !== 'production' ? { devResetPath } : {};
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const user = await User.findOne({
+      resetPasswordTokenHash: tokenHash,
+      resetPasswordExpiresAt: { $gt: new Date() },
+    });
+    if (!user) {
+      throw ApiError.badRequest('Invalid or expired password reset link');
+    }
+
+    user.password = newPassword;
+    user.resetPasswordTokenHash = undefined;
+    user.resetPasswordExpiresAt = undefined;
+    user.refreshToken = undefined;
     await user.save();
     return true;
   }

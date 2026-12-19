@@ -90,6 +90,30 @@ export class AuthController {
     }
   }
 
+  async forgotPassword(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await authService.requestPasswordReset(req.body.email);
+      res.json(
+        ApiResponse.success(
+          result,
+          'If an account with that email exists, a password reset link has been generated.'
+        )
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async resetPassword(req: Request, res: Response, next: NextFunction) {
+    try {
+      await authService.resetPassword(req.params.token, req.body.password);
+      clearTokenCookies(res);
+      res.json(ApiResponse.success(null, 'Password has been reset. You can now log in.'));
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async exportData(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await authService.exportUserData(req.user!._id.toString());

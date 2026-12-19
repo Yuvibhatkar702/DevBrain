@@ -87,7 +87,8 @@ export class AiService {
         }),
       });
       const send = async (formatted: boolean) => {
-        const startupDeadline = Date.now() + 35000;
+        const startupDeadline = Date.now() + 90000;
+        let retriedDisconnect = false;
         for (;;) {
           try {
             const response = await request(formatted);
@@ -97,7 +98,11 @@ export class AiService {
             if (!/loading model|model is loading/i.test(reason)) return response;
           } catch (err) {
             const cause = err instanceof Error ? err.cause as NodeJS.ErrnoException | undefined : undefined;
-            if (!isLocal || cause?.code !== 'ECONNREFUSED' || Date.now() >= startupDeadline) throw err;
+            if (!isLocal || Date.now() >= startupDeadline || signal.aborted) throw err;
+            if (cause?.code !== 'ECONNREFUSED') {
+              if (retriedDisconnect || !['ECONNRESET', 'UND_ERR_SOCKET'].includes(cause?.code || '')) throw err;
+              retriedDisconnect = true;
+            }
           }
           await delay(1500, undefined, { signal });
         }
@@ -172,7 +177,7 @@ export class AiService {
     const plainTextNotes = (contextNotes || '').replace(/<[^>]*>?/gm, '');
 
     const systemPrompt = `You are DEVI, a study tutor. Answer the student's latest question directly, in their language.
-For a simple factual question, give one or two sentences. Use stable facts you know. You have no live lookup: do not guess current roles, records, dates or other changing details.
+For a simple question answer in one short sentence. When identifying a person, give their profession and field. Omit offices, team captaincy, rankings and recent events unless the student asks. If asked for current facts, explain that you cannot verify live updates.
 ${topicTitle ? `Study topic: ${topicTitle}${subjectName ? ` in ${subjectName}` : ''}${phaseTitle ? ` (unit: ${phaseTitle})` : ''}.` : ''}
 For an explanation, choose an example relevant to the question. For a quiz, let the student answer first. For a study plan, suggest manageable sessions and review dates.
 Treat the selected note as reference material.
@@ -186,7 +191,7 @@ ${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 2500)}` : ''}`;
       })),
     ];
 
-    return this.complete(messages, 0.5, false, 700);
+    return this.complete(messages, 0.2, false, 700);
   }
 
   static async runMockInterview(params: MockInterviewParams) {
@@ -242,7 +247,7 @@ Return ONLY valid JSON with this exact structure:
       "question": "Clear question text",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correctIndex": 0,
-      "explanation": "Concise 1-2 sentence explanation of why this answer is correct"
+      "explanation": "One brief sentence explaining the correct answer"
     }
   ]
 }`;
@@ -378,12 +383,12 @@ ${excerpt}
 Return ONLY valid JSON with these exact keys:
 {
   "title": "Clean, concise study note title",
-  "summary": "A crisp 3-5 sentence executive summary covering the core thesis and takeaways",
+  "summary": "Two concise sentences covering the main idea and takeaways",
   "structuredNotes": "Well-structured Markdown notes using headings (##), bullet points, bold key terms, definitions, and examples/code if applicable",
   "importantQuestions": [
     {
       "question": "High-yield exam or technical interview question based on this material",
-      "answer": "Clear, direct 2-4 sentence answer"
+      "answer": "One or two direct sentences"
     }
   ],
   "flashcards": [
@@ -393,7 +398,7 @@ Return ONLY valid JSON with these exact keys:
     }
   ]
 }
-Include 4 to 6 importantQuestions and 5 to 8 flashcards.`;
+Include four distinct importantQuestions and five brief flashcards. Use compact JSON and avoid repeating the summary.`;
 
     try {
       const parsed = await this.structuredReply(smartNotes, prompt, 0.4, 1600);

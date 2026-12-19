@@ -7,6 +7,7 @@ const resourceSchema = new mongoose.Schema(
     title: { type: String, required: true },
     url: { type: String, required: true },
     type: { type: String, required: true }, // article, video, etc
+    description: { type: String },
     tags: [{ type: String }],
     notes: { type: String },
     isRead: { type: Boolean, default: false },

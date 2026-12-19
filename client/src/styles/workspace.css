@@ -128,7 +128,8 @@
 .topic-notebook .ql-snow .ql-picker.ql-font { width: 8rem; }
 .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value=""]::before,
 .topic-notebook .ql-snow .ql-font .ql-picker-label:not([data-value])::before,
-.topic-notebook .ql-snow .ql-font .ql-picker-item:not([data-value])::before { content: "Poppins"; font-family: "Poppins", sans-serif; }
+.topic-notebook .ql-snow .ql-font .ql-picker-item:not([data-value])::before { content: "Lora"; font-family: "Lora", serif; }
+.topic-notebook .ql-editor { font-family: "Lora", serif; }
 .topic-notebook .ql-font-handwriting, .topic-notebook .ql-font [data-value="handwriting"] { font-family: var(--hand-font); }
 .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value="handwriting"]::before { content: "Handwriting"; }
 .topic-notebook .ql-font-inter, .topic-notebook .ql-toolbar.ql-snow .ql-picker.ql-font [data-value="inter"] { font-family: "Inter", sans-serif; }

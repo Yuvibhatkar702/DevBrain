@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pin, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui';
@@ -32,7 +32,7 @@ function Notebook({ id }: { id?: string }) {
   const mounted = useRef(true);
   const removing = useRef(false);
 
-  function save() {
+  const save = useCallback(() => {
     clearTimeout(timer.current);
     queue.current = queue.current.then(async () => {
       const snapshot = latest.current;
@@ -54,7 +54,7 @@ function Notebook({ id }: { id?: string }) {
       toast.error(error instanceof Error ? error.message : 'Could not save your note.', { id: 'note-save-error' });
     });
     return queue.current;
-  }
+  }, [queries]);
   function change(update: Partial<Draft>) {
     latest.current = { ...latest.current, ...update };
     setDraft(latest.current); setStatus('Unsaved changes');
@@ -70,7 +70,7 @@ function Notebook({ id }: { id?: string }) {
       setDraft(loaded); setLoading(false);
     }).catch(() => { if (active) { toast.error('Could not open note.'); navigate('/notes'); } });
     return () => { active = false; mounted.current = false; clearTimeout(timer.current); void save(); };
-  }, [id]);
+  }, [id, navigate, save]);
   async function remove() {
     if (!noteId.current) return;
     const confirmed = await showConfirm({

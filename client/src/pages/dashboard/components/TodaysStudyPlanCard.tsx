@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, isBefore, startOfDay, parseISO, addDays } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -25,6 +25,8 @@ interface TodoItem {
   priority: 'low' | 'medium' | 'high';
   isCompleted: boolean;
   scheduledDate?: string;
+  completedAt?: string;
+  updatedAt?: string;
   technology?: { _id: string; name: string } | string;
   topic?: { _id: string; title: string; module?: string } | string;
 }
@@ -51,8 +53,19 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
   const [editPriority, setEditPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [aiSuggestions, setAiSuggestions] = useState<SuggestedTask[]>([]);
 
-  const today = new Date();
-  const todayStart = startOfDay(today);
+  const [dayTick, setDayTick] = useState(() => startOfDay(new Date()).getTime());
+
+  useEffect(() => {
+    const nextMidnight = addDays(new Date(dayTick), 1).getTime();
+    const delay = Math.max(1000, nextMidnight - Date.now() + 250);
+    const timer = window.setTimeout(() => {
+      setDayTick(startOfDay(new Date()).getTime());
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [dayTick]);
+
+  const today = useMemo(() => new Date(dayTick), [dayTick]);
+  const todayStart = useMemo(() => startOfDay(today), [today]);
 
   const { data: todos = [], isLoading, isError, refetch } = useQuery<TodoItem[]>({
     queryKey: ['todos'],
@@ -69,7 +82,17 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
 
     for (const item of todos) {
       const sched = item.scheduledDate ? parseISO(item.scheduledDate) : todayStart;
-      if (!item.isCompleted && isBefore(sched, todayStart)) {
+      if (item.isCompleted) {
+        // Keep tasks completed today visible until 12:00 AM midnight; hide previous days' completed tasks
+        const completedDate = item.completedAt
+          ? parseISO(item.completedAt)
+          : item.updatedAt
+            ? parseISO(item.updatedAt)
+            : sched;
+        if (!isBefore(completedDate, todayStart) && isBefore(completedDate, tomorrowStart)) {
+          activeToday.push(item);
+        }
+      } else if (isBefore(sched, todayStart)) {
         pastCount++;
       } else if (isBefore(sched, tomorrowStart)) {
         activeToday.push(item);

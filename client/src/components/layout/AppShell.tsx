@@ -1,11 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Outlet, useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Sun, Moon, LogOut, LayoutDashboard, BookOpen, Code2,
   Mic2, FileText, FolderKanban, Globe, CheckSquare, Calendar,
-  Bookmark, TrendingUp, Search, Settings, User, ChevronLeft,
-  ChevronRight, X, Menu, Sparkles, Trophy, FileUp, Bell
+  Bookmark, TrendingUp, Search, Settings, User,
+  X, Menu, Sparkles, Trophy, FileUp, Bell
 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -49,18 +49,13 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [workspaceCollapsed, setWorkspaceCollapsed] = useState(false);
   const [topicsOpen, setTopicsOpen] = useState(() => window.innerWidth >= 768);
   const isSubjectRoute = location.pathname.startsWith('/subjects/');
-  const sidebarCollapsed = workspaceCollapsed || (isSubjectRoute && topicsOpen);
-  const setSidebarCollapsed = (collapsed: boolean) => {
-    setWorkspaceCollapsed(collapsed);
-    if (!collapsed) setTopicsOpen(false);
-  };
-  const setTopicSidebarOpen = (open: boolean) => {
+  const sidebarCollapsed = false;
+  const setTopicSidebarOpen = useCallback((open: boolean) => {
     setTopicsOpen(open);
     if (open) setMobileSidebarOpen(false);
-  };
+  }, []);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -153,20 +148,9 @@ export default function AppShell() {
               <BrandLogo size="sm" showTagline={false} darkBg={theme === 'dark'} />
             </button>
           )}
-          <div className="flex items-center gap-1">
+          <div className={`flex items-center ${isCollapsed ? 'w-full justify-center' : 'gap-1'}`}>
             {!isMobile && (
               <div id="sidebar-top-action-portal" className="flex items-center justify-center" />
-            )}
-            {!isMobile && (
-              <button
-                type="button"
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              >
-                {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-              </button>
             )}
           </div>
         </div>
@@ -186,12 +170,7 @@ export default function AppShell() {
           <div className="relative" ref={userMenuRef}>
             <button
               type="button"
-              onClick={() => {
-                if (isCollapsed) {
-                  setSidebarCollapsed(false);
-                }
-                setShowUserMenu(!showUserMenu);
-              }}
+              onClick={() => setShowUserMenu(!showUserMenu)}
               className={`sidebar-nav-item w-full text-left cursor-pointer ${
                 isCollapsed ? '!px-0 justify-center' : ''
               }`}
@@ -273,16 +252,18 @@ export default function AppShell() {
 
   return (
     <div className="desk-shell flex w-full overflow-hidden" style={{ background: 'var(--background)' }}>
-      {/* Desktop Sidebar */}
-      <aside
-        className="hidden lg:flex flex-col h-full shrink-0 border-r transition-all duration-300 ease-in-out"
-        style={{
-          width: sidebarWidth,
-          borderColor: 'var(--border)',
-        }}
-      >
-        <SidebarContent />
-      </aside>
+      {/* Desktop Sidebar (hidden inside subject routes so only the phase bar is used) */}
+      {!isSubjectRoute && (
+        <aside
+          className="hidden lg:flex flex-col h-full shrink-0 border-r transition-all duration-300 ease-in-out"
+          style={{
+            width: sidebarWidth,
+            borderColor: 'var(--border)',
+          }}
+        >
+          <SidebarContent />
+        </aside>
+      )}
 
       {/* Mobile sidebar overlay */}
       {mobileSidebarOpen && (
@@ -337,7 +318,7 @@ export default function AppShell() {
             </button>
 
             <div
-              className="flex items-center cursor-pointer select-none lg:hidden"
+              className={`flex items-center cursor-pointer select-none ${sidebarCollapsed ? '' : 'lg:hidden'}`}
               onClick={() => navigate('/')}
               title="YuviStack — Home"
             >
