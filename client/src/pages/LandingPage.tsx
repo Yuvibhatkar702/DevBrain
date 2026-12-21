@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Code2, FileText, Layers, Mic2, RotateCcw } from 'lucide-react';
-import { SEO } from '@/components/SEO';
+
 import { BrandLogo } from '@/components/BrandLogo';
 import './study-studio.css';
 
@@ -20,7 +20,7 @@ export default function LandingPage() {
   const count = done.filter(Boolean).length;
   return (
     <div className="studio">
-      <SEO title="Your study workspace" description="Study with roadmaps, smart notes, coding practice and mock interviews in one student workspace." />
+
       <header className="studio-nav">
         <Link to="/" aria-label="YuviStack home"><BrandLogo showTagline={false} /></Link>
         <nav aria-label="Main navigation"><a href="#features">Study tools</a><a href="#pricing">Pricing</a><Link to="/login">Sign in</Link><Link className="studio-button compact" to="/register">Start 6-day trial</Link></nav>
@@ -48,10 +48,10 @@ export default function LandingPage() {
             </div>
           </section>
         </section>
-        <section id="features" className="studio-tools"><h2>Inside your workspace</h2><div>{tools.map(({ icon: Icon, name, text }) => <article key={name}><Icon size={25} /><h3>{name}</h3><p>{text}</p></article>)}</div></section>
+        <section id="features" className="studio-tools"><h2>Study tools for notes, revision and coding</h2><div>{tools.map(({ icon: Icon, name, text }) => <article key={name}><Icon size={25} /><h3>{name}</h3><p>{text}</p></article>)}</div></section>
         <section id="pricing" className="studio-tools">
           <h2>Simple, student-friendly pricing</h2>
-          <div className="max-w-xl mx-auto">
+          <div className="max-w-xl mx-auto" style={{ gridTemplateColumns: "1fr" }}>
             <article className="text-left space-y-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-primary">6-Day Free Trial Included</p>
               <h3 className="text-2xl font-bold">₹99 <span className="text-sm font-normal opacity-75">/ year</span></h3>

@@ -47,7 +47,7 @@ export default function CodeLabPage() {
   }
   return <section className="desk-page space-y-5 max-w-6xl w-full mx-auto p-5">
     {!isAuthenticated && <Link className="text-primary" to="/">YuviStack / Study desk</Link>}
-    <header className="desk-heading flex items-end justify-between"><div><h1 className="text-4xl">Code lab</h1><p className="mt-2 text-muted-foreground">Write a program, give it input, and check its output.</p></div>
+    <header className="desk-heading flex items-end justify-between"><div><h1 className="text-4xl">{isAuthenticated ? 'Code lab' : 'Online code compiler'}</h1><p className="mt-2 text-muted-foreground">Run Python, JavaScript, Java, C or C++ in your browser. Choose a language, edit the example and select Run code to see the output.</p></div>
       <label>Language<Select disabled={running} value={language} onChange={e => { setLanguage(e.target.value as Language); setOutput(''); }}>{Object.keys(examples).map(name => <option key={name}>{name}</option>)}</Select></label>
     </header>
     <div className="lab-grid"><div className="lab-editor"><label htmlFor="program" className="block mb-4 font-mono text-sm text-violet-200">{filenames[language]}</label>

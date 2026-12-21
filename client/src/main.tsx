@@ -22,6 +22,8 @@ const queryClient = new QueryClient({
   },
 });
 
+// React owns route metadata after the initial static response.
+document.head.querySelectorAll('[data-prerender]').forEach(tag => tag.remove());
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HelmetProvider>

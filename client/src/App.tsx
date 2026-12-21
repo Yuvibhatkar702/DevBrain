@@ -1,7 +1,8 @@
+import { PageMetadata } from './PageMetadata';
 import { AppRouter } from './router';
 
 function App() {
-  return <AppRouter />;
+  return <><PageMetadata /><AppRouter /></>;
 }
 
 export default App;

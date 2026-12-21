@@ -1,10 +1,11 @@
 import React, { Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
+
+import LandingPage from './pages/LandingPage';
 
 // Layout
 const AppShell = React.lazy(() => import('./components/layout/AppShell'));
-const LandingPage = React.lazy(() => import('./pages/LandingPage'));
 
 // Auth Pages
 const LoginPage = React.lazy(() => import('./pages/auth/LoginPage'));
@@ -83,12 +84,13 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 function HomeGate() {
   const { isAuthenticated, isLoading } = useAuth();
 
-  if (isLoading) {
+  const { pathname } = useLocation();
+  if (isLoading && pathname !== '/') {
     return <LoadingFallback />;
   }
 
   if (!isAuthenticated) {
-    return <LandingPage />;
+    return pathname === '/' ? <LandingPage /> : <Navigate to="/login" replace />;
   }
 
   return <AppShell />;
