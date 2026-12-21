@@ -28,7 +28,7 @@ try {
   const router = await readFile('src/router.tsx', 'utf8');
   const paths = [...router.matchAll(/<Route path="([^"]+)"/g)].map(match => '/' + match[1].replace(/^\//, ''));
   const rewrites = paths.filter(path => path !== '/*' && !Object.hasOwn(publicPages, path))
-    .map(path => path + ' /workspace.html 200');
+    .map(path => path + ' /workspace 200');
   await writeFile('dist/_redirects', rewrites.join('\n') + '\n');
   await writeFile('dist/workspace.html', shell.replace('<title>YuviStack</title>', '<meta data-prerender name="robots" content="noindex">'));
 } finally {
