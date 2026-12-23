@@ -3,6 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 
+type RoomData = {
+  owner: boolean;
+  expires: string;
+  messages: { _id: string; name: string; text: string; at: string }[];
+};
+
 export default function Room({active}:{active:boolean}) {
   const [code, setCode] = useState('');
   const [invite, setInvite] = useState('');
@@ -10,7 +16,7 @@ export default function Room({active}:{active:boolean}) {
   const [busy, setBusy] = useState(false);
   const cache = useQueryClient();
   const key = ['study-room', code];
-  const room = useQuery({
+  const room = useQuery<RoomData>({
     queryKey: key, enabled: active && !!code, retry: false, gcTime: 0,
     refetchInterval: q => q.state.error ? false : 8000,
     queryFn: async ({signal}) => (await api.post('/rooms/sync', {code}, {signal})).data,

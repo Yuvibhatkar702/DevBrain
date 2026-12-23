@@ -93,6 +93,8 @@ api.interceptors.response.use(
     return response.data;
   },
   async (error) => {
+    // Worker cancellations and model failures are plain errors without Axios metadata.
+    if (!error?.config) return Promise.reject(error);
     const originalRequest = error.config;
 
     const isAuthRoute = originalRequest.url?.includes('/auth/refresh') || originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/register');
