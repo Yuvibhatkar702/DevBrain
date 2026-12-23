@@ -80,7 +80,7 @@ export default function SmartNotesPage() {
       setNoteSaved(false);
       setSavedQuestionIndices(new Set());
       queryClient.invalidateQueries({ queryKey: ['gamification-overview'] });
-      toast.success('Smart Notes generated! (+20 XP)');
+      toast.success('Study material ready.');
     },
     onError: (err: any) => toast.error(err.message || 'Failed to generate smart notes'),
   });
