@@ -1,3 +1,5 @@
+import { useStudy } from '../tutor/useStudy';
+import type { Score } from '../tutor/learning';
 import React, { useState, useRef } from 'react';
 import { Sparkles, Mic, MicOff, Send, Lightbulb, CheckCircle2, AlertTriangle, ArrowRight, BookmarkPlus, RotateCcw, Loader2 } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -23,10 +25,14 @@ interface EvaluationResult {
 const PRESET_TOPICS = ['React', 'JavaScript', 'Node.js', 'DSA', 'System Design', 'OS & DBMS', 'Behavioral'];
 
 export default function MockInterviewPanel() {
+  const [scores, setScores] = useStudy<Score[]>('scores', []);
+  const attempts = scores.filter(s=>s.kind==='Interview');
   const queryClient = useQueryClient();
   const [topic, setTopic] = useState('React');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [currentQ, setCurrentQ] = useState<AskedQuestion | null>(null);
+  const [askedTopic, setAskedTopic] = useState('React');
+  const [askedDifficulty, setAskedDifficulty] = useState(difficulty);
   const [showHint, setShowHint] = useState(false);
   const [userAnswer, setUserAnswer] = useState('');
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
@@ -47,11 +53,13 @@ export default function MockInterviewPanel() {
         topic: topic.trim() || 'JavaScript',
         difficulty,
         mode: 'ask',
-        history,
+        history: history.slice(-6),
       });
       return res.data as AskedQuestion;
     },
     onSuccess: (data) => {
+      setAskedTopic(topic.trim() || 'JavaScript');
+      setAskedDifficulty(difficulty);
       setCurrentQ(data);
       setEvaluation(null);
       setUserAnswer('');
@@ -64,8 +72,8 @@ export default function MockInterviewPanel() {
   const evaluateMutation = useMutation({
     mutationFn: async () => {
       const res: any = await api.post('/ai/mock-interview', {
-        topic: topic.trim() || 'JavaScript',
-        difficulty,
+        topic: askedTopic,
+        difficulty: askedDifficulty,
         mode: 'evaluate',
         question: currentQ?.question,
         userAnswer,
@@ -74,6 +82,8 @@ export default function MockInterviewPanel() {
     },
     onSuccess: (data) => {
       setEvaluation(data);
+      setScores([{kind:'Interview',topic:askedTopic,percent:data.score*10,at:Date.now(),
+        detail: data.verdict + ' ' + data.missingPoints.join(' · ')}, ...scores.slice(0,99)]);
       if (isListening) stopListening();
     },
     onError: (err: any) => toast.error(err.message || 'Failed to evaluate answer'),
@@ -85,13 +95,13 @@ export default function MockInterviewPanel() {
       await api.post('/interview', {
         question: currentQ.question,
         answer: evaluation.idealAnswer,
-        category: topic.toLowerCase().includes('system')
+        category: askedTopic.toLowerCase().includes('system')
           ? 'System Design'
-          : topic.toLowerCase().includes('behav')
+          : askedTopic.toLowerCase().includes('behav')
           ? 'Behavioral'
           : 'Technical',
-        difficulty,
-        tags: [topic, 'DEVI Mock'],
+        difficulty: askedDifficulty,
+        tags: [askedTopic, 'DEVI Mock'],
         isMastered: evaluation.score >= 8,
       });
     },
@@ -147,6 +157,10 @@ export default function MockInterviewPanel() {
 
   return (
     <div className="space-y-6">
+      {!!attempts.length && <details className="rounded-xl border p-4 text-sm">
+        <summary className="cursor-pointer">Interview report · {attempts.length} answers · {Math.round(attempts.reduce((n,s)=>n+s.percent,0)/attempts.length)}% average on this browser</summary>
+        {attempts.map((s,i)=><p className="mt-3" key={i}><strong>{s.topic} · {s.percent}% · {new Date(s.at).toLocaleDateString()}</strong><br/>{s.detail}</p>)}
+      </details>}
       {/* Setup Bar */}
       <Card>
         <CardContent className="p-5 space-y-4">

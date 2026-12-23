@@ -56,6 +56,9 @@ export default function CodeLabPage() {
       <textarea id="stdin" className="study-input" rows={3} maxLength={16000} value={input} placeholder={language === 'Python' ? 'One line per input() call' : language === 'JavaScript' ? 'One line per readline() call' : 'Standard input, if needed'} onChange={e => setInput(e.target.value)} />
       <div className="flex flex-wrap gap-2">{running ? <Button onClick={() => controller.current?.abort()}><Square size={15}/>Stop</Button> : <Button onClick={run}><Play size={15}/>Run code</Button>}
       {isAuthenticated ? <Button variant="outline" disabled={saving || !drafts[language].trim()} onClick={save}><Save size={15}/>Save to notes</Button> : <Link className="btn-ghost" to="/register">Register to save</Link>}</div>
+      {isAuthenticated && <Link className="block text-sm text-primary" to="/tutor" state={{debug:
+        'Debug and explain this '+language+' code. Show the corrected code and a test case.\n'+drafts[language].slice(0,4800)+'\nOutput: '+output.slice(0,900)
+      }}>Review with DEVI →</Link>}
       <h2>Output</h2><pre className="lab-output text-sm" aria-live="polite">{running ? 'Running…' : output || 'Run your program to see its output.'}</pre>
     </Card></div>
   </section>;

@@ -1,3 +1,4 @@
+import { selectPassages } from '../services/material.js';
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { NoteService } from '../services/note.service.js';
@@ -15,7 +16,38 @@ import Todo from '../models/Todo.js';
 
 const router = Router();
 router.use(authenticate);
+router.get('/health', (_req, res) => res.json(ApiResponse.success(AiService.health())));
 router.use(aiLimiter);
+
+async function material(req: Request, noteId: string | undefined, query: string) {
+  if (req.file && noteId) throw new ApiError(400, 'Choose one source.');
+  const note = noteId ? await new NoteService().findById(req.user!._id.toString(), noteId) : null;
+  const raw = req.file ? await extractTextFromUploadedFile(req.file) : (note?.content || '').replace(/<[^>]+>/g, ' ');
+  const passages = selectPassages(raw, query);
+  if ((note || req.file) && !passages.length) throw new ApiError(400, 'No readable text. Try a text-based file or another note.');
+  return {
+    title: note?.title || req.file?.originalname || '',
+    passages,
+    text: passages.map(p => '[' + p.number + '] ' + p.content).join('\n'),
+  };
+}
+
+router.post('/practice', uploadDocument, async (req, res, next) => {
+  try {
+    const data = z.object({
+      mode: z.enum(['quiz', 'map']),
+      topic: z.string().trim().min(1).max(180),
+      noteId: z.string().regex(/^[0-9a-f]{24}$/i).optional(),
+    }).safeParse(req.body);
+    if (!data.success) throw new ApiError(400, 'Choose a topic up to 180 characters.');
+    const {mode, topic, noteId} = data.data;
+    const source = await material(req, noteId, topic);
+    const result = mode === 'quiz'
+      ? await AiService.generateTopicQuiz({ topicTitle: topic, notes: source.text })
+      : await AiService.mindMap(topic, source.text);
+    res.json(ApiResponse.success({ ...result, passages: source.passages }));
+  } catch (error) { next(error); }
+});
 
 const tutorRequest = z.object({
   messages: z.array(z.object({
@@ -25,25 +57,33 @@ const tutorRequest = z.object({
   noteId: z.string().regex(/^[0-9a-f]{24}$/i).optional(),
 });
 
-router.post('/study-tutor', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/study-tutor', uploadDocument, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    if (typeof req.body?.messages === 'string') {
+      try { req.body.messages = JSON.parse(req.body.messages); }
+      catch { throw new ApiError(400, 'Invalid conversation.'); }
+    }
     const input = tutorRequest.safeParse(req.body);
     if (!input.success) throw new ApiError(400, 'Please enter a shorter study question.');
-    const note = input.data.noteId
-      ? await new NoteService().findById(req.user!._id.toString(), input.data.noteId)
-      : null;
+    const source = await material(req, input.data.noteId, input.data.messages.at(-1)!.content);
     const reply = await AiService.chatWithTutor({
-      topicTitle: note?.title || '',
-      contextNotes: note?.content || '',
+      topicTitle: source.title,
+      contextNotes: source.text,
       chatHistory: input.data.messages,
     });
-    res.json(ApiResponse.success({ reply }, 'Study response ready'));
+    res.json(ApiResponse.success({ reply, passages: source.passages }, 'Study response ready'));
   } catch (err) { next(err); }
 });
 
 router.post('/mock-interview', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await AiService.runMockInterview(req.body);
+    const interview = z.object({
+      topic: z.string().trim().min(1).max(250), difficulty: z.enum(['easy','medium','hard']).optional(),
+      mode: z.enum(['ask','evaluate']), history: z.array(z.string().max(3000)).max(100).optional(),
+      question: z.string().max(3000).optional(), userAnswer: z.string().max(10000).optional(),
+    }).safeParse(req.body);
+    if (!interview.success) throw new ApiError(400, 'Check the topic, question and answer length.');
+    const result = await AiService.runMockInterview(interview.data);
     if (req.body?.mode === 'evaluate') {
       await GamificationService.awardXp(req.user!._id.toString(), 25);
     }
@@ -55,7 +95,10 @@ router.post('/mock-interview', async (req: Request, res: Response, next: NextFun
 
 router.post('/topic-quiz', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await AiService.generateTopicQuiz(req.body);
+    const quiz = z.object({ topicTitle: z.string().trim().min(1).max(500),
+      subjectName: z.string().max(500).optional(), notes: z.string().optional() }).safeParse(req.body);
+    if (!quiz.success) throw new ApiError(400, 'Please select a valid quiz topic.');
+    const result = await AiService.generateTopicQuiz(quiz.data);
     await GamificationService.awardXp(req.user!._id.toString(), 20);
     res.json(ApiResponse.success(result, 'Topic quiz generated'));
   } catch (err) {
