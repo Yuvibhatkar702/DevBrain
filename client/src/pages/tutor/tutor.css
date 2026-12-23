@@ -1,0 +1,17 @@
+.devi button:not(:disabled){cursor:pointer}
+.devi button:disabled{opacity:.55}
+.devi button:hover:not(:disabled){text-decoration:underline}
+.devi-answer :is(p,ol,ul,blockquote,h1,h2,h3){margin:.6rem 0}
+.devi-answer ul{list-style:disc;padding-left:1.4rem}
+.devi-answer ol{list-style:decimal;padding-left:1.4rem}
+.devi-answer :is(h1,h2,h3){font-weight:650;font-size:1.08em}
+.devi-answer td,.devi-answer th{border:1px solid var(--border);padding:.35rem .6rem}
+.devi-answer a{color:var(--primary);text-decoration:underline}
+.devi-answer pre code{background:none;color:#e2e8f0}
+.devi-answer .hljs-keyword,.devi-answer .hljs-tag{color:#c4b5fd}
+.devi-answer .hljs-string,.devi-answer .hljs-attr{color:#86efac}
+.devi-answer .hljs-number,.devi-answer .hljs-title{color:#7dd3fc}
+.devi-answer .hljs-comment{color:#94a3b8}
+.devi .thinking{animation:devi-pulse 1.3s infinite alternate}
+@keyframes devi-pulse{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.devi .thinking{animation:none}}

@@ -1,3 +1,4 @@
+import { useStudy } from '../tutor/useStudy';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format, parseISO, subDays } from 'date-fns';
@@ -129,6 +130,18 @@ export function DashboardPage() {
     return count;
   }, [activeDaySet, gamification?.currentStreak, gamification?.streak]);
 
+  const [goal,setGoal] = useStudy('goal', 300);
+  const days = Array.from({length:7},(_,i)=>{
+    const date = subDays(now,6-i);
+    const minutes = studySessions.reduce((n,s)=>{
+      const stamp = s.date || s.createdAt;
+      const parsed = stamp && parseISO(stamp);
+      return parsed && parsed.toDateString()===date.toDateString() ? n+(s.durationMinutes || 0) : n;
+    },0);
+    return {date, minutes};
+  });
+  const week = days.reduce((sum,d)=>sum+d.minutes,0);
+  const peak = Math.max(1,...days.map(d=>d.minutes));
   const level = gamification?.level ?? 1;
   const xp = gamification?.xp ?? 0;
 
@@ -148,6 +161,22 @@ export function DashboardPage() {
           {format(now, 'EEEE, MMMM d, yyyy')}
         </div>
       </header>
+      <section className="rounded-xl border bg-card p-5 space-y-3">
+        <div className="flex flex-wrap justify-between gap-3 text-sm">
+          <strong>Last 7 days · {Math.round(week)} / {goal} min</strong>
+          <label>Weekly goal <select className="bg-card" value={goal} onChange={e=>setGoal(Number(e.target.value))}>
+            {[60,150,300,420,600,900,1200].map(n=><option key={n} value={n}>{n} min</option>)}
+          </select></label>
+        </div>
+        <progress aria-label="Weekly goal" className="w-full accent-violet-500 h-2" value={Math.min(goal,week)} max={goal}/>
+        <div className="grid grid-cols-7 gap-2 text-center text-xs">
+          {days.map(day=><div className="flex flex-col gap-1 justify-end" key={String(day.date)}>
+            <span>{Math.round(day.minutes)}m</span>
+            <div className="mx-auto w-2/3 max-w-12 rounded-t bg-primary" style={{height:Math.max(2,day.minutes/peak*58)}}/>
+            {format(day.date,'EEE')}
+          </div>)}
+        </div>
+      </section>
 
       {(isSessionsError || isSubjectsError) && (
         <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-xs text-destructive">

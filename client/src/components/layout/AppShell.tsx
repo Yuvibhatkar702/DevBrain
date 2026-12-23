@@ -52,7 +52,7 @@ export default function AppShell() {
 
   const [topicsOpen, setTopicsOpen] = useState(() => window.innerWidth >= 768);
   const isSubjectRoute = location.pathname.startsWith('/subjects/');
-  const sidebarCollapsed = false;
+  const [sidebarCollapsed, setCollapsed] = useState(false);
   const setTopicSidebarOpen = useCallback((open: boolean) => {
     setTopicsOpen(open);
     if (open) setMobileSidebarOpen(false);
@@ -167,7 +167,13 @@ export default function AppShell() {
 
         {/* Main Navigation */}
         <nav className={`flex-1 overflow-y-auto custom-scrollbar py-2.5 flex flex-col gap-0.5 ${isCollapsed ? 'px-1.5' : 'px-2.5'}`}>
-          {mainNavItems.map((item) => renderNavItem(item, isCollapsed))}
+          {mainNavItems.map(item => {
+            const heading = ({'/':'Learn','/todos':'Track','/lab':'Practice'} as Record<string,string>)[item.to];
+            return <React.Fragment key={item.to}>
+              {heading && !isCollapsed && <span className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{heading}</span>}
+              {renderNavItem(item, isCollapsed)}
+            </React.Fragment>;
+          })}
         </nav>
 
         {/* Bottom User Profile Footer */}
@@ -311,6 +317,8 @@ export default function AppShell() {
         >
           {/* Left section */}
           <div className="flex items-center gap-3 shrink-0">
+            {!isSubjectRoute && <button className="hidden lg:block p-2 hover:bg-muted rounded-lg" aria-expanded={!sidebarCollapsed}
+              aria-label="Toggle navigation" onClick={()=>setCollapsed(!sidebarCollapsed)}><Menu size={16}/></button>}
             <button
               className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
               onClick={() => {

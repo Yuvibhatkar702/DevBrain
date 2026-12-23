@@ -1,3 +1,4 @@
+import rooms from './rooms.routes.js';
 import { Router } from 'express';
 import authRoutes from './auth.routes';
 import technologyRoutes from './technology.routes';
@@ -26,6 +27,7 @@ import { authenticate } from '../middleware/auth.js';
 
 const router = Router();
 
+router.use('/rooms', rooms);
 router.use('/billing', billingRoutes);
 router.use('/auth', authRoutes);
 router.use('/technologies', technologyRoutes);
