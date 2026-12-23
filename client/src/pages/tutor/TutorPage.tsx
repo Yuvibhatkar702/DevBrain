@@ -27,6 +27,9 @@ export default function TutorPage() {
     try {
       const history = [...messages, turn].slice(-11).map(m => ({ ...m, content: m.content.slice(0, 12000) }));
       const res = await api.post('/ai/study-tutor', { messages: history, noteId: noteId || undefined });
+      if (typeof res?.data?.reply !== 'string' || !res.data.reply.trim()) {
+        throw new Error('DEVI returned no answer. Please retry.');
+      }
       setMessages([...messages, turn, { role: 'ai', content: res.data.reply }]);
       setQuestion('');
     } catch (err) { setError(err instanceof Error ? err.message : 'Please try again.'); }
@@ -49,14 +52,25 @@ export default function TutorPage() {
         {m.role === 'ai' && <Button variant="ghost" size="sm" disabled={saving || saved.includes(i)} onClick={() => save(i)}><Save size={15}/>{saved.includes(i) ? 'Saved to notebooks' : 'Save answer'}</Button>}
       </article>)}
       <form onSubmit={ask} className="space-y-3"><label htmlFor="tutor-question" className="font-semibold">Your question</label>
-        <textarea id="tutor-question" className="study-input mt-2" rows={4} maxLength={6000} disabled={pending} placeholder="For example, why does a price ceiling sometimes cause shortages?" value={question} onChange={e=>setQuestion(e.target.value)} />
-        {error && <p role="alert" className="text-red-600">{error}</p>}
-        <Button type="submit" disabled={!question.trim() || pending} isLoading={pending}><Send size={16}/>{pending ? 'Thinking…' : 'Ask DEVI'}</Button>
+        <textarea id="tutor-question" className="study-input mt-2" rows={4} maxLength={6000} disabled={pending} placeholder="For example, why does a price ceiling sometimes cause shortages?" value={question} onChange={e=>{setQuestion(e.target.value);setError('');}}
+          onKeyDown={e=>{
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }} />
+        {error && <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-800 dark:text-red-200">{error}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={!question.trim() || pending} isLoading={pending}><Send size={16}/>{pending ? 'Thinking…' : error ? 'Try again' : 'Ask DEVI'}</Button>
+        <span className="text-xs text-muted-foreground" role="status">
+          {pending ? 'Waiting for DEVI…' : error ? 'Your question is still here.' : 'Ctrl or ⌘ + Enter to send'}
+        </span>
+        </div>
       </form>
     </Card>
     <aside className="space-y-5"><Card className="p-5 space-y-3"><label htmlFor="source-note" className="flex gap-2 items-center font-semibold"><BookOpen size={16}/>Study material</label>
       <Select id="source-note" value={noteId} disabled={pending || saving} onChange={e=>{setNoteId(e.target.value);setMessages([]);setSaved([]);setError('');}}><option value="">General question</option>{notes.map(n=><option key={n._id} value={n._id}>{n.title}</option>)}</Select>
       <p className="text-sm text-muted-foreground">A selected note is shared with the AI when you send a question.</p></Card>
-      <Card className="p-5 space-y-3"><h2>Start a question</h2>{prompts.map(p=><button key={p} disabled={pending} className="block text-left text-sm text-primary hover:underline" onClick={()=>{setQuestion(p + (noteId ? ' using my note.' : ': '));document.getElementById('tutor-question')?.focus();}}>{p}</button>)}</Card>
+      <Card className="p-5 space-y-3"><h2>Start a question</h2>{prompts.map(p=><button key={p} disabled={pending} className="block text-left text-sm text-primary hover:underline" onClick={()=>{setError('');setQuestion(p + (noteId ? ' using my note.' : ': '));document.getElementById('tutor-question')?.focus();}}>{p}</button>)}</Card>
     </aside></div></section>;
 }

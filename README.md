@@ -6,6 +6,16 @@ DevBrain - A Personal Learning Management System.
 
 The client uses the same-origin `/api` endpoint by default. Set `VITE_API_URL` when the client and server are hosted separately. In development Vite proxies API requests to port 5000. Configure the database and authentication secrets in the server environment or `server/.env`.
 
+## Connect DEVI on a hosted API
+
+Configure the **backend** environment, then restart the API. Never put model secrets in the frontend, a VITE variable or source control. For example, set `AI_PROVIDER=gemini` and add `GEMINI_API_KEY` as a backend secret. Remove an old `AI_MODEL` override to use the default `gemini-3.1-flash-lite`. You can also use `groq`, `openai` or `mistral` with the corresponding provider key or `AI_API_KEY`. A provider-specific key takes priority.
+
+Explicit `local` mode ignores hosted keys. If the provider is blank, a recognized generic key prefix or a single provider key selects hosted inference. For ambiguous keys select the provider explicitly. With no key DEVI uses local inference. On a cloud API, 127.0.0.1 means the API machine itself. It cannot reach a laptop's model there.
+
+Hosted requests only fall back to local inference when `AI_LOCAL_FALLBACK=true`. Enable this if a second, trusted inference service is ready to receive the same study content. Without it, hosted failures return directly.
+
+After deployment, sign in and ask “Explain React with an example” in the tutor. Then generate a five-question quiz. If either fails, check the API logs for model HTTP status. Check credentials and access for 401/403, model name for 404, and quota for 429. The API health endpoint alone does not test inference.
+
 ## Run DEVI without a paid API
 
 The API can run an instruction model on its own host. Put `AI_PROVIDER=local` in `server/.env`. The default model name is `devi-local` and the default inference URL is `http://127.0.0.1:8081/v1`.

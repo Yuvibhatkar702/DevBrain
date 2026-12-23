@@ -17,6 +17,7 @@ function supervise() {
   const model = process.env.AI_GGUF_PATH || (install && path.join(install, 'qwen.gguf'));
   if (!binary || !model || !existsSync(binary) || !existsSync(model)) return;
 
+  process.env.AI_LLAMA_MANAGED = 'true';
   const alias = process.env.AI_LOCAL_MODEL || 'devi-local';
   let child;
   let checking = false;

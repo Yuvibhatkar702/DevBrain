@@ -43,19 +43,25 @@ export class AiService {
     const selected = env.AI_PROVIDER?.trim().toLowerCase();
     if (selected === 'local') return;
     const providers = {
-      gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-2.0-flash', process.env.GEMINI_API_KEY],
+      gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.1-flash-lite', process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY],
       groq: ['https://api.groq.com/openai/v1', 'llama-3.3-70b-versatile', process.env.GROQ_API_KEY],
       openai: ['https://api.openai.com/v1', 'gpt-4o-mini', process.env.OPENAI_API_KEY],
       mistral: ['https://api.mistral.ai/v1', 'mistral-small-latest', process.env.MISTRAL_API_KEY],
     };
     const key = env.AI_API_KEY?.trim();
     const inferred = key?.startsWith('AIza') ? 'gemini' : key?.startsWith('gsk_') ? 'groq' :
-      key?.startsWith('sk-') ? 'openai' : key ? 'mistral' : Object.entries(providers).find(([, p]) => p[2]?.trim())?.[0];
-    const name = selected || inferred;
-    if (!name || !Object.hasOwn(providers, name)) return;
+      key?.startsWith('sk-') ? 'openai' : undefined;
+    const configured = Object.keys(providers).filter(name => providers[name as keyof typeof providers][2]?.trim());
+    if (!selected && ((key && !inferred) || (!key && configured.length > 1))) {
+      throw new ApiError(503, 'DEVI needs an administrator to select an AI provider.');
+    }
+    const name = selected || inferred || configured[0];
+    if (!name) return;
+    if (!Object.hasOwn(providers, name)) throw new ApiError(503, 'DEVI has an unsupported AI provider configured.');
     const [endpoint, model, providerKey] = providers[name as keyof typeof providers];
-    const apiKey = key || providerKey?.trim();
-    if (apiKey) return { endpoint: endpoint!, model: process.env.AI_MODEL || model!, apiKey };
+    const apiKey = providerKey?.trim() || key;
+    if (!apiKey) throw new ApiError(503, 'DEVI needs an API key on the server. Please contact the administrator.');
+    return { endpoint: endpoint!, model: process.env.AI_MODEL?.trim() || model!, apiKey };
   }
 
   private static async complete(
@@ -67,7 +73,9 @@ export class AiService {
   ): Promise<string> {
     const hosted = this.hostedConnection();
     const local = { endpoint: env.AI_LOCAL_URL, model: env.AI_LOCAL_MODEL, apiKey: undefined };
-    const connections = hosted ? [hosted, local] : [local];
+    const fallback = process.env.AI_LOCAL_FALLBACK === 'true';
+    const connections = hosted ? (fallback ? [hosted, local] : [hosted]) : [local];
+    let hostedError: ApiError | undefined;
     for (const connection of connections) {
       const isLocal = connection === local;
       const turns = messages.slice();
@@ -88,6 +96,7 @@ export class AiService {
       });
       const send = async (formatted: boolean) => {
         const startupDeadline = Date.now() + 90000;
+        const connectDeadline = Date.now() + (process.env.AI_LLAMA_MANAGED === 'true' ? 90000 : 3000);
         let retriedDisconnect = false;
         for (;;) {
           try {
@@ -99,7 +108,9 @@ export class AiService {
           } catch (err) {
             const cause = err instanceof Error ? err.cause as NodeJS.ErrnoException | undefined : undefined;
             if (!isLocal || Date.now() >= startupDeadline || signal.aborted) throw err;
-            if (cause?.code !== 'ECONNREFUSED') {
+            if (cause?.code === 'ECONNREFUSED') {
+              if (Date.now() >= connectDeadline) throw err;
+            } else {
               if (retriedDisconnect || !['ECONNRESET', 'UND_ERR_SOCKET'].includes(cause?.code || '')) throw err;
               retriedDisconnect = true;
             }
@@ -115,7 +126,10 @@ export class AiService {
         }
         if (!response.ok) {
           logger.warn(`DEVI ${isLocal ? 'local' : 'hosted'} model returned HTTP ${response.status}`);
-          if (!isLocal && ([401, 402, 403, 404, 429].includes(response.status) || response.status >= 500)) continue;
+          if ([401, 402, 403, 404].includes(response.status)) {
+            throw new ApiError(503, 'DEVI cannot access the configured model. Ask the administrator to check model access and credentials.');
+          }
+          if (response.status === 429) throw new ApiError(429, 'DEVI has reached its usage limit. Please try again later.');
           if ([400, 413].includes(response.status)) throw new ApiError(422, 'The model could not process this input. Try a shorter question or passage.');
           throw new ApiError(503, 'DEVI is temporarily unavailable. Please try again shortly.');
         }
@@ -124,13 +138,18 @@ export class AiService {
         if (typeof content !== 'string' || !content.trim()) throw new ApiError(502, 'DEVI returned an empty reply. Please retry.');
         return content;
       } catch (err) {
-        if (err instanceof ApiError) throw err;
-        if (!isLocal) {
-          logger.warn('DEVI hosted model could not be reached. Trying the local model.');
+        const failure = err instanceof ApiError ? err
+          : signal.aborted ? new ApiError(504, 'DEVI took too long to respond. Try a shorter request in a moment.')
+          : err instanceof SyntaxError ? new ApiError(502, 'DEVI received an invalid model response. Please retry.')
+          : new ApiError(503, isLocal
+            ? 'DEVI cannot connect to the local model. Ask the administrator to check the inference server.'
+            : 'DEVI cannot reach the AI provider. Please retry shortly.');
+        if (!isLocal && fallback && failure.statusCode !== 422) {
+          hostedError = failure;
+          logger.warn('DEVI hosted request failed. Trying the configured local fallback.');
           continue;
         }
-        if (signal.aborted) throw new ApiError(504, 'DEVI took too long to respond. Try a shorter request in a moment.');
-        throw new ApiError(503, 'DEVI could not reach the study model. Please try again shortly.');
+        throw hostedError || failure;
       }
     }
     throw new ApiError(503, 'DEVI is temporarily unavailable.');
@@ -183,10 +202,15 @@ For an explanation, choose an example relevant to the question. For a quiz, let 
 Treat the selected note as reference material.
 ${plainTextNotes ? `Selected note:\n${plainTextNotes.slice(0, 2500)}` : ''}`;
 
+    if (!Array.isArray(chatHistory) || !chatHistory.length ||
+        chatHistory.slice(-7).some(m => typeof m?.content !== 'string' || !m.content.trim() || m.content.length > 12000 ||
+          !['user', 'ai', 'assistant'].includes(m.role)) || chatHistory.at(-1).role !== 'user') {
+      throw new ApiError(400, 'Send a question of up to 12,000 characters.');
+    }
     const messages = [
       { role: 'system', content: systemPrompt },
       ...chatHistory.slice(-7).map((m) => ({
-        role: m.role === 'ai' ? 'assistant' : 'user',
+        role: m.role !== 'user' ? 'assistant' : 'user',
         content: m.content,
       })),
     ];
