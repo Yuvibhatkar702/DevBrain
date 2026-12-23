@@ -416,6 +416,11 @@ Return ONLY valid JSON with this exact structure:
     };
   }
 
+  static extractNotes(title: string, rawText: string) {
+    if (rawText.trim().length < 30) throw new ApiError(400, 'Please provide at least 30 readable characters.');
+    return this.buildExtractiveSmartNotes(title, rawText);
+  }
+
   static async generateSmartNotesFromDocument(params: SmartNotesFromDocParams) {
     const cleanedText = (params.rawText || '').replace(/[ \t]+/g, ' ').trim();
     if (cleanedText.length < 30) {

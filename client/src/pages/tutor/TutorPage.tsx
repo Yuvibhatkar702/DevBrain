@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import api from '@/lib/api';
+import api, {deviceMode} from '@/lib/api';
+import {useDeviceStatus} from '../../lib/deviceModel';
 import { useAuth } from '@/contexts/AuthContext';
 import { Answer, Dictate } from './Answer';
 import { useStudy } from './useStudy';
@@ -53,7 +54,8 @@ function Workspace() {
   const input = useRef<HTMLTextAreaElement>(null);
   const notes = useQuery<{_id:string;title:string}[]>({queryKey:['tutor-notes',user?._id || user?.id],
     queryFn:async()=> (await api.get('/notes')).data});
-  const health = useQuery({queryKey:['ai-health'],queryFn:async()=> (await api.get('/ai/health')).data,
+  const deviceStatus = useDeviceStatus();
+  const health = useQuery({enabled:!deviceMode,queryKey:['ai-health'],queryFn:async()=> (await api.get('/ai/health')).data,
     refetchInterval: 60000, retry:false});
   const status = health.data?.last;
   const weak = weakTopics(scores);
@@ -114,7 +116,7 @@ function Workspace() {
         setPractice({...data,topic:title});setAnswers([]);
       }
     } catch(e) {setError(e instanceof Error?e.message:'Please retry.')}
-    finally {setPending(false);void health.refetch()}
+    finally {setPending(false);if(!deviceMode) void health.refetch()}
   }
   async function save(i:number) {
     setSaving(true);
@@ -145,9 +147,10 @@ function Workspace() {
     <header className="flex flex-wrap justify-between gap-3 items-center">
       <div className="flex items-center gap-3"><img src="/devi-avatar.png" alt="" className="w-11 h-11 rounded-full"/>
         <div><h1 className="text-xl font-semibold">Study with DEVI</h1>
+        {deviceMode ? <p className="text-xs text-muted-foreground" role="status">{deviceStatus}</p> :
         <button className="text-xs text-muted-foreground" onClick={()=>health.refetch()} title="Refresh server-wide last request status">
           {health.error?'Status unavailable':health.data?.mode || 'Checking…'} · {status?status.status+' via '+status.via+' · '+new Date(status.at).toLocaleString():'No recent result'} ↻
-        </button></div>
+        </button>}</div>
       </div>
       <button className={chip} disabled={locked} onClick={()=>open(blank())}>＋ New chat</button>
     </header>
@@ -160,7 +163,7 @@ function Workspace() {
           <div ref={log} className="min-h-48 max-h-[48dvh] overflow-y-auto space-y-5 pr-1" role="log" aria-label="Conversation">
             {!chat.turns.length && <div className="py-6 space-y-4">
               <h2 className="text-xl font-semibold">What are you working on?</h2>
-              <p className="text-sm text-muted-foreground">Ask in your language or select a note to study from.</p>
+              <p className="text-sm text-muted-foreground">Ask in your language or select a note to study from. {deviceMode && 'Free browser AI uses an installed model or asks before downloading Qwen (512 MB plus runtime). Smaller models can make mistakes.'}</p>
               <div className="flex gap-2 flex-wrap">
                 {['Explain with an example','Debug this code','Quiz me one question at a time','Make a 7-day roadmap'].map(p=>
                   <button disabled={locked} className={chip} key={p} onClick={()=>prompt(p+(selected?' using the selected source.':': '))}>{p}</button>)}
@@ -260,7 +263,7 @@ function Workspace() {
               onChange={e=>{attach(e.target.files?.[0]);e.target.value=''}}/>
           </label>
           {(chat.fileName || chat.noteId) && <button disabled={locked} onClick={()=>open(blank())}>Remove material</button>}
-          <p className="text-xs text-muted-foreground">Changing material starts a new chat. On send, the server selects up to three passages from the first million characters to share with DEVI. Check citations against the excerpts.</p>
+          <p className="text-xs text-muted-foreground">{deviceMode && 'For document questions, YuviStack receives the file or note ID and search terms. Inference runs here.'} Changing material starts a new chat. On send, the server selects up to three passages from the first million characters to share with DEVI. Check citations against the excerpts.</p>
         </section>}
         <section className="rounded-2xl border bg-card p-4 space-y-3 text-sm">
           <h2 className="font-semibold">Recent chats</h2>

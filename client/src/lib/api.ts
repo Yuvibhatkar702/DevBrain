@@ -30,8 +30,27 @@ const api = axios.create({
   },
 });
 
+// Browser inference is the default. Use a local adapter so feature callers keep
+// the same response envelope and no model request is sent to a hosting service.
+export const deviceMode = import.meta.env.VITE_DEVI_MODE !== 'server';
+const activities = new Set(['/ai/study-tutor','/ai/practice','/ai/topic-quiz',
+  '/ai/mock-interview','/ai/study-plan','/ai/pdf-smart-notes']);
+
 // Attach Bearer token fallback for browsers/in-app webviews that block third-party cookies
 api.interceptors.request.use((config) => {
+  const path = config.url || '';
+  const body = config.data;
+  const extraction = body instanceof FormData && body.get('extractOnly')==='true';
+  if(deviceMode && config.method==='post' && !extraction &&
+      (activities.has(path) || /^\/topics\/[^/]+\/chat$/.test(path))) {
+    config.transformRequest = [(data:unknown)=>data];
+    config.adapter = async request=>{
+      const {deviceRequest} = await import('./deviceAI');
+      const data = await deviceRequest(path,body);
+      return {config:request,status:200,statusText:'OK',headers:{},data:{success:true,data}};
+    };
+    return config;
+  }
   const token = tokenStorage.getAccessToken();
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -74,6 +93,8 @@ api.interceptors.response.use(
     return response.data;
   },
   async (error) => {
+    // Worker cancellations and model failures are plain errors without Axios metadata.
+    if (!error?.config) return Promise.reject(error);
     const originalRequest = error.config;
 
     const isAuthRoute = originalRequest.url?.includes('/auth/refresh') || originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/register');

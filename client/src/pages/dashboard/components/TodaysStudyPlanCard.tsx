@@ -155,7 +155,10 @@ export function TodaysStudyPlanCard({ subjects }: TodaysStudyPlanCardProps) {
 
   const planWithDeviMutation = useMutation({
     mutationFn: async () => {
-      const res: any = await api.post('/ai/study-plan', {});
+      const res: any = await api.post('/ai/study-plan', {
+        subjects: subjects.slice(0,12).map(s=>({name:s.name,progress:s.progress})),
+        existing: todos.slice(0,20).map(t=>t.title),
+      });
       return (res.data?.tasks || []) as SuggestedTask[];
     },
     onSuccess: (tasks) => {

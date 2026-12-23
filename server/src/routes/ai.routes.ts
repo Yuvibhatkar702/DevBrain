@@ -32,6 +32,19 @@ async function material(req: Request, noteId: string | undefined, query: string)
   };
 }
 
+// Retrieve only the signed-in student's source. This route never invokes a provider.
+router.post('/browser-material', uploadDocument, async (req, res, next) => {
+  try {
+    const input = z.object({
+      noteId: z.string().regex(/^[0-9a-f]{24}$/i).optional(),
+      terms: z.string().max(800).default(''),
+    }).safeParse(req.body);
+    if (!input.success || (!input.data.noteId && !req.file)) throw new ApiError(400, 'Choose study material.');
+    const result = await material(req, input.data.noteId, input.data.terms);
+    res.json(ApiResponse.success(result));
+  } catch (error) { next(error); }
+});
+
 router.post('/practice', uploadDocument, async (req, res, next) => {
   try {
     const data = z.object({
@@ -119,7 +132,9 @@ router.post('/pdf-smart-notes', uploadDocument, async (req: Request, res: Respon
       throw new ApiError(400, 'Please upload a PDF/PPTX/TXT file or paste study text.');
     }
 
-    const result = await AiService.generateSmartNotesFromDocument({ title, rawText });
+    const result = req.body?.extractOnly === 'true'
+      ? AiService.extractNotes(title, rawText)
+      : await AiService.generateSmartNotesFromDocument({ title, rawText });
     await GamificationService.awardXp(req.user!._id.toString(), 20);
     res.json(ApiResponse.success(result, 'Smart notes generated successfully'));
   } catch (err) {
